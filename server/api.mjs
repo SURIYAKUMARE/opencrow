@@ -54,19 +54,24 @@ function initials(name) {
   return name.split(/\s+/).slice(0, 2).map((part) => part[0].toUpperCase()).join('');
 }
 
+const SIGNED_OUT_WORKSPACE = {
+  user: null, authors: {}, posts: [], threads: [], ideas: [], likedIds: [], bookmarkedIds: [], inquiries: [],
+};
+
 function snapshot(store, account) {
+  if (!account) return SIGNED_OUT_WORKSPACE;
   const authors = Object.fromEntries(store.accounts.map(({ id, name }) => [id, {
     id, name, handle: '', title: '', location: '', bio: '', isMvp: false,
     avatarInitials: initials(name), avatarColor: '#1d56bb', points: 0,
     articlesCount: store.posts.filter((post) => post.authorId === id).length,
     answersCount: store.threads.flatMap((thread) => thread.replies).filter((reply) => reply.authorId === id).length,
   }]));
-  const preferences = store.preferences[account?.id] ?? {};
+  const preferences = store.preferences[account.id] ?? {};
   return {
-    user: account ? { id: account.id, name: account.name, handle: '@' + account.username, role: account.role, initials: initials(account.name) } : null,
+    user: { id: account.id, name: account.name, handle: '@' + account.username, role: account.role, initials: initials(account.name) },
     authors, posts: store.posts, threads: store.threads, ideas: store.ideas,
     likedIds: preferences.likes ?? [], bookmarkedIds: preferences.bookmarks ?? [],
-    inquiries: account?.role === 'admin' ? store.inquiries : [],
+    inquiries: account.role === 'admin' ? store.inquiries : [],
   };
 }
 
@@ -92,12 +97,17 @@ async function signIn(input, request, response) {
   const account = store.accounts.find((record) => record.username === username);
   const digest = await derive(password, account?.salt ?? '00000000000000000000000000000000', 64);
   if (!account || !timingSafeEqual(digest, Buffer.from(account.hash, 'hex'))) fail(401, 'The username or password is incorrect.');
+  const currentStore = readStore();
+  const currentAccount = currentStore.accounts.find((record) =>
+    record.id === account.id && record.username === username && record.hash === account.hash
+  );
+  if (!currentAccount) fail(401, 'The username or password is incorrect.');
   loginAttempts.delete(key);
   sessions.delete(tokenOf(request));
   const token = randomBytes(32).toString('hex');
-  sessions.set(token, { accountId: account.id, expires: now + sessionDuration });
+  sessions.set(token, { accountId: currentAccount.id, credentialHash: currentAccount.hash, expires: now + sessionDuration });
   setCookie(request, response, token, sessionDuration / 1000);
-  return snapshot(store, account);
+  return snapshot(currentStore, currentAccount);
 }
 
 function findRecord(records, id) {
@@ -116,8 +126,6 @@ function writeAction(action, store, account, input) {
       message: field(input, 'message', 8000), email: field(input, 'email', 254, false) });
     return { id };
   }
-  if (!account) fail(401, 'Sign in to continue.');
-
   if (action === 'post') {
     if (account.role !== 'admin') fail(403, 'Only administrators can publish resources.');
     if (!postKinds.has(input.kind)) fail(400, 'Choose a valid content type.');
@@ -204,7 +212,8 @@ export async function portalApi(request, response, next) {
     const token = tokenOf(request);
     const session = sessions.get(token);
     const account = session && session.expires > Date.now()
-      ? store.accounts.find((candidate) => candidate.id === session.accountId) : null;
+      ? store.accounts.find((candidate) => candidate.id === session.accountId && candidate.hash === session.credentialHash) : null;
+    if (session && !account) sessions.delete(token);
 
     if (request.method === 'GET' && action === 'workspace') return send(response, 200, snapshot(store, account));
     if (request.method !== 'POST') fail(404, 'Unknown endpoint.');
@@ -213,6 +222,7 @@ export async function portalApi(request, response, next) {
       setCookie(request, response, '', 0);
       return send(response, 200, snapshot(store, null));
     }
+    if (!account) fail(401, 'Sign in to continue.');
     const result = writeAction(action, store, account, input);
     saveStore(store);
     return send(response, 200, { workspace: snapshot(store, account), result });
