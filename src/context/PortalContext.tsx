@@ -84,7 +84,9 @@ async function request<T>(action: string, input?: object): Promise<T> {
     body: JSON.stringify(input),
   });
   const value = await response.json().catch(() => null);
-  if (!response.ok || !value) throw new Error(value?.error || 'OpenCrow could not reach the workspace server.');
+  if (!response.ok || !value) {
+    throw Object.assign(new Error(value?.error || 'OpenCrow could not reach the workspace server.'), { status: response.status });
+  }
   return value as T;
 }
 
@@ -156,14 +158,23 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   function mutate<T>(action: string, input: object) {
     return enqueue(async () => {
-      const { workspace: updated, result } = await request<{ workspace: Workspace; result: T }>(action, input);
-      setWorkspace(updated);
-      return result;
+      try {
+        const { workspace: updated, result } = await request<{ workspace: Workspace; result: T }>(action, input);
+        setWorkspace(updated);
+        return result;
+      } catch (error) {
+        if (error instanceof Error && 'status' in error && error.status === 401) {
+          setWorkspace(EMPTY_WORKSPACE);
+          setContributeModalOpen(false);
+          setAuthModalOpen(true);
+        }
+        throw error;
+      }
     });
   }
 
   async function perform(action: string, input: object, confirmation?: string) {
-    if (!workspace.user && action !== 'inquiry') {
+    if (!workspace.user) {
       setAuthModalOpen(true);
       return false;
     }

@@ -57,8 +57,14 @@ const ScrollToTop: React.FC = () => {
 };
 
 function WorkspaceLayout({ onOpenSearch }: { onOpenSearch: () => void }) {
+  const { user, loadingWorkspace } = usePortal();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  if (loadingWorkspace) {
+    return <main id="main-content" tabIndex={-1} className="oc-workspace-page cc-muted" role="status">Loading workspace…</main>;
+  }
+  if (!user) return <Navigate to="/" replace />;
 
   function toggleNavigation() {
     if (window.matchMedia('(min-width: 1024px)').matches) {
@@ -85,20 +91,23 @@ function WorkspaceLayout({ onOpenSearch }: { onOpenSearch: () => void }) {
 }
 
 function DashboardRoute({ role }: { role: 'admin' | 'user' }) {
-  const { user, loadingWorkspace } = usePortal();
+  const { user } = usePortal();
 
-  if (loadingWorkspace) return <p className="oc-workspace-page cc-muted" role="status">Loading workspace…</p>;
-  if (!user) return <Navigate to="/" replace />;
-  if (user.role !== role) return <Navigate to={dashboardPath(user.role)} replace />;
+  if (user?.role !== role) return <Navigate to={dashboardPath(user?.role)} replace />;
   return role === 'admin' ? <AdminPage /> : <DashboardPage />;
 }
 
 function PortalRoutes() {
+  const { user } = usePortal();
   const [searchOpen, setSearchOpen] = useState(false);
 
-  function openSearch() { setSearchOpen(true); }
+  function openSearch() { if (user) setSearchOpen(true); }
 
   useEffect(() => {
+    if (!user) {
+      setSearchOpen(false);
+      return;
+    }
     function handleShortcut(event: KeyboardEvent) {
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
       if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
@@ -107,14 +116,14 @@ function PortalRoutes() {
     }
     document.addEventListener('keydown', handleShortcut);
     return () => document.removeEventListener('keydown', handleShortcut);
-  }, []);
+  }, [user]);
 
   return (
     <>
       <a className="oc-skip-link" href="#main-content">Skip to content</a>
       <ScrollToTop />
       <Routes>
-        <Route path="/" element={<LandingPage onOpenSearch={openSearch} />} />
+        <Route path="/" element={<LandingPage />} />
         <Route element={<WorkspaceLayout onOpenSearch={openSearch} />}>
           <Route path="/dashboard" element={<DashboardRoute role="user" />} />
           <Route path="/admin" element={<DashboardRoute role="admin" />} />
@@ -192,7 +201,7 @@ function PortalRoutes() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      {searchOpen && <SearchDialog onClose={() => setSearchOpen(false)} />}
+      {user && searchOpen && <SearchDialog onClose={() => setSearchOpen(false)} />}
       <Modals />
     </>
   );

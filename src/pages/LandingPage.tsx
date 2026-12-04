@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, BookOpen, Box, Code2, LayoutDashboard, LogIn, MessagesSquare, Search } from 'lucide-react';
+import { ArrowRight, LayoutDashboard, LogIn } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Footer } from '../components/Footer';
 import { dashboardPath, usePortal } from '../context/PortalContext';
@@ -10,27 +10,15 @@ const PARTNER_LOGOS = [
   { file: 'aic-raise.png', name: 'AIC RAISE', width: 512, height: 512 },
 ];
 
-const EXPLORE_LINKS = [
-  { title: 'AI projects', description: 'Explore technical guides and see how projects are built.', to: '/articles', icon: Code2, tone: 'blue' },
-  { title: 'Learning tracks', description: 'Find guided paths for developing your AI skills.', to: '/learn', icon: BookOpen, tone: 'indigo' },
-  { title: 'Discussions', description: 'Ask a question or share what you’ve learned.', to: '/forums', icon: MessagesSquare, tone: 'teal' },
-];
-
-export function LandingPage({ onOpenSearch }: { onOpenSearch: () => void }) {
+export function LandingPage() {
   const { user, loadingWorkspace, setAuthModalOpen } = usePortal();
 
   return (
     <div className="oc-landing">
       <header className="oc-landing-header">
-        <Link to="/" aria-label="OpenCrow home" className="oc-landing-brand">
+        <div className="oc-landing-brand">
           <img src="/hero-logos/opencrow.png" alt="OpenCrow. See More. Solve Smarter." width={1024} height={576} />
-        </Link>
-        <nav aria-label="Landing navigation">
-          <Link to="/about">About</Link>
-          <button type="button" className="oc-search-trigger" onClick={onOpenSearch} aria-label="Open search" aria-haspopup="dialog">
-            <Search size={18} aria-hidden="true" /><span>Search</span>
-          </button>
-        </nav>
+        </div>
       </header>
       <main id="main-content" tabIndex={-1} className="oc-landing-main oc-workspace-page">
         <section className="oc-home-hero" aria-labelledby="home-hero-heading">
@@ -38,7 +26,7 @@ export function LandingPage({ onOpenSearch }: { onOpenSearch: () => void }) {
             width={1536} height={1024} fetchPriority="high" />
           <div className="oc-home-hero-content">
             <h1 id="home-hero-heading">Learn AI.<br /> <span>Build together.</span></h1>
-            <p>Explore AI projects, build your skills, and exchange ideas with the OpenCrow community.</p>
+            <p>Sign in to access AI projects, learning resources, and community discussions.</p>
             <div className="oc-home-hero-actions">
               {user ? (
                 <Link className="oc-home-hero-primary" to={dashboardPath(user.role)}>
@@ -49,7 +37,6 @@ export function LandingPage({ onOpenSearch }: { onOpenSearch: () => void }) {
                   <LogIn size={18} aria-hidden="true" /> Sign in <ArrowRight size={17} aria-hidden="true" />
                 </button>
               )}
-              <Link className="oc-home-hero-secondary" to="/technologies"><Box size={18} aria-hidden="true" /> Browse technologies</Link>
             </div>
           </div>
         </section>
@@ -62,23 +49,8 @@ export function LandingPage({ onOpenSearch }: { onOpenSearch: () => void }) {
             ))}
           </ul>
         </section>
-
-        <section className="oc-landing-explore" aria-labelledby="landing-explore-heading">
-          <h2 id="landing-explore-heading">Explore OpenCrow</h2>
-          <ul className="oc-landing-explore-grid">
-            {EXPLORE_LINKS.map(({ title, description, to, icon: Icon, tone }) => (
-              <li key={to}>
-                <Link to={to}>
-                  <span className={'oc-landing-link-icon oc-tone-' + tone}><Icon size={20} aria-hidden="true" /></span>
-                  <span className="oc-landing-link-copy"><strong>{title}</strong><span>{description}</span></span>
-                  <ArrowUpRight className="oc-landing-link-arrow" size={17} aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
       </main>
-      <Footer />
+      <Footer showLinks={Boolean(user)} />
     </div>
   );
 }

@@ -16,7 +16,7 @@ The setup command creates the two accounts, **admin** and **user**, and prints a
 
 - **Administrator** opens the admin dashboard at `/admin` to publish resources and review the submissions inbox.
 - **User** opens the community dashboard at `/dashboard` to browse resources, take part in discussions, and access saved resources.
-- Visitors can browse published content and submit contact, consulting, and bug reports.
+- Visitors see the sign-in landing page. Browsing resources and submitting contact, consulting, or bug reports requires an account.
 
 Published content, account hashes, submissions, and preferences are stored in `.opencrow/workspace.json`. The storage directory is ignored by Git. Set `OPENCROW_DATA_DIR` to use a separate persistent directory. Run one OpenCrow server per data directory. Restarting the server clears sign-in sessions.
 
