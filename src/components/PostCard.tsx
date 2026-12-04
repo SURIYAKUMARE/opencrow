@@ -10,7 +10,6 @@ import {
   Award,
   Sparkles,
 } from 'lucide-react';
-import { AUTHORS } from '../data/content';
 import { PostItem } from '../types/portal';
 import { usePortal } from '../context/PortalContext';
 
@@ -20,21 +19,22 @@ interface PostCardProps {
 }
 
 const KIND_BADGE: Record<PostItem['kind'], { label: string; cls: string }> = {
-  article: { label: 'ARTICLE', cls: 'bg-[#0086DC]/15 text-[#38BDF8] border-[#0086DC]/30' },
-  blog: { label: 'BLOG', cls: 'bg-[#67F5DC]/15 text-[#0B8B79] dark:text-[#67F5DC] border-[#67F5DC]/30' },
+  article: { label: 'ARTICLE', cls: 'bg-[var(--oc-accent-soft)] text-[#38BDF8] border-[#0086DC]/30' },
+  blog: { label: 'BLOG', cls: 'bg-[#67F5DC]/15 text-[#0B8B79]  border-[#67F5DC]/30' },
   news: { label: 'NEWS', cls: 'bg-[#D10B4B]/15 text-[#F43F5E] border-[#D10B4B]/30' },
   video: { label: 'OPENCROW TV', cls: 'bg-purple-500/15 text-purple-400 border-purple-500/30' },
 };
 
 export const PostCard: React.FC<PostCardProps> = ({ post, compact = false }) => {
-  const { likedIds, toggleLike, bookmarkedIds, toggleBookmark } = usePortal();
-  const author = AUTHORS[post.authorId] || AUTHORS['mahesh-chand'];
+  const { likedIds, toggleLike, bookmarkedIds, toggleBookmark, authors } = usePortal();
+  const author = authors[post.authorId];
   const isLiked = likedIds.includes(post.id);
   const isBookmarked = bookmarkedIds.includes(post.id);
   const badge = KIND_BADGE[post.kind];
+  if (!author) return null;
 
   return (
-    <article className="cc-card group relative p-4 sm:p-5 transition-all duration-200 hover:border-[#0086DC]/60 hover:shadow-lg hover:shadow-[#0086DC]/5">
+    <article className="cc-card group relative p-4 sm:p-5 transition-all duration-200 hover:border-[var(--oc-accent)]/60 hover:shadow-lg hover:shadow-[#0086DC]/5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         <div className="min-w-0 flex-1">
           {/* Author + Meta Row */}
@@ -47,7 +47,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, compact = false }) => 
             </div>
             <Link
               to="/members"
-              className="font-semibold text-slate-800 hover:text-[#0086DC] dark:text-slate-100"
+              className="font-semibold text-slate-800 hover:text-[var(--oc-accent)] dark:text-slate-100"
             >
               {author.name}
             </Link>
@@ -66,7 +66,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, compact = false }) => 
 
           {/* Title */}
           <Link to={`/article/${post.slug}`} className="block">
-            <h3 className="cc-heading text-base font-bold leading-snug transition-colors group-hover:text-[#0086DC] sm:text-lg">
+            <h3 className="cc-heading text-base font-bold leading-snug transition-colors group-hover:text-[var(--oc-accent)] sm:text-lg">
               {post.title}
             </h3>
           </Link>
@@ -82,7 +82,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, compact = false }) => 
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <Link
               to={`/technologies/${post.techSlug}`}
-              className="rounded-[6px] bg-[#0086DC]/15 px-2.5 py-0.5 text-xs font-semibold text-[#0086DC] dark:text-[#67F5DC] hover:bg-[#0086DC]/25"
+              className="rounded-lg bg-[var(--oc-accent-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--oc-accent)]  hover:bg-[var(--oc-hover)]"
             >
               {post.technology}
             </Link>
@@ -90,20 +90,20 @@ export const PostCard: React.FC<PostCardProps> = ({ post, compact = false }) => 
               <Link
                 key={tag}
                 to={`/search?q=${encodeURIComponent(tag)}`}
-                className="rounded-[6px] border border-slate-200 dark:border-[#1E3159] px-2 py-0.5 text-[11px] cc-muted hover:border-[#0086DC] hover:text-[#0086DC]"
+                className="rounded-lg border border-[var(--borderColor)] px-2 py-0.5 text-[11px] cc-muted hover:border-[var(--oc-accent)] hover:text-[var(--oc-accent)]"
               >
                 #{tag}
               </Link>
             ))}
             {post.difficulty && (
               <span className="ml-auto hidden text-[11px] font-medium cc-muted sm:inline-flex items-center gap-1">
-                <Sparkles className="h-3 w-3 text-[#67F5DC]" /> {post.difficulty}
+                <Sparkles className="h-3 w-3 text-[var(--brandMint)]" /> {post.difficulty}
               </span>
             )}
           </div>
 
           {/* Bottom Stats & Actions */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/70 pt-3 text-xs dark:border-[#1E3159]/80">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--borderColor)] pt-3 text-xs">
             <div className="flex items-center gap-4 cc-muted">
               <span className="inline-flex items-center gap-1">
                 <Clock className="h-3.5 w-3.5" /> {post.readTime}
@@ -113,7 +113,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, compact = false }) => 
               </span>
               <Link
                 to={`/article/${post.slug}#comments`}
-                className="inline-flex items-center gap-1 hover:text-[#0086DC]"
+                className="inline-flex items-center gap-1 hover:text-[var(--oc-accent)]"
               >
                 <MessageSquare className="h-3.5 w-3.5" /> {post.commentsCount}
               </Link>
@@ -123,10 +123,10 @@ export const PostCard: React.FC<PostCardProps> = ({ post, compact = false }) => 
               <button
                 type="button"
                 onClick={() => toggleLike(post.id)}
-                className={`inline-flex items-center gap-1 rounded-[6px] px-2.5 py-1 text-xs font-medium transition ${
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                   isLiked
                     ? 'bg-[#D10B4B]/15 text-[#F43F5E]'
-                    : 'cc-muted hover:bg-slate-100 dark:hover:bg-[#162547]'
+                    : 'cc-muted hover:bg-[var(--oc-hover)] '
                 }`}
               >
                 <Heart className={`h-3.5 w-3.5 ${isLiked ? 'fill-current' : ''}`} />
@@ -136,10 +136,10 @@ export const PostCard: React.FC<PostCardProps> = ({ post, compact = false }) => 
                 type="button"
                 onClick={() => toggleBookmark(post.id)}
                 aria-label="Bookmark post"
-                className={`inline-flex items-center gap-1 rounded-[6px] px-2 py-1 text-xs transition ${
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition ${
                   isBookmarked
-                    ? 'bg-[#0086DC]/15 text-[#0086DC] dark:text-[#67F5DC]'
-                    : 'cc-muted hover:bg-slate-100 dark:hover:bg-[#162547]'
+                    ? 'bg-[var(--oc-accent-soft)] text-[var(--oc-accent)] '
+                    : 'cc-muted hover:bg-[var(--oc-hover)] '
                 }`}
               >
                 <Bookmark className={`h-3.5 w-3.5 ${isBookmarked ? 'fill-current' : ''}`} />
@@ -152,7 +152,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, compact = false }) => 
         {(post.kind === 'video' || (post.featured && !compact)) && (
           <Link
             to={`/article/${post.slug}`}
-            className={`relative flex h-28 w-full shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-gradient-to-br ${post.coverGradient} border border-[#1E3159] sm:h-32 sm:w-44`}
+            className={`relative flex h-28 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br ${post.coverGradient} border border-[#1E3159] sm:h-32 sm:w-44`}
           >
             {post.kind === 'video' ? (
               <>
@@ -167,7 +167,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, compact = false }) => 
               </>
             ) : (
               <div className="p-3 text-center">
-                <span className="block font-mono text-[10px] uppercase tracking-widest text-[#67F5DC]">
+                <span className="block font-mono text-[10px] uppercase tracking-widest text-[var(--brandMint)]">
                   Featured Guide
                 </span>
                 <span className="mt-1 block text-xs font-bold text-white line-clamp-2">

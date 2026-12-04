@@ -69,8 +69,6 @@ export interface TechnologyItem {
   name: string;
   category: 'Languages & Frameworks' | 'Cloud & DevOps' | 'AI & Data' | 'Web & Mobile' | 'Architecture & Security';
   description: string;
-  articleCount: number;
-  followers: string;
   badgeColor: string;
   featuredTopics: string[];
 }
@@ -229,12 +227,6 @@ export interface IdeaItem {
   votes: number;
   authorName: string;
   createdAt: string;
-}
-
-export interface PollItem {
-  id: string;
-  question: string;
-  options: { id: string; label: string; votes: number }[];
 }
 
 export interface LearningPath {

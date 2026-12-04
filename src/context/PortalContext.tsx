@@ -1,348 +1,202 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { POSTS } from '../data/content';
-import { COMMUNITY_POLL, FORUM_THREADS, INITIAL_IDEAS } from '../data/community';
-import { ContentKind, ForumThread, IdeaItem, PostItem } from '../types/portal';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import type { AuthorProfile, ContentKind, ForumThread, IdeaItem, PostItem } from '../types/portal';
 
 interface UserSession {
+  id: string;
   name: string;
   handle: string;
-  role: string;
+  role: 'admin' | 'user';
   initials: string;
 }
 
-interface PortalContextValue {
-  theme: 'dark' | 'light';
-  toggleTheme: () => void;
-  setThemeMode: (mode: 'dark' | 'light') => void;
+interface Inquiry {
+  id: string;
+  category: 'contact' | 'bug' | 'consulting';
+  subject: string;
+  message: string;
+  email: string;
+  createdAt: string;
+}
+
+interface Workspace {
   user: UserSession | null;
-  signIn: (name: string, role?: string) => void;
-  signOut: () => void;
+  authors: Record<string, AuthorProfile>;
   posts: PostItem[];
-  addPost: (input: {
-    kind: ContentKind;
-    title: string;
-    summary: string;
-    technology: string;
-    techSlug: string;
-    body: string;
-    code?: string;
-  }) => PostItem;
-  addComment: (postId: string, body: string) => void;
-  likedIds: string[];
-  toggleLike: (id: string) => void;
-  bookmarkedIds: string[];
-  toggleBookmark: (id: string) => void;
   threads: ForumThread[];
-  addThread: (input: { title: string; body: string; technology: string; techSlug: string; code?: string }) => ForumThread;
-  addThreadReply: (threadId: string, body: string) => void;
   ideas: IdeaItem[];
+  likedIds: string[];
+  bookmarkedIds: string[];
+  inquiries: Inquiry[];
+}
+
+type PostInput = {
+  kind: ContentKind;
+  title: string;
+  summary: string;
+  technology: string;
+  techSlug: string;
+  body: string;
+  code?: string;
+};
+type ThreadInput = Pick<PostInput, 'title' | 'technology' | 'techSlug' | 'body' | 'code'>;
+type Contribution = ContentKind | 'forum';
+
+interface PortalContextValue extends Workspace {
+  theme: 'dark' | 'light';
+  setThemeMode: (mode: 'dark' | 'light') => void;
+  loadingWorkspace: boolean;
+  signIn: (username: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  addPost: (input: PostInput) => Promise<PostItem>;
+  addThread: (input: ThreadInput) => Promise<ForumThread>;
+  addComment: (id: string, body: string) => Promise<boolean>;
+  addThreadReply: (id: string, body: string) => Promise<boolean>;
+  addIdea: (title: string, description: string, category: IdeaItem['category']) => Promise<boolean>;
   voteIdea: (id: string) => void;
-  addIdea: (title: string, description: string, category: IdeaItem['category']) => void;
-  pollVotes: Record<string, number>;
-  selectedPollOption: string | null;
-  votePoll: (optionId: string) => void;
-  rsvpEventIds: string[];
-  toggleRsvp: (eventId: string) => void;
+  toggleLike: (id: string) => void;
+  toggleBookmark: (id: string) => void;
+  submitInquiry: (input: Pick<Inquiry, 'category' | 'subject' | 'message' | 'email'>) => Promise<boolean>;
   authModalOpen: boolean;
   setAuthModalOpen: (open: boolean) => void;
   contributeModalOpen: boolean;
   setContributeModalOpen: (open: boolean) => void;
-  contributeDefaultType: ContentKind | 'forum';
-  openContribute: (type?: ContentKind | 'forum') => void;
+  contributeDefaultType: Contribution;
+  openContribute: (type?: Contribution) => void;
   toastMessage: string | null;
   showToast: (msg: string) => void;
 }
 
 const PortalContext = createContext<PortalContextValue | null>(null);
+const EMPTY_WORKSPACE: Workspace = {
+  user: null, authors: {}, posts: [], threads: [], ideas: [], likedIds: [], bookmarkedIds: [], inquiries: [],
+};
+
+async function request<T>(action: string, input?: object): Promise<T> {
+  const response = await fetch('/api/' + action, input === undefined ? undefined : {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-OpenCrow-Request': '1' },
+    body: JSON.stringify(input),
+  });
+  const value = await response.json().catch(() => null);
+  if (!response.ok || !value) throw new Error(value?.error || 'OpenCrow could not reach the workspace server.');
+  return value as T;
+}
+
+function message(error: unknown) {
+  return error instanceof Error ? error.message : 'OpenCrow could not complete the request.';
+}
 
 export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    const saved = typeof window !== 'undefined' ? localStorage.getItem('opencrow_theme') : null;
-    return saved === 'light' || saved === 'dark' ? saved : 'dark';
+  const [theme, setThemeMode] = useState<'dark' | 'light'>(() => {
+    try {
+      return localStorage.getItem('opencrow_workspace_theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
   });
-  const [user, setUser] = useState<UserSession | null>({
-    name: 'Alex Rivera',
-    handle: '@arivera',
-    role: 'Applied AI & Agentic Systems Engineer',
-    initials: 'AR',
-  });
-  const [posts, setPosts] = useState<PostItem[]>(POSTS);
-  const [likedIds, setLikedIds] = useState<string[]>(['post-1']);
-  const [bookmarkedIds, setBookmarkedIds] = useState<string[]>(['post-2']);
-  const [threads, setThreads] = useState<ForumThread[]>(FORUM_THREADS);
-  const [ideas, setIdeas] = useState<IdeaItem[]>(INITIAL_IDEAS);
-  const [votedIdeaIds, setVotedIdeaIds] = useState<string[]>([]);
-  const [pollVotes, setPollVotes] = useState<Record<string, number>>(() =>
-    Object.fromEntries(COMMUNITY_POLL.options.map((o) => [o.id, o.votes]))
-  );
-  const [selectedPollOption, setSelectedPollOption] = useState<string | null>(null);
-  const [rsvpEventIds, setRsvpEventIds] = useState<string[]>(['ev-1']);
+  const [workspace, setWorkspace] = useState(EMPTY_WORKSPACE);
+  const [loadingWorkspace, setLoadingWorkspace] = useState(true);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [contributeModalOpen, setContributeModalOpen] = useState(false);
-  const [contributeDefaultType, setContributeDefaultType] = useState<ContentKind | 'forum'>('article');
+  const [contributeDefaultType, setContributeDefaultType] = useState<Contribution>('article');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+
+  function showToast(msg: string) {
+    setToastMessage(msg);
+    window.setTimeout(() => setToastMessage((current) => current === msg ? null : current), 3200);
+  }
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    try {
-      localStorage.setItem('opencrow_theme', theme);
-    } catch {
-      // ignore storage errors
-    }
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    try { localStorage.setItem('opencrow_workspace_theme', theme); } catch { /* Storage may be disabled. */ }
   }, [theme]);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    window.setTimeout(() => {
-      setToastMessage((prev) => (prev === msg ? null : prev));
-    }, 3200);
-  };
+  useEffect(() => {
+    let current = true;
+    request<Workspace>('workspace')
+      .then((value) => { if (current) setWorkspace(value); })
+      .catch((error) => { if (current) showToast(message(error)); })
+      .finally(() => { if (current) setLoadingWorkspace(false); });
+    return () => { current = false; };
+  }, []);
 
-  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  const setThemeMode = (mode: 'dark' | 'light') => setTheme(mode);
+  function enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    const next = queue.current.then(operation);
+    queue.current = next.catch(() => undefined);
+    return next;
+  }
 
-  const signIn = (name: string, role = 'Software Developer') => {
-    const clean = name.trim() || 'Developer';
-    const parts = clean.split(/\s+/);
-    const initials = parts.slice(0, 2).map((p) => p[0]?.toUpperCase() || '').join('') || 'OC';
-    setUser({
-      name: clean,
-      handle: '@' + clean.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14),
-      role,
-      initials,
+  function signIn(username: string, password: string) {
+    return enqueue(async () => {
+      setWorkspace(await request<Workspace>('sign-in', { username, password }));
+      setAuthModalOpen(false);
     });
-    setAuthModalOpen(false);
-    showToast(`Signed in as ${clean}`);
-  };
+  }
 
-  const signOut = () => {
-    setUser(null);
-    showToast('Signed out of OpenCrow');
-  };
+  async function signOut() {
+    try {
+      await enqueue(async () => setWorkspace(await request<Workspace>('sign-out', {})));
+      setContributeModalOpen(false);
+    } catch (error) {
+      showToast(message(error));
+    }
+  }
 
-  const toggleLike = (id: string) => {
-    setLikedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  };
-
-  const toggleBookmark = (id: string) => {
-    setBookmarkedIds((prev) => {
-      const exists = prev.includes(id);
-      showToast(exists ? 'Removed from bookmarks' : 'Saved to your bookmarks');
-      return exists ? prev.filter((x) => x !== id) : [...prev, id];
+  function mutate<T>(action: string, input: object) {
+    return enqueue(async () => {
+      const { workspace: updated, result } = await request<{ workspace: Workspace; result: T }>(action, input);
+      setWorkspace(updated);
+      return result;
     });
-  };
+  }
 
-  const addPost: PortalContextValue['addPost'] = (input) => {
-    const slug =
-      input.title
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '') +
-      '-' +
-      Date.now().toString().slice(-4);
-    const created: PostItem = {
-      id: `post-${Date.now()}`,
-      slug,
-      kind: input.kind,
-      title: input.title,
-      summary: input.summary,
-      technology: input.technology,
-      techSlug: input.techSlug,
-      tags: [input.technology, 'Community', '2026'],
-      authorId: 'mahesh-chand',
-      publishedAt: 'Just now',
-      readTime: input.kind === 'video' ? '18 min watch' : '5 min read',
-      views: 1,
-      likes: 1,
-      commentsCount: 0,
-      featured: false,
-      trending: true,
-      difficulty: 'Intermediate',
-      coverGradient: 'from-[#0086DC]/40 via-[#0F1A34] to-[#D10B4B]/40',
-      sections: [
-        {
-          heading: 'Overview',
-          paragraphs: input.body.split('\n\n').filter(Boolean),
-          codeBlock: input.code?.trim()
-            ? {
-                language: 'csharp',
-                filename: 'Program.cs',
-                code: input.code.trim(),
-              }
-            : undefined,
-        },
-      ],
-      comments: [],
-    };
-    setPosts((prev) => [created, ...prev]);
-    showToast(`Published new ${input.kind}!`);
-    return created;
-  };
+  async function perform(action: string, input: object, confirmation?: string) {
+    if (!workspace.user && action !== 'inquiry') {
+      setAuthModalOpen(true);
+      return false;
+    }
+    try {
+      await mutate(action, input);
+      if (confirmation) showToast(confirmation);
+      return true;
+    } catch (error) {
+      showToast(message(error));
+      return false;
+    }
+  }
 
-  const addComment = (postId: string, body: string) => {
-    if (!body.trim()) return;
-    setPosts((prev) =>
-      prev.map((p) =>
-        p.id === postId
-          ? {
-              ...p,
-              commentsCount: p.commentsCount + 1,
-              comments: [
-                ...p.comments,
-                {
-                  id: `c-${Date.now()}`,
-                  authorName: user?.name || 'Guest Developer',
-                  authorInitials: user?.initials || 'GD',
-                  createdAt: 'Just now',
-                  body: body.trim(),
-                  likes: 0,
-                },
-              ],
-            }
-          : p
-      )
-    );
-    showToast('Comment posted');
-  };
-
-  const addThread: PortalContextValue['addThread'] = (input) => {
-    const created: ForumThread = {
-      id: `f-${Date.now()}`,
-      title: input.title,
-      body: input.body,
-      code: input.code,
-      technology: input.technology,
-      techSlug: input.techSlug,
-      tags: [input.technology, 'Q&A'],
-      authorId: 'lucas-meyer',
-      createdAt: 'Just now',
-      views: 1,
-      votes: 1,
-      status: 'Open',
-      replies: [],
-    };
-    setThreads((prev) => [created, ...prev]);
-    showToast('Forum question posted!');
-    return created;
-  };
-
-  const addThreadReply = (threadId: string, body: string) => {
-    if (!body.trim()) return;
-    setThreads((prev) =>
-      prev.map((t) =>
-        t.id === threadId
-          ? {
-              ...t,
-              replies: [
-                ...t.replies,
-                {
-                  id: `fr-${Date.now()}`,
-                  authorId: 'priya-sharma',
-                  createdAt: 'Just now',
-                  body: body.trim(),
-                  votes: 1,
-                },
-              ],
-            }
-          : t
-      )
-    );
-    showToast('Answer submitted');
-  };
-
-  const voteIdea = (id: string) => {
-    if (votedIdeaIds.includes(id)) return;
-    setVotedIdeaIds((prev) => [...prev, id]);
-    setIdeas((prev) => prev.map((i) => (i.id === id ? { ...i, votes: i.votes + 1 } : i)));
-    showToast('Upvoted idea');
-  };
-
-  const addIdea = (title: string, description: string, category: IdeaItem['category']) => {
-    setIdeas((prev) => [
-      {
-        id: `idea-${Date.now()}`,
-        title,
-        description,
-        category,
-        status: 'Under Review',
-        votes: 1,
-        authorName: user?.name || 'Community Member',
-        createdAt: 'Just now',
-      },
-      ...prev,
-    ]);
-    showToast('Idea submitted for community voting');
-  };
-
-  const votePoll = (optionId: string) => {
-    if (selectedPollOption) return;
-    setSelectedPollOption(optionId);
-    setPollVotes((prev) => ({ ...prev, [optionId]: (prev[optionId] || 0) + 1 }));
-    showToast('Vote recorded!');
-  };
-
-  const toggleRsvp = (eventId: string) => {
-    setRsvpEventIds((prev) => {
-      const exists = prev.includes(eventId);
-      showToast(exists ? 'RSVP cancelled' : 'Seat reserved! Calendar invite ready.');
-      return exists ? prev.filter((x) => x !== eventId) : [...prev, eventId];
-    });
-  };
-
-  const openContribute = (type: ContentKind | 'forum' = 'article') => {
-    setContributeDefaultType(type);
+  function openContribute(type: Contribution = 'article') {
+    if (!workspace.user) {
+      setAuthModalOpen(true);
+      return;
+    }
+    setContributeDefaultType(workspace.user.role === 'admin' ? type : 'forum');
     setContributeModalOpen(true);
-  };
+  }
 
   return (
-    <PortalContext.Provider
-      value={{
-        theme,
-        toggleTheme,
-        setThemeMode,
-        user,
-        signIn,
-        signOut,
-        posts,
-        addPost,
-        addComment,
-        likedIds,
-        toggleLike,
-        bookmarkedIds,
-        toggleBookmark,
-        threads,
-        addThread,
-        addThreadReply,
-        ideas,
-        voteIdea,
-        addIdea,
-        pollVotes,
-        selectedPollOption,
-        votePoll,
-        rsvpEventIds,
-        toggleRsvp,
-        authModalOpen,
-        setAuthModalOpen,
-        contributeModalOpen,
-        setContributeModalOpen,
-        contributeDefaultType,
-        openContribute,
-        toastMessage,
-        showToast,
-      }}
-    >
+    <PortalContext.Provider value={{
+      ...workspace, theme, setThemeMode, loadingWorkspace, signIn, signOut,
+      addPost: (input) => mutate<PostItem>('post', input),
+      addThread: (input) => mutate<ForumThread>('thread', input),
+      addComment: (id, body) => perform('comment', { id, body }, 'Comment posted'),
+      addThreadReply: (id, body) => perform('reply', { id, body }, 'Answer posted'),
+      addIdea: (title, description, category) => perform('idea', { title, description, category }, 'Idea submitted'),
+      voteIdea: (id) => { void perform('idea-vote', { id }); },
+      toggleLike: (id) => { void perform('like', { id }); },
+      toggleBookmark: (id) => { void perform('bookmark', { id }); },
+      submitInquiry: (input) => perform('inquiry', input),
+      authModalOpen, setAuthModalOpen, contributeModalOpen, setContributeModalOpen,
+      contributeDefaultType, openContribute, toastMessage, showToast,
+    }}>
       {children}
     </PortalContext.Provider>
   );
 };
 
-export const usePortal = () => {
-  const ctx = useContext(PortalContext);
-  if (!ctx) throw new Error('usePortal must be used inside PortalProvider');
-  return ctx;
-};
+export function usePortal() {
+  const context = useContext(PortalContext);
+  if (!context) throw new Error('usePortal must be used inside PortalProvider');
+  return context;
+}

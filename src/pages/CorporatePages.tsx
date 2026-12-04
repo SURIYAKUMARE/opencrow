@@ -1,12 +1,8 @@
+import { PageHeading } from '../components/PageHeading';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Bug,
   CheckCircle2,
-  Mail,
-  Megaphone,
-  Palette,
-  Shield,
   Users,
 } from 'lucide-react';
 import { usePortal } from '../context/PortalContext';
@@ -23,22 +19,15 @@ import {
 } from '../components/PartnerLogos';
 
 export const ConsultantsPage: React.FC = () => {
-  const { showToast } = usePortal();
+  const { submitInquiry } = usePortal();
   const [sent, setSent] = useState(false);
 
   return (
-    <div className="mx-auto max-w-[1150px] px-4 py-8">
-      <div className="cc-card mb-6 bg-gradient-to-r from-[#0F1A34] via-[#162547] to-[#0F1A34] p-7 text-white">
-        <span className="font-mono text-xs font-bold uppercase text-[#67F5DC]">
-          OpenCrow AI Advisory
-        </span>
-        <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">
-          Hire Pre-Vetted AI, MCP & GenAI Consultants
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-slate-300">
-          Partner with OpenCrow AI MVPs for enterprise RAG architectures, multi-agent MCP workflows, private LLM deployment, and custom team AI workshops.
-        </p>
-      </div>
+    <div className="oc-workspace-page">
+      <PageHeading
+        title="AI consulting"
+        description="Connect with OpenCrow consultants for production AI systems and custom team workshops."
+      />
 
       <div className="grid gap-6 md:grid-cols-2">
         <div className="cc-card space-y-4 p-6">
@@ -50,49 +39,55 @@ export const ConsultantsPage: React.FC = () => {
             'Custom Hands-On Team AI Workshops & Red-Teaming Exercises',
           ].map((item) => (
             <div key={item} className="flex items-start gap-2.5 text-sm">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#67F5DC]" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brandMint)]" />
               <span>{item}</span>
             </div>
           ))}
         </div>
 
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            setSent(true);
-            showToast('Consulting inquiry submitted!');
+            const data = new FormData(e.currentTarget);
+            setSent(await submitInquiry({
+              category: 'consulting', subject: String(data.get('company')),
+              email: String(data.get('email')), message: String(data.get('message')),
+            }));
           }}
           className="cc-card space-y-3 p-6"
         >
           <h2 className="cc-heading text-lg font-bold">Request a Consultation</h2>
           {sent ? (
-            <div className="rounded-[6px] bg-emerald-500/15 p-4 text-sm font-semibold text-emerald-400">
-              Thank you! An OpenCrow Solutions Director will respond within 1 business day.
+            <div className="rounded-lg bg-emerald-500/15 p-4 text-sm font-semibold text-[var(--brandMint)]">
+              Consulting request received.
             </div>
           ) : (
             <>
               <input
                 required
+                name="company"
                 placeholder="Company / Organization"
-                className="w-full rounded-[6px] border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-[#1E3159] dark:bg-[#091227]"
+                className="w-full oc-field px-3 py-2 text-xs"
               />
               <input
                 required
                 type="email"
+                name="email"
                 placeholder="Work Email"
-                className="w-full rounded-[6px] border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-[#1E3159] dark:bg-[#091227]"
+                className="w-full oc-field px-3 py-2 text-xs"
               />
               <textarea
                 required
                 rows={4}
+                name="message"
                 placeholder="Briefly describe your architecture or engineering goals..."
-                className="w-full rounded-[6px] border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-[#1E3159] dark:bg-[#091227]"
+                className="w-full oc-field px-3 py-2 text-xs"
               />
               <button
                 type="submit"
-                className="w-full rounded-[6px] bg-[#0086DC] py-2.5 text-xs font-bold text-white"
+                className="w-full rounded-lg bg-[var(--mainBlue)] py-2.5 text-xs font-bold text-white"
               >
-                Schedule Discovery Call
+                Send consultation request
               </button>
             </>
           )}
@@ -103,52 +98,36 @@ export const ConsultantsPage: React.FC = () => {
 };
 
 export const AboutPage: React.FC = () => (
-  <div className="mx-auto max-w-[1000px] px-4 py-8">
+  <div className="oc-workspace-page">
+    <PageHeading title="About OpenCrow" description="See More. Solve Smarter." />
     <div className="cc-card p-6 sm:p-8">
-      <span className="font-mono text-xs font-bold uppercase text-[#67F5DC]">About OpenCrow</span>
-      <h1 className="cc-heading mt-1 text-2xl font-extrabold sm:text-3xl">
-        See More. Solve Smarter.
-      </h1>
       <p className="mt-4 text-sm leading-relaxed">
         OpenCrow is a global AI engineering community and knowledge-sharing platform built by working AI builders for AI engineers, researchers, and architects. OpenCrow brings together real-world AI project blueprints, hands-on AI workshops, live AI events on OpenCrow TV, Q&A forums, free AI ebooks, interview prep, AI certifications, and local AI chapters under one fast, developer-first roof.
       </p>
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        {[
-          { label: 'Developer Members', val: '3.2M+' },
-          { label: 'Technical Articles & Blogs', val: '45,000+' },
-          { label: 'Global Chapters', val: '120+' },
-        ].map((stat) => (
-          <div key={stat.label} className="rounded-[6px] bg-slate-50 p-4 text-center dark:bg-[#091227]">
-            <div className="text-2xl font-extrabold text-[#67F5DC]">{stat.val}</div>
-            <div className="mt-1 text-xs cc-muted">{stat.label}</div>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-8 border-t border-slate-200 pt-6 dark:border-[#1D2951]">
+      <div className="mt-8 border-t border-[var(--borderColor)] pt-6 dark:border-[#1D2951]">
         <h2 className="cc-heading mb-3 text-base font-bold">
           Rathinam & AIC RAISE Ecosystem Partners
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          <div className="flex items-center justify-center rounded-[8px] border border-slate-200 p-3 dark:border-[#1D2951] dark:bg-[#091227]">
+          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3 dark:border-[#1D2951]">
             <RathinamGroupLogo />
           </div>
-          <div className="flex items-center justify-center rounded-[8px] border border-slate-200 p-3 dark:border-[#1D2951] dark:bg-[#091227]">
+          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3 dark:border-[#1D2951]">
             <AicRaiseLogo />
           </div>
-          <div className="flex items-center justify-center rounded-[8px] border border-slate-200 p-3 dark:border-[#1D2951] dark:bg-[#091227]">
+          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3 dark:border-[#1D2951]">
             <RathinamIncubatorLogo />
           </div>
-          <div className="flex items-center justify-center rounded-[8px] border border-slate-200 p-3 dark:border-[#1D2951] dark:bg-[#091227]">
+          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3 dark:border-[#1D2951]">
             <RathinamTechzoneLogo />
           </div>
-          <div className="flex items-center justify-center rounded-[8px] border border-slate-200 p-3 dark:border-[#1D2951] dark:bg-[#091227]">
+          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3 dark:border-[#1D2951]">
             <RathinamTechCampusLogo />
           </div>
-          <div className="flex items-center justify-center rounded-[8px] border border-slate-200 p-3 dark:border-[#1D2951] dark:bg-[#091227]">
+          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3 dark:border-[#1D2951]">
             <RathinamCollegeLogo />
           </div>
-          <div className="flex items-center justify-center rounded-[8px] border border-slate-200 p-3 dark:border-[#1D2951] dark:bg-[#091227]">
+          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3 dark:border-[#1D2951]">
             <StartupTnLogo />
           </div>
         </div>
@@ -158,22 +137,13 @@ export const AboutPage: React.FC = () => (
 );
 
 export const BrandGuidelinesPage: React.FC = () => (
-  <div className="mx-auto max-w-[1100px] px-4 py-8">
+  <div className="oc-workspace-page">
+    <PageHeading title="Brand guidelines" description="Logo lockups, interface colors, and typography for OpenCrow." />
     <div className="cc-card p-6 sm:p-8">
-      <div className="flex items-center gap-2 text-xs font-bold uppercase text-[#67F5DC]">
-        <Palette className="h-4 w-4" /> Official Design System
-      </div>
-      <h1 className="cc-heading mt-1 text-2xl font-extrabold sm:text-3xl">
-        OpenCrow Brand Guidelines
-      </h1>
-      <p className="cc-muted mt-2 text-sm">
-        Voice, logo lockups, developer-first dark palette, and typography tokens powering OpenCrow.
-      </p>
-
       {/* Logo Showcase */}
-      <h2 className="cc-heading mt-8 mb-3 text-lg font-bold">Logo Lockups</h2>
+      <h2 className="cc-heading mb-3 text-lg font-bold">Logo lockups</h2>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-[6px] border border-[#1E3159] bg-[#091227] p-6 text-center">
+        <div className="rounded-lg border border-[#1E3159] bg-[#091227] p-6 text-center">
           <img
             src="/opencrow-logo-dark.png"
             alt="OpenCrow Dark Theme Logo"
@@ -181,7 +151,7 @@ export const BrandGuidelinesPage: React.FC = () => (
           />
           <div className="mt-3 text-xs text-slate-400">Primary Dark Header Lockup (#091227)</div>
         </div>
-        <div className="rounded-[6px] border border-slate-200 bg-white p-6 text-center">
+        <div className="rounded-lg border border-[var(--borderColor)] bg-white p-6 text-center">
           <img
             src="/opencrow-logo-light.png"
             alt="OpenCrow Light Theme Logo"
@@ -195,14 +165,14 @@ export const BrandGuidelinesPage: React.FC = () => (
       <h2 className="cc-heading mt-8 mb-3 text-lg font-bold">Color Palette</h2>
       <div className="grid gap-3 sm:grid-cols-5">
         {[
-          { name: 'Ground (--bodyBg)', hex: '#091227' },
-          { name: 'Primary Blue', hex: '#0086DC' },
-          { name: 'Logo Mint Accent', hex: '#67F5DC' },
-          { name: 'OpenCrow Crimson', hex: '#D10B4B' },
-          { name: 'Heading Tint', hex: '#BCDBFE' },
+          { name: 'Workspace background', hex: '#F4F6FA' },
+          { name: 'Panel surface', hex: '#FFFFFF' },
+          { name: 'Panel border', hex: '#DFE6EF' },
+          { name: 'Primary blue', hex: '#1D56BB' },
+          { name: 'Heading ink', hex: '#11213A' },
         ].map((c) => (
-          <div key={c.hex} className="rounded-[6px] border border-slate-200 p-3 dark:border-[#1E3159]">
-            <div className="h-12 w-full rounded" style={{ backgroundColor: c.hex }} />
+          <div key={c.hex} className="rounded-lg border border-[var(--borderColor)] p-3">
+            <div className="h-12 w-full rounded border border-[var(--borderColor)]" style={{ backgroundColor: c.hex }} />
             <div className="mt-2 text-xs font-bold cc-heading">{c.name}</div>
             <div className="font-mono text-[11px] cc-muted">{c.hex}</div>
           </div>
@@ -212,8 +182,8 @@ export const BrandGuidelinesPage: React.FC = () => (
       {/* Voice & Tone */}
       <h2 className="cc-heading mt-8 mb-2 text-lg font-bold">Voice, Tone & Typography</h2>
       <p className="text-sm leading-relaxed cc-muted">
-        <strong>Plus Jakarta Sans</strong> (600 headings, 400 body) paired with{' '}
-        <strong>JetBrains Mono</strong> for code blocks and a standard <code>6px</code> border radius.
+        <strong>Inter</strong> for interface text and <strong>JetBrains Mono</strong> for code blocks.
+        Panels use a <code>12px</code> radius, and controls use an <code>8px</code> radius.
         Our editorial voice is plain, specific, peer-to-peer, and welcoming—critiquing code, never people.
       </p>
     </div>
@@ -221,24 +191,16 @@ export const BrandGuidelinesPage: React.FC = () => (
 );
 
 export const AdvertisePage: React.FC = () => (
-  <div className="mx-auto max-w-[1000px] px-4 py-8">
+  <div className="oc-workspace-page">
+    <PageHeading title="Advertise with OpenCrow" description="Ask about sponsorships, workshops, and hiring opportunities." />
     <div className="cc-card p-6 sm:p-8">
-      <div className="flex items-center gap-2 text-xs font-bold uppercase text-[#67F5DC]">
-        <Megaphone className="h-4 w-4" /> Partner With OpenCrow
-      </div>
-      <h1 className="cc-heading mt-1 text-2xl font-extrabold sm:text-3xl">
-        Reach Millions of Software & AI Engineers
-      </h1>
-      <p className="cc-muted mt-2 text-sm">
-        Sponsored technical deep-dives, OpenCrow TV live webinars, newsletter placements, and developer hiring packages.
-      </p>
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {[
           { title: 'Sponsored Workshops', desc: 'Co-hosted 60-minute live coding broadcasts with lead capture.' },
           { title: 'Developer Job Boosts', desc: 'Featured placement in homepage feed and weekly job digest.' },
           { title: 'Technical Content Series', desc: 'Hands-on tutorials authored with our MVP editorial network.' },
         ].map((pkg) => (
-          <div key={pkg.title} className="rounded-[6px] border border-slate-200 p-4 dark:border-[#1E3159]">
+          <div key={pkg.title} className="rounded-lg border border-[var(--borderColor)] p-4">
             <h3 className="cc-heading font-bold">{pkg.title}</h3>
             <p className="cc-muted mt-1 text-xs">{pkg.desc}</p>
           </div>
@@ -246,7 +208,7 @@ export const AdvertisePage: React.FC = () => (
       </div>
       <Link
         to="/contact"
-        className="mt-6 inline-block rounded-[6px] bg-[#0086DC] px-5 py-2.5 text-xs font-bold text-white"
+        className="mt-6 inline-block rounded-lg bg-[var(--mainBlue)] px-5 py-2.5 text-xs font-bold text-white"
       >
         Contact Ad Sales →
       </Link>
@@ -255,45 +217,44 @@ export const AdvertisePage: React.FC = () => (
 );
 
 export const ContactPage: React.FC = () => {
-  const { showToast } = usePortal();
+  const { submitInquiry } = usePortal();
   const [done, setDone] = useState(false);
 
   return (
-    <div className="mx-auto max-w-[800px] px-4 py-8">
+    <div className="oc-workspace-page oc-workspace-page-narrow">
+      <PageHeading title="Contact OpenCrow" description="Get help with editorial support, partnerships, advertising, or your account." />
       <div className="cc-card p-6 sm:p-8">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase text-[#67F5DC]">
-          <Mail className="h-4 w-4" /> Contact OpenCrow
-        </div>
-        <h1 className="cc-heading mt-1 text-2xl font-extrabold">Get in Touch</h1>
-        <p className="cc-muted mt-1 text-xs">
-          Editorial support, partnerships, advertising, or account inquiries.
-        </p>
-
         {done ? (
-          <div className="mt-6 rounded-[6px] bg-emerald-500/15 p-4 text-sm font-semibold text-emerald-400">
-            Message received! Our community team will reply shortly.
+          <div className="mt-6 rounded-lg bg-emerald-500/15 p-4 text-sm font-semibold text-[var(--brandMint)]">
+            Message received.
           </div>
         ) : (
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              setDone(true);
-              showToast('Contact message sent!');
+              const data = new FormData(e.currentTarget);
+              setDone(await submitInquiry({
+                category: 'contact', subject: String(data.get('category')),
+                email: String(data.get('email')),
+                message: String(data.get('name')) + '\n\n' + String(data.get('message')),
+              }));
             }}
             className="mt-5 space-y-3"
           >
             <input
               required
+              name="name"
               placeholder="Your Name"
-              className="w-full rounded-[6px] border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-[#1E3159] dark:bg-[#091227]"
+              className="w-full oc-field px-3 py-2 text-sm"
             />
             <input
               required
               type="email"
+              name="email"
               placeholder="Email Address"
-              className="w-full rounded-[6px] border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-[#1E3159] dark:bg-[#091227]"
+              className="w-full oc-field px-3 py-2 text-sm"
             />
-            <select className="w-full rounded-[6px] border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-[#1E3159] dark:bg-[#091227]">
+            <select name="category" aria-label="Inquiry type" className="w-full oc-field px-3 py-2 text-sm">
               <option>General Feedback</option>
               <option>Editorial / Author Support</option>
               <option>Advertising & Sponsorships</option>
@@ -302,12 +263,13 @@ export const ContactPage: React.FC = () => {
             <textarea
               required
               rows={4}
+              name="message"
               placeholder="How can we help?"
-              className="w-full rounded-[6px] border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-[#1E3159] dark:bg-[#091227]"
+              className="w-full oc-field px-3 py-2 text-sm"
             />
             <button
               type="submit"
-              className="rounded-[6px] bg-[#0086DC] px-5 py-2.5 text-xs font-bold text-white"
+              className="rounded-lg bg-[var(--mainBlue)] px-5 py-2.5 text-xs font-bold text-white"
             >
               Send Message
             </button>
@@ -319,47 +281,45 @@ export const ContactPage: React.FC = () => {
 };
 
 export const ReportBugPage: React.FC = () => {
-  const { showToast } = usePortal();
+  const { submitInquiry } = usePortal();
   const [submitted, setSubmitted] = useState(false);
 
   return (
-    <div className="mx-auto max-w-[800px] px-4 py-8">
+    <div className="oc-workspace-page oc-workspace-page-narrow">
+      <PageHeading title="Report a bug" description="Tell us about a broken link, formatting issue, or layout problem." />
       <div className="cc-card p-6 sm:p-8">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase text-[#F43F5E]">
-          <Bug className="h-4 w-4" /> Issue Tracker
-        </div>
-        <h1 className="cc-heading mt-1 text-2xl font-extrabold">Report a Bug</h1>
-        <p className="cc-muted mt-1 text-xs">
-          Found a broken link, formatting glitch, or layout bug? Help us polish OpenCrow.
-        </p>
-
         {submitted ? (
-          <div className="mt-5 rounded-[6px] bg-emerald-500/15 p-4 text-sm font-semibold text-emerald-400">
+          <div className="mt-5 rounded-lg bg-emerald-500/15 p-4 text-sm font-semibold text-[var(--brandMint)]">
             Bug report logged! Thank you for helping keep OpenCrow fast and reliable.
           </div>
         ) : (
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              setSubmitted(true);
-              showToast('Bug report submitted!');
+              const data = new FormData(e.currentTarget);
+              setSubmitted(await submitInquiry({
+                category: 'bug', subject: String(data.get('page')), email: '',
+                message: String(data.get('steps')),
+              }));
             }}
             className="mt-5 space-y-3"
           >
             <input
               required
+              name="page"
               placeholder="Affected Page URL (e.g. /forums)"
-              className="w-full rounded-[6px] border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-[#1E3159] dark:bg-[#091227]"
+              className="w-full oc-field px-3 py-2 text-sm"
             />
             <textarea
               required
               rows={4}
+              name="steps"
               placeholder="Steps to reproduce the issue..."
-              className="w-full rounded-[6px] border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-[#1E3159] dark:bg-[#091227]"
+              className="w-full oc-field px-3 py-2 text-sm"
             />
             <button
               type="submit"
-              className="rounded-[6px] bg-[#D10B4B] px-5 py-2.5 text-xs font-bold text-white"
+              className="rounded-lg bg-[#D10B4B] px-5 py-2.5 text-xs font-bold text-white"
             >
               Submit Bug Report
             </button>
@@ -371,12 +331,9 @@ export const ReportBugPage: React.FC = () => {
 };
 
 export const PrivacyPage: React.FC = () => (
-  <div className="mx-auto max-w-[950px] px-4 py-8">
+  <div className="oc-workspace-page oc-workspace-page-narrow">
+    <PageHeading title="Privacy policy" />
     <div className="cc-card space-y-4 p-6 sm:p-8 text-sm leading-relaxed">
-      <div className="flex items-center gap-2 text-xs font-bold uppercase text-[#67F5DC]">
-        <Shield className="h-4 w-4" /> Legal & Compliance
-      </div>
-      <h1 className="cc-heading text-2xl font-extrabold">Privacy Policy</h1>
       <p className="cc-muted">
         OpenCrow respects developer privacy. We collect only the profile details you explicitly provide when creating articles, forum posts, or event registrations, and never sell personal developer data to third-party brokers.
       </p>
@@ -388,9 +345,9 @@ export const PrivacyPage: React.FC = () => (
 );
 
 export const TermsPage: React.FC = () => (
-  <div className="mx-auto max-w-[950px] px-4 py-8">
+  <div className="oc-workspace-page oc-workspace-page-narrow">
+    <PageHeading title="Terms of use" />
     <div className="cc-card space-y-4 p-6 sm:p-8 text-sm leading-relaxed">
-      <h1 className="cc-heading text-2xl font-extrabold">Terms of Use</h1>
       <p className="cc-muted">
         All technical articles, blogs, code snippets, and forum answers published on OpenCrow remain the intellectual property of their respective authors while granting OpenCrow a non-exclusive license to display and distribute them to the community.
       </p>
@@ -402,14 +359,14 @@ export const TermsPage: React.FC = () => (
 );
 
 export const FaqsPage: React.FC = () => (
-  <div className="mx-auto max-w-[950px] px-4 py-8">
+  <div className="oc-workspace-page oc-workspace-page-narrow">
+    <PageHeading title="Frequently asked questions" />
     <div className="cc-card p-6 sm:p-8">
-      <h1 className="cc-heading mb-5 text-2xl font-extrabold">Frequently Asked Questions</h1>
       <div className="space-y-4 text-sm">
         {[
           {
             q: 'How do I publish an AI project or workshop recap on OpenCrow?',
-            a: 'Click the "Contribute" button in the top navigation bar and choose Article, Blog, News, or Forum Q&A to publish your AI build immediately.',
+            a: 'Click the"Contribute" button in the top navigation bar and choose Article, Blog, News, or Forum Q&A to publish your AI build immediately.',
           },
           {
             q: 'Are OpenCrow AI Workshops, Certifications, and Ebooks really free?',
@@ -420,7 +377,7 @@ export const FaqsPage: React.FC = () => (
             a: 'MVPs are recognized annually based on consistent AI project blueprints, helpful forum answers, leading AI workshops, and chapter leadership.',
           },
         ].map((item) => (
-          <div key={item.q} className="rounded-[6px] border border-slate-200 p-4 dark:border-[#1E3159]">
+          <div key={item.q} className="rounded-lg border border-[var(--borderColor)] p-4">
             <h2 className="cc-heading font-bold">{item.q}</h2>
             <p className="cc-muted mt-1 text-xs">{item.a}</p>
           </div>
@@ -431,16 +388,16 @@ export const FaqsPage: React.FC = () => (
 );
 
 export const SitemapPage: React.FC = () => (
-  <div className="mx-auto max-w-[1200px] px-4 py-8">
+  <div className="oc-workspace-page">
+    <PageHeading title="All resources" />
     <div className="cc-card p-6 sm:p-8">
-      <h1 className="cc-heading mb-6 text-2xl font-extrabold">OpenCrow Complete Sitemap</h1>
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <h2 className="cc-heading mb-2 text-xs font-bold uppercase text-[#67F5DC]">Primary Hubs</h2>
+          <h2 className="cc-heading mb-2 text-xs font-bold uppercase text-[var(--brandMint)]">Primary Hubs</h2>
           <ul className="space-y-1.5 text-xs">
             {PRIMARY_NAV.map((n) => (
               <li key={n.to}>
-                <Link to={n.to} className="hover:text-[#0086DC]">
+                <Link to={n.to} className="hover:text-[var(--oc-accent)]">
                   {n.label}
                 </Link>
               </li>
@@ -448,11 +405,11 @@ export const SitemapPage: React.FC = () => (
           </ul>
         </div>
         <div>
-          <h2 className="cc-heading mb-2 text-xs font-bold uppercase text-[#67F5DC]">Community & Career</h2>
+          <h2 className="cc-heading mb-2 text-xs font-bold uppercase text-[var(--brandMint)]">Community & Career</h2>
           <ul className="space-y-1.5 text-xs">
             {MORE_MENU_ITEMS.map((m) => (
               <li key={m.to}>
-                <Link to={m.to} className="hover:text-[#0086DC]">
+                <Link to={m.to} className="hover:text-[var(--oc-accent)]">
                   {m.label}
                 </Link>
               </li>
@@ -460,11 +417,11 @@ export const SitemapPage: React.FC = () => (
           </ul>
         </div>
         <div>
-          <h2 className="cc-heading mb-2 text-xs font-bold uppercase text-[#67F5DC]">Technologies</h2>
+          <h2 className="cc-heading mb-2 text-xs font-bold uppercase text-[var(--brandMint)]">Technologies</h2>
           <ul className="space-y-1.5 text-xs">
             {TECHNOLOGIES.map((t) => (
               <li key={t.slug}>
-                <Link to={`/technologies/${t.slug}`} className="hover:text-[#0086DC]">
+                <Link to={`/technologies/${t.slug}`} className="hover:text-[var(--oc-accent)]">
                   {t.name}
                 </Link>
               </li>
@@ -472,11 +429,11 @@ export const SitemapPage: React.FC = () => (
           </ul>
         </div>
         <div>
-          <h2 className="cc-heading mb-2 text-xs font-bold uppercase text-[#67F5DC]">Company & Policies</h2>
+          <h2 className="cc-heading mb-2 text-xs font-bold uppercase text-[var(--brandMint)]">Company & Policies</h2>
           <ul className="space-y-1.5 text-xs">
             {FOOTER_COLUMNS.flatMap((c) => c.links).map((l) => (
               <li key={l.to + l.label}>
-                <Link to={l.to} className="hover:text-[#0086DC]">
+                <Link to={l.to} className="hover:text-[var(--oc-accent)]">
                   {l.label}
                 </Link>
               </li>

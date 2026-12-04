@@ -6,6 +6,7 @@ import { Sidebar } from './components/Sidebar';
 import { Footer } from './components/Footer';
 import { Modals } from './components/Modals';
 import { HomePage } from './pages/HomePage';
+import { AdminPage } from './pages/AdminPage';
 import { ArticleDetailPage } from './pages/ArticleDetailPage';
 import {
   ContentFeedPage,
@@ -54,6 +55,15 @@ const ScrollToTop: React.FC = () => {
 
 export const App: React.FC = () => {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  function toggleNavigation() {
+    if (window.matchMedia('(min-width: 1024px)').matches) {
+      setSidebarCollapsed((collapsed) => !collapsed);
+    } else {
+      setMobileSidebarOpen(true);
+    }
+  }
 
   return (
     <PortalProvider>
@@ -62,13 +72,15 @@ export const App: React.FC = () => {
         <div className="flex min-h-screen">
           <Sidebar
             mobileOpen={mobileSidebarOpen}
+            collapsed={sidebarCollapsed}
             onCloseMobile={() => setMobileSidebarOpen(false)}
           />
           <div className="flex min-w-0 flex-1 flex-col">
-            <Header onOpenMobileSidebar={() => setMobileSidebarOpen(true)} />
+            <Header onToggleNavigation={toggleNavigation} sidebarCollapsed={sidebarCollapsed} />
             <main className="flex-1">
             <Routes>
               <Route path="/" element={<HomePage />} />
+              <Route path="/admin" element={<AdminPage />} />
               <Route path="/article/:slug" element={<ArticleDetailPage />} />
               <Route
                 path="/articles"

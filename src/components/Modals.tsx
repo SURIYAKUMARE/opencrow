@@ -7,6 +7,7 @@ import { ContentKind } from '../types/portal';
 
 export const Modals: React.FC = () => {
   const {
+    user,
     authModalOpen,
     setAuthModalOpen,
     signIn,
@@ -21,8 +22,11 @@ export const Modals: React.FC = () => {
   const navigate = useNavigate();
 
   // Auth state
-  const [name, setName] = useState('');
-  const [role, setRole] = useState('Applied AI & Agentic Systems Engineer');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [contributionError, setContributionError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   // Contribute state
   const [postType, setPostType] = useState<ContentKind | 'forum'>(contributeDefaultType);
@@ -36,94 +40,81 @@ export const Modals: React.FC = () => {
     setPostType(contributeDefaultType);
   }, [contributeDefaultType, contributeModalOpen]);
 
-  const handleAuthSubmit = (e: React.FormEvent) => {
+  const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
-    signIn(name, role);
-    setName('');
+    if (busy) return;
+    setAuthError('');
+    setBusy(true);
+    try {
+      await signIn(username, password);
+      setUsername('');
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Sign-in failed.');
+    } finally {
+      setPassword('');
+      setBusy(false);
+    }
   };
 
-  const handleContributeSubmit = (e: React.FormEvent) => {
+  const handleContributeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !body.trim()) return;
-    const tech = TECHNOLOGIES.find((t) => t.slug === techSlug) || TECHNOLOGIES[0];
-
-    if (postType === 'forum') {
-      const created = addThread({
-        title: title.trim(),
-        body: body.trim(),
-        technology: tech.name,
-        techSlug: tech.slug,
-        code: code.trim() || undefined,
-      });
+    if (busy || !title.trim() || !body.trim()) return;
+    const tech = TECHNOLOGIES.find((item) => item.slug === techSlug);
+    if (!tech) return;
+    setContributionError('');
+    setBusy(true);
+    const input = {
+      title: title.trim(), body: body.trim(), technology: tech.name, techSlug: tech.slug,
+      code: code.trim() || undefined,
+    };
+    try {
+      const destination = postType === 'forum'
+        ? '/forums/' + (await addThread(input)).id
+        : '/article/' + (await addPost({ ...input, kind: postType, summary: summary.trim() })).slug;
       setContributeModalOpen(false);
       setTitle('');
       setSummary('');
       setBody('');
       setCode('');
-      navigate(`/forums/${created.id}`);
-      return;
+      navigate(destination);
+    } catch (error) {
+      setContributionError(error instanceof Error ? error.message : 'Unable to submit this contribution.');
+    } finally {
+      setBusy(false);
     }
-
-    const created = addPost({
-      kind: postType,
-      title: title.trim(),
-      summary: summary.trim() || body.trim().slice(0, 150),
-      technology: tech.name,
-      techSlug: tech.slug,
-      body: body.trim(),
-      code: code.trim() || undefined,
-    });
-    setContributeModalOpen(false);
-    setTitle('');
-    setSummary('');
-    setBody('');
-    setCode('');
-    navigate(`/article/${created.slug}`);
   };
 
   return (
     <>
       {/* Sign In Modal */}
       {authModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="cc-card w-full max-w-md p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+          <div className="cc-card oc-dialog w-full max-w-md p-6">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="cc-heading text-lg font-bold">Sign in to OpenCrow</h3>
               <button
                 type="button"
-                onClick={() => setAuthModalOpen(false)}
-                className="rounded p-1 cc-muted hover:bg-slate-100 dark:hover:bg-[#162547]"
+                onClick={() => { setAuthModalOpen(false); setAuthError(''); setPassword(''); }}
+                aria-label="Close sign-in"
+                className="rounded p-1 cc-muted hover:bg-[var(--oc-hover)]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <form onSubmit={handleAuthSubmit} className="space-y-4">
-              <div>
-                <label className="mb-1 block text-xs font-semibold cc-heading">Full Name</label>
-                <input
-                  required
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Jordan Lee"
-                  className="w-full rounded-[6px] border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#0086DC] dark:border-[#1E3159] dark:bg-[#091227]"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold cc-heading">Developer Role</label>
-                <input
-                  type="text"
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                  className="w-full rounded-[6px] border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#0086DC] dark:border-[#1E3159] dark:bg-[#091227]"
-                />
-              </div>
-              <button
-                type="submit"
-                className="w-full rounded-[6px] bg-[#0086DC] py-2.5 text-sm font-bold text-white transition hover:bg-[#0073BF]"
-              >
-                Continue to Community
+              <label className="block text-sm font-medium">
+                Username
+                <input required autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)}
+                  className="mt-1 w-full oc-field px-3 py-2" />
+              </label>
+              <label className="block text-sm font-medium">
+                Password
+                <input required type="password" autoComplete="current-password" value={password}
+                  onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full oc-field px-3 py-2" />
+              </label>
+              {authError && <p role="alert" className="text-sm text-[var(--oc-danger)]">{authError}</p>}
+              <button type="submit" disabled={busy} className="oc-contribute w-full">
+                {busy ? 'Signing in…' : 'Sign in'}
               </button>
             </form>
           </div>
@@ -131,10 +122,10 @@ export const Modals: React.FC = () => {
       )}
 
       {/* Contribute Modal */}
-      {contributeModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="cc-card max-h-[90vh] w-full max-w-2xl overflow-y-auto p-6 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3 dark:border-[#1E3159]">
+      {contributeModalOpen && user && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+          <div className="cc-card oc-dialog w-full max-w-2xl p-6">
+            <div className="mb-4 flex items-center justify-between border-b border-[var(--borderColor)] pb-3">
               <div>
                 <h3 className="cc-heading text-lg font-bold">Contribute to OpenCrow</h3>
                 <p className="text-xs cc-muted">Share AI project blueprints, workshops, news, or ask the AI community</p>
@@ -142,23 +133,24 @@ export const Modals: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setContributeModalOpen(false)}
-                className="rounded p-1 cc-muted hover:bg-slate-100 dark:hover:bg-[#162547]"
+                className="rounded p-1 cc-muted hover:bg-[var(--oc-hover)]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <form onSubmit={handleContributeSubmit} className="space-y-4">
+              {contributionError && <p role="alert" className="text-sm text-[var(--oc-danger)]">{contributionError}</p>}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {(['article', 'blog', 'news', 'forum'] as const).map((t) => (
+                {(user.role === 'admin' ? ['article', 'blog', 'news', 'forum'] as const : ['forum'] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => setPostType(t)}
-                    className={`rounded-[6px] border px-3 py-2 text-xs font-bold uppercase transition ${
+                    className={`rounded-lg border px-3 py-2 text-xs font-bold uppercase transition ${
                       postType === t
-                        ? 'border-[#0086DC] bg-[#0086DC]/15 text-[#0086DC] dark:text-[#67F5DC]'
-                        : 'border-slate-200 cc-muted dark:border-[#1E3159]'
+                        ? 'border-[#0086DC] bg-[var(--oc-accent-soft)] text-[var(--oc-accent)] '
+                        : 'border-[var(--borderColor)] cc-muted '
                     }`}
                   >
                     {t === 'forum' ? 'Forum Q&A' : t}
@@ -179,7 +171,7 @@ export const Modals: React.FC = () => {
                         ? 'Ask a clear technical question...'
                         : 'Enter a compelling technical title...'
                     }
-                    className="w-full rounded-[6px] border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#0086DC] dark:border-[#1E3159] dark:bg-[#091227]"
+                    className="w-full oc-field px-3 py-2 text-sm outline-none focus:border-[var(--oc-accent)]"
                   />
                 </div>
                 <div>
@@ -187,7 +179,7 @@ export const Modals: React.FC = () => {
                   <select
                     value={techSlug}
                     onChange={(e) => setTechSlug(e.target.value)}
-                    className="w-full rounded-[6px] border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#0086DC] dark:border-[#1E3159] dark:bg-[#091227]"
+                    className="w-full oc-field px-3 py-2 text-sm outline-none focus:border-[var(--oc-accent)]"
                   >
                     {TECHNOLOGIES.map((t) => (
                       <option key={t.slug} value={t.slug}>
@@ -206,7 +198,7 @@ export const Modals: React.FC = () => {
                     value={summary}
                     onChange={(e) => setSummary(e.target.value)}
                     placeholder="1-2 sentence overview for the feed card"
-                    className="w-full rounded-[6px] border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#0086DC] dark:border-[#1E3159] dark:bg-[#091227]"
+                    className="w-full oc-field px-3 py-2 text-sm outline-none focus:border-[var(--oc-accent)]"
                   />
                 </div>
               )}
@@ -219,7 +211,7 @@ export const Modals: React.FC = () => {
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
                   placeholder="Write your technical walkthrough or question details..."
-                  className="w-full rounded-[6px] border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#0086DC] dark:border-[#1E3159] dark:bg-[#091227]"
+                  className="w-full oc-field px-3 py-2 text-sm outline-none focus:border-[var(--oc-accent)]"
                 />
               </div>
 
@@ -232,7 +224,7 @@ export const Modals: React.FC = () => {
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   placeholder="// Paste Python, TypeScript, MCP, or SQL snippet..."
-                  className="w-full rounded-[6px] border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs outline-none focus:border-[#0086DC] dark:border-[#1E3159] dark:bg-[#091227]"
+                  className="w-full oc-field px-3 py-2 font-mono text-xs outline-none focus:border-[var(--oc-accent)]"
                 />
               </div>
 
@@ -240,13 +232,14 @@ export const Modals: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setContributeModalOpen(false)}
-                  className="rounded-[6px] border border-slate-200 px-4 py-2 text-xs font-semibold dark:border-[#1E3159]"
+                  className="rounded-lg border border-[var(--borderColor)] px-4 py-2 text-xs font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-[6px] bg-[#0086DC] px-5 py-2 text-xs font-bold text-white hover:bg-[#0073BF]"
+                  disabled={busy}
+                  className="rounded-lg bg-[var(--mainBlue)] px-5 py-2 text-xs font-bold text-white hover:bg-[var(--oc-primary-hover)]"
                 >
                   Publish Now
                 </button>
@@ -258,8 +251,8 @@ export const Modals: React.FC = () => {
 
       {/* Global Toast */}
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-[6px] border border-[#67F5DC]/40 bg-[#0F1A34] px-4 py-2.5 text-xs font-semibold text-white shadow-2xl">
-          <CheckCircle2 className="h-4 w-4 text-[#67F5DC]" />
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-lg border border-[var(--borderColor)] bg-[var(--surfaceBg)] px-4 py-2.5 text-sm font-semibold text-[var(--headingColor)] shadow-lg">
+          <CheckCircle2 className="h-4 w-4 text-[var(--brandMint)]" />
           {toastMessage}
         </div>
       )}
