@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, BookOpen, Box, Code2, LayoutDashboard, LogIn, MessagesSquare } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen, Box, Code2, LayoutDashboard, LogIn, MessagesSquare, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Footer } from '../components/Footer';
 import { dashboardPath, usePortal } from '../context/PortalContext';
@@ -16,7 +16,7 @@ const EXPLORE_LINKS = [
   { title: 'Discussions', description: 'Ask a question or share what you’ve learned.', to: '/forums', icon: MessagesSquare, tone: 'teal' },
 ];
 
-export function LandingPage() {
+export function LandingPage({ onOpenSearch }: { onOpenSearch: () => void }) {
   const { user, loadingWorkspace, setAuthModalOpen } = usePortal();
 
   return (
@@ -27,10 +27,12 @@ export function LandingPage() {
         </Link>
         <nav aria-label="Landing navigation">
           <Link to="/about">About</Link>
-          <Link to="/forums">Discussions</Link>
+          <button type="button" className="oc-search-trigger" onClick={onOpenSearch} aria-label="Open search" aria-haspopup="dialog">
+            <Search size={18} aria-hidden="true" /><span>Search</span>
+          </button>
         </nav>
       </header>
-      <main className="oc-landing-main oc-workspace-page">
+      <main id="main-content" tabIndex={-1} className="oc-landing-main oc-workspace-page">
         <section className="oc-home-hero" aria-labelledby="home-hero-heading">
           <img className="oc-home-hero-art" src="/opencrow-landing-crow.webp" alt=""
             width={1536} height={1024} fetchPriority="high" />

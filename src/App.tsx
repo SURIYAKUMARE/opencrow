@@ -5,6 +5,7 @@ import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { Footer } from './components/Footer';
 import { Modals } from './components/Modals';
+import { SearchDialog } from './components/SearchDialog';
 import { DashboardPage } from './pages/DashboardPage';
 import { LandingPage } from './pages/LandingPage';
 import { AdminPage } from './pages/AdminPage';
@@ -50,12 +51,12 @@ import {
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }, [pathname]);
   return null;
 };
 
-function WorkspaceLayout() {
+function WorkspaceLayout({ onOpenSearch }: { onOpenSearch: () => void }) {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -75,8 +76,8 @@ function WorkspaceLayout() {
         onCloseMobile={() => setMobileSidebarOpen(false)}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Header onToggleNavigation={toggleNavigation} sidebarCollapsed={sidebarCollapsed} />
-        <main className="flex-1"><Outlet /></main>
+        <Header onToggleNavigation={toggleNavigation} sidebarCollapsed={sidebarCollapsed} onOpenSearch={onOpenSearch} />
+        <main id="main-content" tabIndex={-1} className="flex-1"><Outlet /></main>
         <Footer />
       </div>
     </div>
@@ -92,13 +93,29 @@ function DashboardRoute({ role }: { role: 'admin' | 'user' }) {
   return role === 'admin' ? <AdminPage /> : <DashboardPage />;
 }
 
-export const App: React.FC = () => (
-  <PortalProvider>
-    <BrowserRouter>
+function PortalRoutes() {
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  function openSearch() { setSearchOpen(true); }
+
+  useEffect(() => {
+    function handleShortcut(event: KeyboardEvent) {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
+      if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
+      event.preventDefault();
+      setSearchOpen(true);
+    }
+    document.addEventListener('keydown', handleShortcut);
+    return () => document.removeEventListener('keydown', handleShortcut);
+  }, []);
+
+  return (
+    <>
+      <a className="oc-skip-link" href="#main-content">Skip to content</a>
       <ScrollToTop />
       <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route element={<WorkspaceLayout />}>
+        <Route path="/" element={<LandingPage onOpenSearch={openSearch} />} />
+        <Route element={<WorkspaceLayout onOpenSearch={openSearch} />}>
           <Route path="/dashboard" element={<DashboardRoute role="user" />} />
           <Route path="/admin" element={<DashboardRoute role="admin" />} />
           <Route path="/article/:slug" element={<ArticleDetailPage />} />
@@ -175,8 +192,15 @@ export const App: React.FC = () => (
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      {searchOpen && <SearchDialog onClose={() => setSearchOpen(false)} />}
       <Modals />
-    </BrowserRouter>
+    </>
+  );
+}
+
+export const App: React.FC = () => (
+  <PortalProvider>
+    <BrowserRouter><PortalRoutes /></BrowserRouter>
   </PortalProvider>
 );
 

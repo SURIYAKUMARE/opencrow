@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowUpRight, BookOpen, Box, CalendarDays, Code2, GraduationCap, MessageSquare,
+  ArrowUpRight, Bookmark, BookOpen, Box, CalendarDays, Code2, GraduationCap, MessageSquare,
 } from 'lucide-react';
 import { PageHeading } from '../components/PageHeading';
 import { usePortal } from '../context/PortalContext';
@@ -27,7 +27,7 @@ const TOPIC_RING = TOPIC_GROUPS.map(({ color, count }, index) => {
 }).join(', ');
 
 export const DashboardPage: React.FC = () => {
-  const { posts, threads } = usePortal();
+  const { posts, threads, bookmarkedIds, openContribute } = usePortal();
   const projects = posts.filter((post) => post.kind === 'article');
   const openThreads = threads.filter((thread) => thread.status === 'Open').length;
   const stats = [
@@ -44,9 +44,14 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="oc-workspace-page">
-      <PageHeading title="User dashboard" description="Explore projects, learning resources, and community activity.">
-        <Link to="/saved" className="oc-secondary-button">Saved resources</Link>
-      </PageHeading>
+      <div className="oc-dashboard-intro">
+        <PageHeading title="User dashboard" description="Explore AI resources and take part in the OpenCrow community.">
+          <button type="button" className="oc-dashboard-primary" onClick={() => openContribute('forum')}>
+            <MessageSquare size={17} aria-hidden="true" /> Ask a question
+          </button>
+          <Link to="/saved" className="oc-dashboard-secondary"><Bookmark size={17} aria-hidden="true" /> Saved resources ({bookmarkedIds.length})</Link>
+        </PageHeading>
+      </div>
 
       <section className="oc-metrics" aria-label="Workspace at a glance">
         {stats.map(({ label, value, detail, to, icon: Icon, tone }) => (

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, X } from 'lucide-react';
 import { usePortal } from '../context/PortalContext';
@@ -19,6 +19,8 @@ export const Modals: React.FC = () => {
   } = usePortal();
 
   const navigate = useNavigate();
+  const contributionDialog = useRef<HTMLDialogElement>(null);
+  const contributionTitle = useRef<HTMLInputElement>(null);
 
   const [contributionError, setContributionError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -33,7 +35,14 @@ export const Modals: React.FC = () => {
   const [videoUrl, setVideoUrl] = useState('');
 
   useEffect(() => {
+    if (!contributeModalOpen) return;
     setPostType(contributeDefaultType);
+    setContributionError('');
+    const modal = contributionDialog.current;
+    if (modal && !modal.open) {
+      modal.showModal();
+      contributionTitle.current?.focus();
+    }
   }, [contributeDefaultType, contributeModalOpen]);
 
   const handleContributeSubmit = async (e: React.FormEvent) => {
@@ -71,17 +80,23 @@ export const Modals: React.FC = () => {
 
       {/* Contribute Modal */}
       {contributeModalOpen && user && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-          <div className="cc-card oc-dialog w-full max-w-2xl p-6">
+        <dialog ref={contributionDialog} className="oc-contribution-dialog" aria-labelledby="contribution-title"
+          onClose={() => setContributeModalOpen(false)} onCancel={(event) => { if (busy) event.preventDefault(); }}
+          onClick={(event) => {
+            if (!busy && event.target === event.currentTarget) event.currentTarget.close();
+          }}>
+          <div className="oc-contribution-body">
             <div className="mb-4 flex items-center justify-between border-b border-[var(--borderColor)] pb-3">
               <div>
-                <h3 className="cc-heading text-lg font-bold">Contribute to OpenCrow</h3>
-                <p className="text-xs cc-muted">Share AI project blueprints, workshops, news, or ask the AI community</p>
+                <h2 id="contribution-title" className="cc-heading text-xl font-bold">{postType === 'forum' ? 'Ask a question' : 'Publish a resource'}</h2>
+                <p className="mt-1 text-sm cc-muted">{postType === 'forum' ? 'Tell the community what you’re working on and where you need help.' : 'Add a resource to the OpenCrow library.'}</p>
               </div>
               <button
                 type="button"
-                onClick={() => setContributeModalOpen(false)}
-                className="rounded p-1 cc-muted hover:bg-[var(--oc-hover)]"
+                onClick={() => contributionDialog.current?.close()}
+                className="oc-icon-button"
+                aria-label="Close contribution form"
+                disabled={busy}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -89,30 +104,27 @@ export const Modals: React.FC = () => {
 
             <form onSubmit={handleContributeSubmit} className="space-y-4">
               {contributionError && <p role="alert" className="text-sm text-[var(--oc-danger)]">{contributionError}</p>}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                {(user.role === 'admin' ? ['article', 'blog', 'news', 'video', 'forum'] as const : ['forum'] as const).map((t) => (
+              {user.role === 'admin' && <div className="oc-search-filters" aria-label="Contribution type">
+                {(['article', 'blog', 'news', 'video', 'forum'] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => setPostType(t)}
-                    className={`rounded-lg border px-3 py-2 text-xs font-bold uppercase transition ${
-                      postType === t
-                        ? 'border-[#0086DC] bg-[var(--oc-accent-soft)] text-[var(--oc-accent)] '
-                        : 'border-[var(--borderColor)] cc-muted '
-                    }`}
+                    aria-pressed={postType === t}
+                    className="oc-chip-button capitalize"
                   >
                     {t === 'forum' ? 'Forum Q&A' : t}
                   </button>
                 ))}
-              </div>
+              </div>}
 
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-semibold cc-heading">Title</label>
+                  <label htmlFor="contribution-name" className="mb-1 block text-sm font-semibold cc-heading">Title</label>
                   <input
                     required
                     type="text"
-                    value={title}
+                    id="contribution-name" ref={contributionTitle} value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder={
                       postType === 'forum'
@@ -123,9 +135,9 @@ export const Modals: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold cc-heading">Technology</label>
+                  <label htmlFor="contribution-technology" className="mb-1 block text-sm font-semibold cc-heading">Technology</label>
                   <select
-                    value={techSlug}
+                    id="contribution-technology" value={techSlug}
                     onChange={(e) => setTechSlug(e.target.value)}
                     className="w-full oc-field px-3 py-2 text-sm outline-none focus:border-[var(--oc-accent)]"
                   >
@@ -140,10 +152,10 @@ export const Modals: React.FC = () => {
 
               {postType !== 'forum' && (
                 <div>
-                  <label className="mb-1 block text-xs font-semibold cc-heading">Summary / Excerpt</label>
+                  <label htmlFor="contribution-summary" className="mb-1 block text-sm font-semibold cc-heading">Summary / Excerpt</label>
                   <input
                     type="text"
-                    value={summary}
+                    id="contribution-summary" value={summary}
                     onChange={(e) => setSummary(e.target.value)}
                     placeholder="1-2 sentence overview for the feed card"
                     className="w-full oc-field px-3 py-2 text-sm outline-none focus:border-[var(--oc-accent)]"
@@ -160,11 +172,11 @@ export const Modals: React.FC = () => {
               )}
 
               <div>
-                <label className="mb-1 block text-xs font-semibold cc-heading">Content</label>
+                <label htmlFor="contribution-content" className="mb-1 block text-sm font-semibold cc-heading">Content</label>
                 <textarea
                   required
                   rows={4}
-                  value={body}
+                  id="contribution-content" value={body}
                   onChange={(e) => setBody(e.target.value)}
                   placeholder="Write your technical walkthrough or question details..."
                   className="w-full oc-field px-3 py-2 text-sm outline-none focus:border-[var(--oc-accent)]"
@@ -172,12 +184,12 @@ export const Modals: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold cc-heading">
-                  Optional Code Snippet
+                <label htmlFor="contribution-code" className="mb-1 block text-sm font-semibold cc-heading">
+                  Optional code snippet
                 </label>
                 <textarea
                   rows={3}
-                  value={code}
+                  id="contribution-code" value={code}
                   onChange={(e) => setCode(e.target.value)}
                   placeholder="// Paste Python, TypeScript, MCP, or SQL snippet..."
                   className="w-full oc-field px-3 py-2 font-mono text-xs outline-none focus:border-[var(--oc-accent)]"
@@ -187,27 +199,28 @@ export const Modals: React.FC = () => {
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setContributeModalOpen(false)}
-                  className="rounded-lg border border-[var(--borderColor)] px-4 py-2 text-xs font-semibold"
+                  onClick={() => contributionDialog.current?.close()}
+                  className="oc-secondary-button"
+                  disabled={busy}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="rounded-lg bg-[var(--mainBlue)] px-5 py-2 text-xs font-bold text-white hover:bg-[var(--oc-primary-hover)]"
+                  className="oc-contribute"
                 >
-                  Publish Now
+                  {busy ? 'Submitting…' : postType === 'forum' ? 'Post question' : 'Publish resource'}
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </dialog>
       )}
 
       {/* Global Toast */}
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-lg border border-[var(--borderColor)] bg-[var(--surfaceBg)] px-4 py-2.5 text-sm font-semibold text-[var(--headingColor)] shadow-lg">
+        <div role="status" className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-lg border border-[var(--borderColor)] bg-[var(--surfaceBg)] px-4 py-2.5 text-sm font-semibold text-[var(--headingColor)] shadow-lg">
           <CheckCircle2 className="h-4 w-4 text-[var(--brandMint)]" />
           {toastMessage}
         </div>

@@ -1,3 +1,5 @@
+import { EmptyState } from '../components/EmptyState';
+import { Link } from 'react-router-dom';
 import { PageHeading } from '../components/PageHeading';
 import React, { useState } from 'react';
 import {
@@ -33,7 +35,7 @@ export const LearnPage: React.FC = () => {
   if (!path) return (
     <div className="oc-workspace-page">
       <PageHeading title="Learning tracks" />
-      <p className="cc-card p-5 cc-muted">No learning tracks have been published.</p>
+      <EmptyState icon={Terminal} title="No learning tracks yet" description="Use the technology directory to find topics to explore."><Link className="oc-secondary-button" to="/technologies">Browse technologies</Link></EmptyState>
     </div>
   );
 
@@ -214,7 +216,7 @@ export const CertificationPage: React.FC = () => {
   return (
     <div className="oc-workspace-page">
       <PageHeading title="Certifications" description="Take timed AI systems exams on MCP agents, Hybrid RAG, and AI Evals to earn verifiable credentials." />
-      {!CERTIFICATIONS.length && <p className="cc-card mb-4 p-5 cc-muted">No certifications have been published.</p>}
+      {!CERTIFICATIONS.length && <EmptyState icon={Award} title="No certifications yet"><Link className="oc-secondary-button" to="/learn">View learning tracks</Link></EmptyState>}
 
       <div className="grid gap-5 md:grid-cols-2">
         {CERTIFICATIONS.map((c) => (
@@ -325,7 +327,7 @@ export const ChallengesPage: React.FC = () => {
   return (
     <div className="oc-workspace-page">
       <PageHeading title="Skill challenges" description="Test your AI engineering instincts in fast sprints covering MCP, RAG, and vLLM serving." />
-      {!CHALLENGES.length && <p className="cc-card mb-4 p-5 cc-muted">No skill challenges have been published.</p>}
+      {!CHALLENGES.length && <EmptyState icon={Zap} title="No active skill challenges"><Link className="oc-secondary-button" to="/ideas">Explore community ideas</Link></EmptyState>}
 
       <div className="grid gap-5 md:grid-cols-3">
         {CHALLENGES.map((ch) => (
@@ -362,7 +364,7 @@ export const ChallengesPage: React.FC = () => {
 export const StoriesPage: React.FC = () => (
   <div className="oc-workspace-page">
     <PageHeading title="Developer stories" />
-    {!STORIES.length && <p className="cc-card mb-4 p-5 cc-muted">No developer stories have been published.</p>}
+    {!STORIES.length && <EmptyState icon={Sparkles} title="No developer stories yet"><Link className="oc-secondary-button" to="/forums">Browse discussions</Link></EmptyState>}
     <div className="space-y-5">
       {STORIES.map((st) => (
         <article key={st.id} className="cc-card p-6">
@@ -389,7 +391,7 @@ export const ChaptersPage: React.FC = () => {
   return (
     <div className="oc-workspace-page">
       <PageHeading title="Community chapters" description="Connect with local engineers, attend monthly meetups, and speak at regional events." />
-      {!CHAPTERS.length && <p className="cc-card mb-4 p-5 cc-muted">No community chapters have been listed.</p>}
+      {!CHAPTERS.length && <EmptyState icon={Globe} title="No community chapters listed"><Link className="oc-secondary-button" to="/events">View events</Link></EmptyState>}
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {CHAPTERS.map((ch) => {
@@ -455,7 +457,7 @@ export const MvpPage: React.FC = () => {
         description="Meet the authors, speakers, mentors, and open-source contributors recognized for their work in the community."
       />
 
-      {!mvps.length && <p className="cc-card mb-4 p-5 cc-muted">No MVPs have been listed.</p>}
+      {!mvps.length && <EmptyState icon={Award} title="No MVPs listed"><Link className="oc-secondary-button" to="/members">View members</Link></EmptyState>}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {mvps.map((m) => (
           <div key={m.id} className="cc-card p-5">
@@ -496,7 +498,7 @@ export const MembersPage: React.FC = () => {
   return (
     <div className="oc-workspace-page">
       <PageHeading title="Leaderboard" />
-      {!members.length && <p className="cc-card mb-4 p-5 cc-muted">No member accounts have been configured.</p>}
+      {!members.length && <EmptyState icon={Users} title="No members to display" />}
       <div className="cc-card overflow-hidden">
         <div className="divide-y divide-[var(--borderColor)]">
           {members.map((m, idx) => (
@@ -552,7 +554,7 @@ export const MembersPage: React.FC = () => {
 export const SpeakersPage: React.FC = () => (
   <div className="oc-workspace-page">
     <PageHeading title="Speakers" />
-    {!SPEAKERS.length && <p className="cc-card mb-4 p-5 cc-muted">No speakers have been listed.</p>}
+    {!SPEAKERS.length && <EmptyState icon={Mic} title="No speakers listed"><Link className="oc-secondary-button" to="/events">View events</Link></EmptyState>}
     <div className="grid gap-5 sm:grid-cols-2">
       {SPEAKERS.map((sp) => (
         <div key={sp.id} className="cc-card p-5">
@@ -608,7 +610,7 @@ export const IdeasPage: React.FC = () => {
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-3 lg:col-span-7">
-          {!ideas.length && <p className="cc-card p-5 cc-muted">No ideas have been submitted.</p>}
+          {!ideas.length && <EmptyState icon={Lightbulb} title="No ideas yet" description="Use the form to propose a change to OpenCrow." />}
           {ideas.map((idea) => (
             <div key={idea.id} className="cc-card flex items-start gap-4 p-5">
               <button

@@ -1,0 +1,89 @@
+import { EBOOKS, EVENTS, INTERVIEW_QUESTIONS, JOBS, LEARNING_PATHS } from './community';
+import { TECHNOLOGIES } from './content';
+import type { ForumThread, PostItem } from '../types/portal';
+
+export const SEARCH_GROUPS = {
+  pages: 'Pages',
+  resources: 'Resources',
+  technologies: 'Technologies',
+  discussions: 'Discussions',
+  events: 'Events',
+  ebooks: 'Ebooks',
+  jobs: 'Jobs',
+  interview: 'Interview questions',
+  learning: 'Learning tracks',
+} as const;
+
+export type SearchGroup = keyof typeof SEARCH_GROUPS;
+export type SearchResult = {
+  id: string;
+  group: SearchGroup;
+  title: string;
+  detail: string;
+  to: string;
+  keywords?: string[];
+};
+
+export const SEARCH_SHORTCUTS: SearchResult[] = [
+  { id: 'technologies', group: 'pages', title: 'Technology directory', detail: 'Models, frameworks, and engineering topics', to: '/technologies' },
+  { id: 'projects', group: 'pages', title: 'AI projects', detail: 'Published projects and technical guides', to: '/articles' },
+  { id: 'discussions', group: 'pages', title: 'Discussions', detail: 'Questions and answers from the community', to: '/forums' },
+  { id: 'learning', group: 'pages', title: 'Learning tracks', detail: 'Guided AI learning', to: '/learn' },
+  { id: 'events', group: 'pages', title: 'Workshops & events', detail: 'The OpenCrow calendar', to: '/events' },
+  { id: 'ideas', group: 'pages', title: 'Project ideas', detail: 'Community suggestions', to: '/ideas' },
+  { id: 'resources', group: 'pages', title: 'All resources', detail: 'Find every section in OpenCrow', to: '/sitemap' },
+];
+
+const CATALOG: SearchResult[] = [
+  ...SEARCH_SHORTCUTS,
+  ...TECHNOLOGIES.map((item): SearchResult => ({
+    id: item.slug, group: 'technologies', title: item.name, detail: item.description,
+    to: '/technologies/' + item.slug, keywords: [item.category, ...item.featuredTopics],
+  })),
+  ...EVENTS.map((item): SearchResult => ({
+    id: item.id, group: 'events', title: item.title, detail: item.description, to: '/events',
+    keywords: [item.technology, item.type, item.speaker],
+  })),
+  ...EBOOKS.map((item): SearchResult => ({
+    id: item.id, group: 'ebooks', title: item.title, detail: item.description, to: '/ebooks',
+    keywords: [item.technology, item.authorName, item.subtitle],
+  })),
+  ...JOBS.map((item): SearchResult => ({
+    id: item.id, group: 'jobs', title: item.title, detail: item.company + ' · ' + item.location,
+    to: '/jobs', keywords: [item.description, ...item.stack],
+  })),
+  ...INTERVIEW_QUESTIONS.map((item): SearchResult => ({
+    id: item.id, group: 'interview', title: item.question, detail: item.technology,
+    to: '/interview-questions', keywords: [item.level, item.answer],
+  })),
+  ...LEARNING_PATHS.map((item): SearchResult => ({
+    id: item.id, group: 'learning', title: item.title, detail: item.description, to: '/learn',
+    keywords: [item.technology, item.level],
+  })),
+];
+
+export function findResults(query: string, posts: PostItem[], threads: ForumThread[]) {
+  const phrase = query.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!phrase) return [];
+  const terms = phrase.split(' ');
+  const entries: SearchResult[] = [
+    ...CATALOG,
+    ...posts.map((post): SearchResult => ({
+      id: post.id, group: 'resources', title: post.title, detail: post.summary,
+      to: '/article/' + post.slug, keywords: [post.technology, post.kind, ...post.tags],
+    })),
+    ...threads.map((thread): SearchResult => ({
+      id: thread.id, group: 'discussions', title: thread.title, detail: thread.body,
+      to: '/forums/' + thread.id, keywords: [thread.technology, ...thread.tags],
+    })),
+  ];
+
+  return entries.flatMap((entry) => {
+    const title = entry.title.toLowerCase();
+    const text = [entry.title, entry.detail, ...(entry.keywords ?? [])].join(' ').toLowerCase();
+    if (!terms.every((term) => text.includes(term))) return [];
+    const relevance = title === phrase ? 4 : title.startsWith(phrase) ? 3 :
+      title.includes(phrase) ? 2 : terms.every((term) => title.includes(term)) ? 1 : 0;
+    return [{ entry, relevance }];
+  }).sort((a, b) => b.relevance - a.relevance).map(({ entry }) => entry);
+}

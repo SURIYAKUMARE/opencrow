@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
-  Award, BookOpen, Box, CalendarDays, Code2, Compass, GraduationCap, LayoutGrid,
+  Award, Bookmark, BookOpen, Box, CalendarDays, Code2, Compass, GraduationCap, LayoutGrid, Newspaper,
   LifeBuoy, MessageSquare, Radio, Sparkles, Trophy, Users, X,
 } from 'lucide-react';
 import { dashboardPath, usePortal } from '../context/PortalContext';
@@ -19,7 +19,14 @@ export const WORKSPACE_NAV = [
       { label: 'AI projects', to: '/articles', icon: Code2 },
       { label: 'Learning tracks', to: '/learn', icon: GraduationCap },
       { label: 'Tools & models', to: '/technologies', icon: Box },
-      { label: 'Resource library', to: '/ebooks', icon: BookOpen },
+    ],
+  },
+  {
+    label: 'Library',
+    links: [
+      { label: 'Ebooks', to: '/ebooks', icon: BookOpen },
+      { label: 'AI news', to: '/news', icon: Newspaper },
+      { label: 'OpenCrow TV', to: '/live', icon: Radio },
     ],
   },
   {
@@ -27,7 +34,6 @@ export const WORKSPACE_NAV = [
     links: [
       { label: 'Discussions', to: '/forums', icon: MessageSquare },
       { label: 'Workshops & events', to: '/events', icon: CalendarDays },
-      { label: 'OpenCrow TV', to: '/live', icon: Radio },
       { label: 'Skill challenges', to: '/challenges', icon: Trophy },
       { label: 'Certifications', to: '/certification', icon: Award },
       { label: 'Leaderboard', to: '/members', icon: Users },
@@ -39,6 +45,9 @@ export const WORKSPACE_NAV = [
 export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, collapsed, onCloseMobile }) => {
   const { theme, user } = usePortal();
   const dialog = useRef<HTMLDialogElement>(null);
+  const groups = WORKSPACE_NAV.map((group) => group.label === 'Workspace' && user ? {
+    ...group, links: [...group.links, { label: 'Saved resources', to: '/saved', icon: Bookmark }],
+  } : group);
   const { pathname } = useLocation();
   const logoSrc = theme === 'dark' ? '/opencrow-logo-dark.png' : '/opencrow-logo-light.png';
 
@@ -67,7 +76,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, collapsed, onClose
         {mobile && <button className="oc-icon-button" type="button" onClick={onCloseMobile} aria-label="Close navigation"><X size={20} /></button>}
       </div>
       <nav className="oc-rail-nav" aria-label="Main navigation">
-        {WORKSPACE_NAV.map((group) => (
+        {groups.map((group) => (
           <div className="oc-rail-group" key={group.label}>
             <h2>{group.label}</h2>
             {group.label === 'Workspace' && (

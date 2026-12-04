@@ -1,3 +1,4 @@
+import { EmptyState } from '../components/EmptyState';
 import { PageHeading } from '../components/PageHeading';
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -13,6 +14,7 @@ import {
   HelpCircle,
   MapPin,
   MessageSquare,
+  Search,
   Star,
   ThumbsUp,
   Users,
@@ -28,6 +30,7 @@ export const ForumsPage: React.FC = () => {
   const { threads, addThreadReply, openContribute, authors, loadingWorkspace } = usePortal();
   const [filter, setFilter] = useState<'all' | 'Solved' | 'Open'>('all');
   const [replyText, setReplyText] = useState('');
+  const [discussionQuery, setDiscussionQuery] = useState('');
 
   if (id) {
     const thread = threads.find((t) => t.id === id);
@@ -126,8 +129,11 @@ export const ForumsPage: React.FC = () => {
     );
   }
 
-  const visibleThreads =
-    filter === 'all' ? threads : threads.filter((t) => t.status === filter);
+  const term = discussionQuery.trim().toLowerCase();
+  const visibleThreads = threads.filter((thread) =>
+    (filter === 'all' || thread.status === filter) &&
+    (!term || [thread.title, thread.body, thread.technology].some((part) => part.toLowerCase().includes(term)))
+  );
 
   return (
     <div className="oc-workspace-page">
@@ -141,24 +147,29 @@ export const ForumsPage: React.FC = () => {
         </button>
       </PageHeading>
 
-      <div className="oc-toolbar" aria-label="Question status">
-        {(['all', 'Solved', 'Open'] as const).map((f) => (
-          <button
-            key={f}
-            type="button"
-            aria-pressed={filter === f}
-            onClick={() => setFilter(f)}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-bold ${
-              filter === f ? 'bg-[var(--mainBlue)] text-white' : 'cc-card cc-muted'
-            }`}
-          >
-            {f === 'all' ? 'All Questions' : f}
-          </button>
-        ))}
+      <div className="oc-toolbar">
+        <label className="oc-directory-search">
+          <Search size={17} aria-hidden="true" />
+          <input type="search" aria-label="Search discussions" placeholder="Search discussions"
+            value={discussionQuery} onChange={(event) => setDiscussionQuery(event.target.value)} />
+        </label>
+        <div className="oc-search-filters" aria-label="Question status">
+          {(['all', 'Open', 'Solved'] as const).map((status) => (
+            <button key={status} type="button" className="oc-chip-button" aria-pressed={filter === status}
+              onClick={() => setFilter(status)}>{status === 'all' ? 'All questions' : status}</button>
+          ))}
+        </div>
       </div>
 
       <div className="space-y-3">
-        {!loadingWorkspace && !visibleThreads.length && <p className="cc-card p-5 cc-muted">No discussions match this filter.</p>}
+        {loadingWorkspace ? <p className="oc-result-note" role="status">Loading discussions…</p> : !visibleThreads.length && (
+          <EmptyState icon={MessageSquare} title={filter !== 'all' || term ? 'No matching discussions' : 'Start the first discussion'}
+            description={filter !== 'all' || term ? 'Broaden your search or reset the filters.' : 'Ask a question about a project or share a problem you’re working on.'}>
+            {filter !== 'all' || term ? (
+              <button className="oc-secondary-button" type="button" onClick={() => { setFilter('all'); setDiscussionQuery(''); }}>Clear filters</button>
+            ) : <button className="oc-secondary-button" type="button" onClick={() => openContribute('forum')}>Ask a question</button>}
+          </EmptyState>
+        )}
         {visibleThreads.map((t) => {
           const author = authors[t.authorId];
           return (
@@ -169,7 +180,7 @@ export const ForumsPage: React.FC = () => {
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <div className="mb-1.5 flex items-center gap-2 text-xs">
+                  <div className="mb-1.5 flex flex-wrap items-center gap-2 text-xs">
                     <span
                       className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
                         t.status === 'Solved'
@@ -208,7 +219,7 @@ export const EbooksPage: React.FC = () => {
   return (
     <div className="oc-workspace-page">
       <PageHeading title="AI ebooks" description="Download peer-reviewed AI project blueprints, RAG field guides, and MLOps playbooks written by AI MVPs." />
-      {!EBOOKS.length && <p className="cc-card mb-4 p-5 cc-muted">No ebooks have been published.</p>}
+      {!EBOOKS.length && <EmptyState icon={BookOpen} title="No ebooks yet"><Link className="oc-secondary-button" to="/articles">Browse AI projects</Link></EmptyState>}
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {EBOOKS.map((book) => (
@@ -283,7 +294,7 @@ export const EbooksPage: React.FC = () => {
 export const EventsPage: React.FC = () => (
   <div className="oc-workspace-page">
     <PageHeading title="Workshops & events" />
-    <p className="cc-card p-5 cc-muted">No workshops or events have been scheduled.</p>
+    <EmptyState icon={Calendar} title="No upcoming events"><Link className="oc-secondary-button" to="/videos">Browse recordings</Link></EmptyState>
   </div>
 );
 
@@ -300,7 +311,7 @@ export const InterviewQuestionsPage: React.FC = () => {
   return (
     <div className="oc-workspace-page">
       <PageHeading title="Interview questions" description="Curated questions asked in Applied AI, Multi-Agent Systems, Hybrid RAG, PyTorch, and MLOps rounds." />
-      {!INTERVIEW_QUESTIONS.length && <p className="cc-card mb-4 p-5 cc-muted">No interview questions have been published.</p>}
+      {!INTERVIEW_QUESTIONS.length && <EmptyState icon={HelpCircle} title="No interview questions yet"><Link className="oc-secondary-button" to="/forums">Browse discussions</Link></EmptyState>}
 
       <div className="mb-5 flex flex-wrap gap-2">
         {techs.map((t) => (
@@ -377,8 +388,8 @@ export const JobsPage: React.FC = () => {
   return (
     <div className="oc-workspace-page">
       <PageHeading title="AI jobs" description="Browse open roles in AI engineering, agentic systems, and MLOps." />
-      {!JOBS.length && <p className="cc-card mb-4 p-5 cc-muted">No jobs have been listed.</p>}
-      <div className="oc-toolbar">
+      {!JOBS.length && <EmptyState icon={Briefcase} title="No jobs listed yet" />}
+      {!!JOBS.length && <div className="oc-toolbar">
         <div className="flex w-full flex-wrap gap-3">
           <input
             type="text"
@@ -400,7 +411,7 @@ export const JobsPage: React.FC = () => {
             </button>
           ))}
         </div>
-      </div>
+      </div>}
 
       <div className="space-y-4">
         {visible.map((job) => (

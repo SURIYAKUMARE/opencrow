@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Award, Bookmark, ChevronRight, FileText, HelpCircle, LogOut, Menu, Moon,
+  Award, Bookmark, ChevronRight, LayoutDashboard, LogOut, Menu, Moon,
   PanelLeftClose, PanelLeftOpen, Plus, Search, Sun, User,
 } from 'lucide-react';
 import { dashboardPath, usePortal } from '../context/PortalContext';
@@ -10,16 +10,16 @@ import { WORKSPACE_NAV } from './Sidebar';
 interface HeaderProps {
   onToggleNavigation: () => void;
   sidebarCollapsed: boolean;
+  onOpenSearch: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarCollapsed }) => {
-  const { theme, setThemeMode, user, signOut, setAuthModalOpen, openContribute, posts, threads, bookmarkedIds } = usePortal();
+export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarCollapsed, onOpenSearch }) => {
+  const { theme, setThemeMode, user, signOut, setAuthModalOpen, openContribute, bookmarkedIds } = usePortal();
   const navigate = useNavigate();
-  const { pathname, search } = useLocation();
-  const [query, setQuery] = useState('');
-  const [panel, setPanel] = useState<'search' | 'account' | null>(null);
-  const header = useRef<HTMLElement>(null);
-  const searchInput = useRef<HTMLInputElement>(null);
+  const { pathname } = useLocation();
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountMenu = useRef<HTMLDivElement>(null);
+  const accountButton = useRef<HTMLButtonElement>(null);
 
   const segment = '/' + pathname.split('/')[1];
   const item = WORKSPACE_NAV.flatMap((group) => group.links).find((link) => link.to === segment);
@@ -27,109 +27,85 @@ export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarColla
     '/admin': 'Admin dashboard',
     '/dashboard': 'User dashboard',
     '/article': 'Project & article',
+    '/saved': 'Saved resources',
+    '/search': 'Search',
   } as Record<string, string>)[segment] ?? segment.slice(1).replace(/-/g, ' ');
-  const term = query.trim().toLowerCase();
-  const quickPosts = term ? posts.filter((post) =>
-    [post.title, post.technology, ...post.tags].some((value) => value.toLowerCase().includes(term))
-  ).slice(0, 4) : [];
-  const quickThreads = term ? threads.filter((thread) => thread.title.toLowerCase().includes(term)).slice(0, 2) : [];
   const themeLabel = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+  const contributionLabel = user?.role === 'admin' ? 'Publish' : 'Ask a question';
+
+  useEffect(() => setAccountOpen(false), [pathname]);
 
   useEffect(() => {
-    setPanel(null);
-    setQuery(new URLSearchParams(search).get('q') ?? '');
-  }, [pathname, search]);
-
-  useEffect(() => {
-    function onPointer(event: PointerEvent) {
-      if (!header.current?.contains(event.target as Node)) setPanel(null);
+    if (!accountOpen) return;
+    function dismiss(event: PointerEvent) {
+      if (!accountMenu.current?.contains(event.target as Node)) setAccountOpen(false);
     }
-    function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') setPanel(null);
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
-      event.preventDefault();
-      if (searchInput.current?.offsetWidth) searchInput.current.focus();
-      else navigate('/search');
-    }
-    document.addEventListener('pointerdown', onPointer);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onPointer);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [navigate]);
-
-  function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!term) return;
-    setPanel(null);
-    navigate('/search?q=' + encodeURIComponent(query.trim()));
-  }
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [accountOpen]);
 
   return (
-    <header className="oc-topbar" ref={header} onBlur={(event) => {
-      if (!event.currentTarget.contains(event.relatedTarget)) setPanel(null);
-    }}>
+    <header className="oc-topbar">
       <div className="oc-topbar-title">
         <button className="oc-icon-button oc-mobile-menu" type="button" onClick={onToggleNavigation} aria-label="Open navigation"><Menu size={20} /></button>
         <button className="oc-icon-button oc-desktop-menu" type="button" onClick={onToggleNavigation}
           aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-controls="workspace-navigation" aria-expanded={!sidebarCollapsed}>
           {sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
         </button>
-        <Link className="oc-mobile-brand" to="/" aria-label="OpenCrow — See More. Solve Smarter">
-          <img
-            src={theme === 'dark' ? '/opencrow-logo-dark.png' : '/opencrow-logo-light.png'}
-            alt="OpenCrow — See More. Solve Smarter"
-            className="oc-mobile-brand-logo"
-          />
+        <Link className="oc-mobile-brand" to="/" aria-label="OpenCrow home">
+          <img src={theme === 'dark' ? '/opencrow-logo-dark.png' : '/opencrow-logo-light.png'} alt="" className="oc-mobile-brand-logo" />
         </Link>
-        <div className="oc-breadcrumb"><Link to={dashboardPath(user?.role)}>{user ? 'Workspace' : 'Home'}</Link><ChevronRight size={14} /><span>{pageName}</span></div>
+        <nav className="oc-breadcrumb" aria-label="Breadcrumb">
+          <Link to={dashboardPath(user?.role)}>{user ? 'Workspace' : 'Home'}</Link><ChevronRight size={14} aria-hidden="true" />
+          <span aria-current="page">{pageName}</span>
+        </nav>
       </div>
 
       <div className="oc-topbar-actions">
-        <div className="oc-header-search">
-          <form role="search" onSubmit={submit}>
-            <Search size={16} aria-hidden="true" />
-            <input ref={searchInput} type="search" placeholder="Search OpenCrow" aria-label="Search OpenCrow"
-              aria-keyshortcuts="Control+K Meta+K" value={query} onFocus={() => setPanel('search')}
-              onChange={(event) => { setQuery(event.target.value); setPanel('search'); }} />
-            {!query && <kbd aria-hidden="true">{navigator.platform.startsWith('Mac') ? '⌘ K' : 'Ctrl K'}</kbd>}
-          </form>
-          {panel === 'search' && term && (
-            <div className="oc-popover oc-search-results">
-              {quickPosts.map((post) => <Link key={post.id} to={'/article/' + post.slug} onClick={() => setPanel(null)}><FileText size={16} /> {post.title}</Link>)}
-              {quickThreads.map((thread) => <Link key={thread.id} to={'/forums/' + thread.id} onClick={() => setPanel(null)}><HelpCircle size={16} /> {thread.title}</Link>)}
-              <Link to={'/search?q=' + encodeURIComponent(query.trim())} onClick={() => setPanel(null)}><Search size={16} /> Search for “{query.trim()}”</Link>
-            </div>
-          )}
-        </div>
-        <Link className="oc-icon-button oc-mobile-search" to="/search" aria-label="Search OpenCrow"><Search size={19} /></Link>
-        <button className="oc-icon-button" type="button" aria-label={themeLabel} title={themeLabel}
-          onClick={() => { setPanel(null); setThemeMode(theme === 'dark' ? 'light' : 'dark'); }}>
+        <button className="oc-search-trigger" type="button" onClick={onOpenSearch}
+          aria-label="Open search" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
+          <Search size={18} aria-hidden="true" /><span>Search OpenCrow</span>
+          <kbd aria-hidden="true">{navigator.platform.startsWith('Mac') ? '⌘ K' : 'Ctrl K'}</kbd>
+        </button>
+        <button className="oc-icon-button oc-theme-toggle" type="button" aria-label={themeLabel} title={themeLabel}
+          onClick={() => setThemeMode(theme === 'dark' ? 'light' : 'dark')}>
           {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
         </button>
-        <button className="oc-contribute" type="button" aria-label="Contribute" onClick={() => { setPanel(null); openContribute(user?.role === 'admin' ? 'article' : 'forum'); }}>
-          <Plus size={17} /> <span>Contribute</span>
-        </button>
+        {user && (
+          <button className="oc-contribute oc-workspace-publish" type="button" aria-label={contributionLabel} title={contributionLabel}
+            onClick={() => openContribute(user.role === 'admin' ? 'article' : 'forum')}>
+            <Plus size={17} aria-hidden="true" /> <span>{contributionLabel}</span>
+          </button>
+        )}
         {user ? (
-          <div className="oc-topbar-menu">
-            <button className="oc-account" type="button" aria-label="Account" aria-expanded={panel === 'account'}
-              onClick={() => setPanel(panel === 'account' ? null : 'account')}>{user.initials}</button>
-            {panel === 'account' && (
-              <div className="oc-popover">
-                <strong>{user.name}<small>{user.role === 'admin' ? 'Administrator' : 'User'}</small></strong>
-                <Link to={dashboardPath(user.role)} onClick={() => setPanel(null)}>Dashboard</Link>
-                <Link to="/members" onClick={() => setPanel(null)}><Award size={16} /> Leaderboard & rank</Link>
-                <Link to="/saved" onClick={() => setPanel(null)}><Bookmark size={16} /> Saved bookmarks ({bookmarkedIds.length})</Link>
+          <div className="oc-topbar-menu" ref={accountMenu} onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setAccountOpen(false);
+          }} onKeyDown={(event) => {
+            if (event.key === 'Escape' && accountOpen) {
+              setAccountOpen(false);
+              accountButton.current?.focus();
+            }
+          }}>
+            <button className="oc-account" type="button" ref={accountButton} aria-label="Account"
+              aria-expanded={accountOpen} aria-controls={accountOpen ? 'workspace-account' : undefined}
+              onClick={() => setAccountOpen((open) => !open)}>{user.initials}</button>
+            {accountOpen && (
+              <div className="oc-popover" id="workspace-account">
+                <strong>{user.name}<small>{user.role === 'admin' ? 'Administrator' : 'Community member'}</small></strong>
+                <Link to={dashboardPath(user.role)} onClick={() => setAccountOpen(false)}><LayoutDashboard size={16} /> Dashboard</Link>
+                <Link to="/saved" onClick={() => setAccountOpen(false)}><Bookmark size={16} /> Saved resources ({bookmarkedIds.length})</Link>
+                <Link to="/members" onClick={() => setAccountOpen(false)}><Award size={16} /> Leaderboard</Link>
                 <button type="button" onClick={async () => {
-                  setPanel(null);
+                  setAccountOpen(false);
                   if (await signOut()) navigate('/', { replace: true });
                 }}><LogOut size={16} /> Sign out</button>
               </div>
             )}
           </div>
         ) : (
-          <button className="oc-icon-button" type="button" aria-label="Sign in" onClick={() => setAuthModalOpen(true)}><User size={19} /></button>
+          <button className="oc-secondary-button oc-header-signin" type="button" onClick={() => setAuthModalOpen(true)}>
+            <User size={17} aria-hidden="true" /> Sign in
+          </button>
         )}
       </div>
     </header>
