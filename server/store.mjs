@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
+import { BlobPreconditionFailedError, get, list, put } from '@vercel/blob';
 
 const directory = resolve(process.env.OPENCROW_DATA_DIR || '.opencrow');
 const filename = resolve(directory, 'workspace.json');
@@ -99,16 +99,19 @@ async function readBlob() {
   if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID) {
     throw Object.assign(new Error('OpenCrow storage has not been configured.'), { status: 503 });
   }
-  const result = await get(blobPath, { access: 'private', useCache: false });
+  const { blobs } = await list({ prefix: blobPath, limit: 10 });
+  const entry = blobs.find((candidate) => candidate.pathname === blobPath);
+  if (!entry) return { store: emptyStore(), etag: null };
+  const result = await get(entry.url, { access: 'private', useCache: false });
   if (!result) return { store: emptyStore(), etag: null };
   const store = normalizeStore(await new Response(result.stream).json());
-  return { store, etag: result.blob.etag };
+  return { store, etag: entry.etag };
 }
 
 async function writeBlob(store, etag) {
   return put(blobPath, JSON.stringify(store), {
     access: 'private', contentType: 'application/json', addRandomSuffix: false,
-    ...(etag ? { ifMatch: etag } : { allowOverwrite: false }),
+    ...(etag ? { ifMatch: etag, allowOverwrite: true } : { allowOverwrite: false }),
   });
 }
 
