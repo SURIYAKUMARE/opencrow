@@ -5,6 +5,7 @@ import { EmptyState } from '../components/EmptyState';
 import { PageHeading } from '../components/PageHeading';
 import { usePortal } from '../context/PortalContext';
 import { AdminControls } from '../components/AdminControls';
+import { UserManagement } from '../components/UserManagement';
 
 const INQUIRY_LABELS = { contact: 'Contact', consulting: 'Consulting', bug: 'Bug report' };
 
@@ -22,7 +23,7 @@ export function AdminPage() {
   return (
     <div className="oc-workspace-page">
       <div className="oc-dashboard-intro">
-        <PageHeading title="Admin dashboard" description="Manage the landing page, library, community content, and inbox.">
+        <PageHeading title="Admin dashboard" description="Manage accounts, the landing page, library, community content, and inbox.">
           <button type="button" className="oc-dashboard-primary" onClick={() => openContribute('article')}>
             <Plus size={18} aria-hidden="true" /> Publish a resource
           </button>
@@ -38,11 +39,13 @@ export function AdminPage() {
         ))}
       </section>
       <nav className="mb-4 flex flex-wrap gap-2" aria-label="Admin sections">
+        <Link className="oc-secondary-button" to="/admin#admin-users">Users</Link>
         <Link className="oc-secondary-button" to="/admin#admin-site">Site settings</Link>
         <Link className="oc-secondary-button" to="/admin#admin-catalog">Resource catalog</Link>
         <Link className="oc-secondary-button" to="/admin#admin-moderation">Moderation</Link>
         <Link className="oc-secondary-button" to="/admin#admin-inbox">Inbox</Link>
       </nav>
+      <UserManagement />
       <AdminControls />
       <section className="oc-panel mt-4 scroll-mt-24" aria-labelledby="admin-inbox">
         <header className="oc-panel-header">

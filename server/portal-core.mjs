@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { loadWorkspaceStore, updateWorkspaceStore } from './store.mjs';
+import { createAccount, loadWorkspaceStore, updateWorkspaceStore } from './store.mjs';
 
 const derive = promisify(scrypt);
 const sessionDuration = 8 * 60 * 60 * 1000;
@@ -10,6 +10,7 @@ const postKinds = new Set(['article', 'blog', 'news', 'video']);
 const ideaCategories = new Set(['Platform UX', 'Content & Learning', 'Community', 'OpenCrow TV']);
 const ideaStatuses = new Set(['Under Review', 'Planned', 'In Progress', 'Shipped']);
 const catalogSections = new Set(['books', 'projects', 'datasets', 'videos', 'blogs', 'news', 'events', 'careers', 'credentials', 'reference', 'community']);
+const accountRoles = new Set(['admin', 'user']);
 
 export const ALLOWED_API_ACTIONS = new Set([
   'workspace', 'sign-in', 'sign-out', 'post', 'thread',
@@ -38,7 +39,7 @@ function sessionKey(cookieHeader) {
 function sessionAccount(store, key) {
   const session = key && store.sessions[key];
   if (!session || session.expires <= Date.now()) return null;
-  return store.accounts.find((account) => account.id === session.accountId && account.hash === session.credentialHash);
+  return store.accounts.find((account) => !account.disabled && account.id === session.accountId && account.hash === session.credentialHash);
 }
 
 function cookieHeaderValue(token, maxAge, isHttps) {
@@ -52,8 +53,12 @@ function initials(name) {
 
 const SIGNED_OUT_WORKSPACE = {
   user: null, authors: {}, posts: [], threads: [], ideas: [], likedIds: [], bookmarkedIds: [], inquiries: [],
-  catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null,
+  catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null, users: [],
 };
+
+function accountSummary(account) {
+  return { id: account.id, name: account.name, username: account.username, role: account.role, disabled: Boolean(account.disabled) };
+}
 
 function snapshot(store, account) {
   if (!account) return { ...SIGNED_OUT_WORKSPACE, settings: store.settings };
@@ -75,6 +80,7 @@ function snapshot(store, account) {
     settings: store.settings,
     catalog: store.catalog.filter((item) => isAdmin || !store.hiddenCatalogIds.includes(item.id)),
     hiddenCatalogIds: store.hiddenCatalogIds,
+    users: isAdmin ? store.accounts.map(accountSummary) : [],
     moderation: isAdmin ? {
       posts: store.posts,
       threads: store.threads.map(({ id, title, status, hidden }) => ({ id, title, status, hidden })),
@@ -96,7 +102,52 @@ function httpsUrl(value, label) {
   return url.href;
 }
 
+function validateRole(role) {
+  if (!accountRoles.has(role)) fail(400, 'Choose a valid account role.');
+}
+
+function saveAccountAccess(store, input) {
+  const account = findRecord(store.accounts, input.id);
+  const changingRole = input.role !== undefined;
+  const changingStatus = input.disabled !== undefined;
+  if (changingRole === changingStatus) fail(400, 'Choose one account setting to change.');
+  if (changingRole) validateRole(input.role);
+  if (changingStatus && typeof input.disabled !== 'boolean') fail(400, 'Choose a valid account status.');
+  const role = changingRole ? input.role : account.role;
+  const disabled = changingStatus ? input.disabled : Boolean(account.disabled);
+  if (account.role === role && Boolean(account.disabled) === disabled) return accountSummary(account);
+
+  const removesActiveAdmin = account.role === 'admin' && !account.disabled
+    && (role !== 'admin' || disabled);
+  if (removesActiveAdmin && !store.accounts.some((other) => other.id !== account.id && other.role === 'admin' && !other.disabled)) {
+    fail(409, 'Keep at least one active administrator.');
+  }
+
+  account.role = role;
+  account.disabled = disabled;
+  for (const [key, session] of Object.entries(store.sessions)) {
+    if (session.accountId === account.id) delete store.sessions[key];
+  }
+  return accountSummary(account);
+}
+
 function adminAction(store, input) {
+  if (input.operation === 'user-create') {
+    validateRole(input.role);
+    const username = field(input, 'username', 80).toLowerCase();
+    if (!/^[a-z0-9][a-z0-9._+@-]{1,79}$/.test(username)) {
+      fail(400, 'Use an email address or a username with 2–80 letters, numbers, or . _ + @ - characters.');
+    }
+    if (store.accounts.some((account) => account.username.toLowerCase() === username)) {
+      fail(409, 'An account already uses that username.');
+    }
+    const name = field(input, 'name', 100);
+    const password = randomBytes(24).toString('base64url');
+    const account = createAccount(input.role, username, name, password);
+    store.accounts.push(account);
+    return { username, password };
+  }
+  if (input.operation === 'user-access') return saveAccountAccess(store, input);
   if (input.operation === 'settings') {
     store.settings = {
       headline: field(input, 'headline', 100, false),
@@ -312,13 +363,13 @@ export async function handlePortalRequest({ method, action, getHeader, readBodyT
         return store.accounts.find((record) => record.username === username);
       });
       const digest = await derive(password, account?.salt ?? '00000000000000000000000000000000', 64);
-      if (!account || !timingSafeEqual(digest, Buffer.from(account.hash, 'hex'))) {
+      if (!account || !timingSafeEqual(digest, Buffer.from(account.hash, 'hex')) || account.disabled) {
         fail(401, 'The username or password is incorrect.');
       }
 
       const token = randomBytes(32).toString('hex');
       const workspace = await updateWorkspaceStore((store) => {
-        const current = store.accounts.find((record) => record.id === account.id && record.username === username && record.hash === account.hash);
+        const current = store.accounts.find((record) => !record.disabled && record.id === account.id && record.username === username && record.hash === account.hash);
         if (!current) fail(401, 'The username or password is incorrect.');
         const now = Date.now();
         delete store.loginAttempts[ipKey];
@@ -358,9 +409,10 @@ export async function handlePortalRequest({ method, action, getHeader, readBodyT
       const account = sessionAccount(store, previousKey);
       if (!account) fail(401, 'Sign in to continue.');
       const result = writeAction(action, store, account, input);
-      return { workspace: snapshot(store, account), result };
+      return { workspace: snapshot(store, sessionAccount(store, previousKey)), result };
     });
-    return { status: 200, headers: buildResponseHeaders(), body };
+    const headers = body.workspace.user ? {} : { 'Set-Cookie': cookieHeaderValue('', 0, isHttps) };
+    return { status: 200, headers: buildResponseHeaders(headers), body };
   } catch (error) {
     if (!error.status) console.error(error);
     return {

@@ -2,11 +2,13 @@ import { readStore, seedCloudAccounts } from './store.mjs';
 
 try {
   const { accounts } = readStore();
-  if (accounts.length !== 2 || !['admin', 'user'].every((role) => accounts.some((account) => account.role === role))) {
-    throw new Error('Configure the local admin and user accounts before seeding production.');
+  if (!accounts.some((account) => account.role === 'admin' && !account.disabled)) {
+    throw new Error('Configure an active local administrator before seeding production.');
   }
-  const created = await seedCloudAccounts(accounts.map(({ id, role, username, name, salt, hash }) => ({ id, role, username, name, salt, hash })));
-  console.log(created ? 'Provisioned both accounts in private storage.' : 'The cloud workspace already exists. Its data was preserved.');
+  const created = await seedCloudAccounts(accounts.map(({ id, role, username, name, salt, hash, disabled, envSlot }) => (
+    { id, role, username, name, salt, hash, disabled, envSlot }
+  )));
+  console.log(created ? 'Provisioned local accounts in private storage.' : 'The cloud workspace already exists. Its data was preserved.');
 } catch (error) {
   console.error('Account provisioning failed:', error.message);
   process.exitCode = 1;

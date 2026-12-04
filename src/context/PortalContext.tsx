@@ -27,6 +27,15 @@ interface Inquiry {
 }
 
 export type SiteSettings = { headline?: string; description?: string; announcement?: string };
+export type AccountRole = UserSession['role'];
+export type ManagedUser = {
+  id: string;
+  name: string;
+  username: string;
+  role: AccountRole;
+  disabled: boolean;
+};
+export type NewAccountCredentials = { username: string; password: string };
 type Moderated<T> = T & { hidden?: boolean };
 type Moderation = {
   posts: Moderated<PostItem>[];
@@ -47,6 +56,7 @@ interface Workspace {
   hiddenCatalogIds: string[];
   settings: SiteSettings;
   moderation: Moderation | null;
+  users: ManagedUser[];
 }
 
 type PostInput = {
@@ -86,12 +96,14 @@ interface PortalContextValue extends Workspace {
   toastMessage: string | null;
   showToast: (msg: string) => void;
   adminAction: (operation: string, fields: object) => Promise<boolean>;
+  createUser: (account: Pick<ManagedUser, 'name' | 'username' | 'role'>) => Promise<NewAccountCredentials | null>;
+  updateUserAccess: (id: string, change: { role: AccountRole } | { disabled: boolean }) => Promise<boolean>;
 }
 
 const PortalContext = createContext<PortalContextValue | null>(null);
 const EMPTY_WORKSPACE: Workspace = {
   user: null, authors: {}, posts: [], threads: [], ideas: [], likedIds: [], bookmarkedIds: [], inquiries: [],
-  catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null,
+  catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null, users: [],
 };
 
 async function request<T>(action: string, input?: object): Promise<T> {
@@ -205,6 +217,15 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }
 
+  async function createUser(account: Pick<ManagedUser, 'name' | 'username' | 'role'>) {
+    try {
+      return await mutate<NewAccountCredentials>('admin', { ...account, operation: 'user-create' });
+    } catch (error) {
+      showToast(message(error));
+      return null;
+    }
+  }
+
   function openContribute(type: Contribution = 'article') {
     if (!workspace.user) {
       setAuthModalOpen(true);
@@ -227,6 +248,8 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       toggleBookmark: (id) => { void perform('bookmark', { id }); },
       submitInquiry: (input) => perform('inquiry', input),
       adminAction: (operation, fields) => perform('admin', { ...fields, operation }, 'Changes saved'),
+      createUser,
+      updateUserAccess: (id, change) => perform('admin', { id, ...change, operation: 'user-access' }, 'Account access updated'),
       authModalOpen, setAuthModalOpen, contributeModalOpen, setContributeModalOpen,
       contributeDefaultType, openContribute, toastMessage, showToast,
     }}>

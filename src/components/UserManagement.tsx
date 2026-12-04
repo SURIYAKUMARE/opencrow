@@ -1,0 +1,157 @@
+import { Copy, UserPlus } from 'lucide-react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { usePortal } from '../context/PortalContext';
+import type { AccountRole, ManagedUser, NewAccountCredentials } from '../context/PortalContext';
+
+const inputClass = 'oc-field w-full px-3 py-2 text-sm';
+const labelClass = 'grid gap-1 text-sm font-semibold';
+
+function RoleOptions() {
+  return <><option value="user">User</option><option value="admin">Admin</option></>;
+}
+
+function AccountRow({ account, current, lastAdmin }: { account: ManagedUser; current: boolean; lastAdmin: boolean }) {
+  const { updateUserAccess } = usePortal();
+  const [role, setRole] = useState(account.role);
+  const [busy, setBusy] = useState(false);
+
+  async function update(change: { role: AccountRole } | { disabled: boolean }) {
+    setBusy(true);
+    try { await updateUserAccess(account.id, change); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <li className="grid gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <strong className="cc-heading break-words">{account.name}</strong>
+          {current && <span className="text-xs cc-muted">(you)</span>}
+          <span className="oc-category-tag">{account.disabled ? 'Disabled' : 'Active'}</span>
+        </div>
+        <p className="break-all text-sm cc-muted">{account.username}</p>
+        {lastAdmin && <p className="mt-1 text-xs cc-muted">Last active administrator</p>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <form className="flex flex-wrap gap-2" onSubmit={(event) => {
+          event.preventDefault();
+          if (!busy && !lastAdmin && role !== account.role) void update({ role });
+        }}>
+          <select className="oc-field px-2 py-2 text-sm" aria-label={'Role for ' + account.username}
+            disabled={busy || lastAdmin} value={role} onChange={(event) => setRole(event.target.value as AccountRole)}>
+            <RoleOptions />
+          </select>
+          <button className="oc-secondary-button" disabled={busy || lastAdmin || role === account.role}
+            aria-label={'Save role for ' + account.username}>Save role</button>
+        </form>
+        <button type="button" className="oc-secondary-button" disabled={busy || lastAdmin}
+          aria-label={(account.disabled ? 'Re-enable ' : 'Disable ') + account.username}
+          onClick={() => void update({ disabled: !account.disabled })}>
+          {account.disabled ? 'Re-enable' : 'Disable'}
+        </button>
+      </div>
+    </li>
+  );
+}
+
+export function UserManagement() {
+  const { users, user, createUser } = usePortal();
+  const [query, setQuery] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [credentials, setCredentials] = useState<NewAccountCredentials | null>(null);
+  const [copyStatus, setCopyStatus] = useState('');
+  const normalizedQuery = query.trim().toLowerCase();
+  const visibleUsers = users.filter((account) => [account.name, account.username].some((value) => value.toLowerCase().includes(normalizedQuery)));
+  const activeAdmins = users.filter((account) => account.role === 'admin' && !account.disabled).length;
+
+  async function addAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (creating) return;
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    setCreating(true);
+    try {
+      const created = await createUser({
+        name: String(data.get('name')),
+        username: String(data.get('username')),
+        role: data.get('role') === 'admin' ? 'admin' : 'user',
+      });
+      if (created) {
+        form.reset();
+        setCopyStatus('');
+        setCredentials(created);
+      }
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function copyPassword() {
+    if (!credentials) return;
+    try {
+      await navigator.clipboard.writeText(credentials.password);
+      setCopyStatus('Password copied.');
+    } catch {
+      setCopyStatus('Select and copy the password from the field.');
+    }
+  }
+
+  return (
+    <section id="admin-users" className="oc-panel mb-4 scroll-mt-24" aria-labelledby="admin-users-heading">
+      <header className="oc-panel-header">
+        <div>
+          <h2 id="admin-users-heading">User management</h2>
+          <p>Add accounts, change roles, and control access. Changes to a role or account status end that account’s current sessions.</p>
+        </div>
+      </header>
+      <div className="grid gap-5 p-4 xl:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
+        <div>
+          {credentials ? (
+            <div className="grid gap-3 rounded-lg border border-[var(--borderColor)] bg-[var(--elevatedBg)] p-4">
+              <h3 className="cc-heading font-semibold" role="status">Account created for {credentials.username}</h3>
+              <p className="text-sm cc-muted">Copy the generated password and share it privately. It is shown only once.</p>
+              <label className={labelClass}>Generated password
+                <input className={inputClass + ' font-mono'} readOnly value={credentials.password} onFocus={(event) => event.currentTarget.select()} />
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="oc-secondary-button" onClick={() => void copyPassword()}><Copy size={15} aria-hidden="true" /> Copy password</button>
+                <button type="button" className="oc-secondary-button" onClick={() => setCredentials(null)}>Close credentials</button>
+              </div>
+              {copyStatus && <p className="text-sm cc-muted" role="status">{copyStatus}</p>}
+            </div>
+          ) : (
+            <form className="grid gap-3" onSubmit={addAccount}>
+              <h3 className="cc-heading font-semibold">Add an account</h3>
+              <label className={labelClass}>Display name
+                <input className={inputClass} name="name" required maxLength={100} autoComplete="off" />
+              </label>
+              <label className={labelClass}>Email or username
+                <input className={inputClass} name="username" required minLength={2} maxLength={80} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+              </label>
+              <label className={labelClass}>New account role
+                <select className={inputClass} name="role" defaultValue="user"><RoleOptions /></select>
+              </label>
+              <button className="oc-dashboard-primary justify-self-start" disabled={creating}>
+                <UserPlus size={17} aria-hidden="true" /> {creating ? 'Creating account…' : 'Create account'}
+              </button>
+            </form>
+          )}
+        </div>
+        <div>
+          <label className={labelClass}>Search accounts
+            <input className={inputClass} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name or username" />
+          </label>
+          <p className="mt-2 text-sm cc-muted" role="status">{visibleUsers.length} of {users.length} accounts</p>
+          <ul className="mt-1 divide-y divide-[var(--borderColor)]">
+            {visibleUsers.map((account) => (
+              <AccountRow key={account.id + ':' + account.role} account={account} current={user?.id === account.id}
+                lastAdmin={activeAdmins === 1 && account.role === 'admin' && !account.disabled} />
+            ))}
+          </ul>
+          {visibleUsers.length === 0 && <p className="mt-3 text-sm cc-muted">No accounts match your search.</p>}
+        </div>
+      </div>
+    </section>
+  );
+}

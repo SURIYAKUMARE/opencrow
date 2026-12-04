@@ -59,17 +59,25 @@ export function syncEnvAccounts(store) {
     const name = typeof spec.name === 'string' && spec.name.trim() ? spec.name.trim() : spec.role;
     if (!username || !password) continue;
 
-    let account = store.accounts.find((record) => record.role === spec.role && record.username === username)
-      || store.accounts.find((record) => record.role === spec.role);
+    const configured = store.accounts.find((record) => record.envSlot === spec.role);
+    const usernameOwner = store.accounts.find((record) => record.username === username);
+    if (usernameOwner && usernameOwner !== configured && (configured || usernameOwner.envSlot)) continue;
+    let account = configured || usernameOwner
+      || store.accounts.find((record) => !record.envSlot && record.role === spec.role && record.username === spec.role);
 
     if (!account) {
       account = createAccount(spec.role, username, name, password);
+      account.envSlot = spec.role;
       account.envDigest = accountFingerprint(account.salt, username, name, password);
       store.accounts.push(account);
       changed = true;
       continue;
     }
 
+    if (!account.envSlot) {
+      account.envSlot = spec.role;
+      changed = true;
+    }
     const expectedDigest = accountFingerprint(account.salt, username, name, password);
     if (account.envDigest === expectedDigest) continue;
 
