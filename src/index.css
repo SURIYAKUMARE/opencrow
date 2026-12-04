@@ -1,0 +1,88 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bodyBg: #070b19;
+  --surfaceBg: #0b1124;
+  --cardBg: #0e162e;
+  --elevatedBg: #141e3e;
+  --borderColor: #1d2951;
+  --mainBlue: #3b82f6;
+  --brandMint: #67f5dc;
+  --headingColor: #f1f5f9;
+  --bodyText: #dbe4f3;
+  --mutedText: #8a99bd;
+}
+
+html:not(.dark) {
+  --bodyBg: #f1f5fb;
+  --surfaceBg: #ffffff;
+  --cardBg: #ffffff;
+  --elevatedBg: #f8fafc;
+  --borderColor: #e2e8f0;
+  --mainBlue: #2563eb;
+  --brandMint: #0b8b79;
+  --headingColor: #0f172a;
+  --bodyText: #1e293b;
+  --mutedText: #64748b;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background-color: var(--bodyBg);
+  color: var(--bodyText);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.cc-surface {
+  background-color: var(--surfaceBg);
+  border-color: var(--borderColor);
+}
+
+.cc-card {
+  background-color: var(--cardBg);
+  border: 1px solid var(--borderColor);
+  border-radius: 10px;
+}
+
+.dark .cc-card {
+  box-shadow: 0 8px 30px -12px rgba(2, 6, 23, 0.75);
+}
+
+.cc-heading {
+  color: var(--headingColor);
+}
+
+.cc-muted {
+  color: var(--mutedText);
+}
+
+.cc-mint {
+  color: var(--brandMint);
+}
+
+.oc-btn-gradient {
+  background: linear-gradient(90deg, #3b82f6 0%, #6366f1 50%, #9333ea 100%);
+  color: #ffffff;
+}
+
+.oc-btn-gradient:hover {
+  filter: brightness(1.08);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bodyBg);
+}
+::-webkit-scrollbar-thumb {
+  background: #23315c;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #6366f1;
+}
