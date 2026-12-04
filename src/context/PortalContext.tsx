@@ -9,6 +9,11 @@ interface UserSession {
   initials: string;
 }
 
+export function dashboardPath(role?: UserSession['role']) {
+  if (role === 'admin') return '/admin';
+  return role === 'user' ? '/dashboard' : '/';
+}
+
 interface Inquiry {
   id: string;
   category: 'contact' | 'bug' | 'consulting';
@@ -37,6 +42,7 @@ type PostInput = {
   techSlug: string;
   body: string;
   code?: string;
+  videoUrl?: string;
 };
 type ThreadInput = Pick<PostInput, 'title' | 'technology' | 'techSlug' | 'body' | 'code'>;
 type Contribution = ContentKind | 'forum';
@@ -45,8 +51,8 @@ interface PortalContextValue extends Workspace {
   theme: 'dark' | 'light';
   setThemeMode: (mode: 'dark' | 'light') => void;
   loadingWorkspace: boolean;
-  signIn: (username: string, password: string) => Promise<void>;
-  signOut: () => Promise<void>;
+  signIn: (username: string, password: string) => Promise<UserSession>;
+  signOut: () => Promise<boolean>;
   addPost: (input: PostInput) => Promise<PostItem>;
   addThread: (input: ThreadInput) => Promise<ForumThread>;
   addComment: (id: string, body: string) => Promise<boolean>;
@@ -129,8 +135,11 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   function signIn(username: string, password: string) {
     return enqueue(async () => {
-      setWorkspace(await request<Workspace>('sign-in', { username, password }));
+      const updated = await request<Workspace>('sign-in', { username, password });
+      if (!updated.user) throw new Error('Sign-in failed.');
+      setWorkspace(updated);
       setAuthModalOpen(false);
+      return updated.user;
     });
   }
 
@@ -138,8 +147,10 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       await enqueue(async () => setWorkspace(await request<Workspace>('sign-out', {})));
       setContributeModalOpen(false);
+      return true;
     } catch (error) {
       showToast(message(error));
+      return false;
     }
   }
 

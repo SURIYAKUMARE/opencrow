@@ -1,28 +1,32 @@
-# OpenCrow — See More. Solve Smarter
+# OpenCrow
 
-**OpenCrow** is a full-featured AI developer community & innovation portal featuring AI projects, hands-on AI workshops, live broadcasts (OpenCrow TV), Q&A forums, free AI ebooks, interview prep, certifications, skill challenges, and ecosystem integration with **Rathinam Group** and **AIC RAISE**.
+OpenCrow is an AI developer portal with a resource library, discussions, community ideas, and a dashboard. A new workspace starts with no published content or demo account. The technology directory provides tags for real contributions.
 
-## Key Features
-- **OpenCrow Branding & Dual Theme**: Full Light & Dark mode switcher (`localStorage` persisted) with dedicated OpenCrow logo lockups.
-- **AI Community Dashboard**: Hero showcase, Upcoming Events, Weekly AI Challenge, Live Now banner, Community Rewards, Quick Feature Tiles, Featured AI Projects (`MedVision AI`, `AgriAssistant`, `EduGPT`, `EcoTrack AI`), AI Weekly Digest, Community Highlights, Latest AI News, and Explore More bar.
-- **Full Multi-Page Portal**:
-  - `/articles`, `/blogs`, `/news`, `/videos`, `/live` (with interactive chat)
-  - `/technologies` & `/technologies/:slug` (16 AI technology hubs)
-  - `/forums` & `/forums/:id` (live Q&A posting & replies)
-  - `/ebooks`, `/events`, `/interview-questions`, `/jobs`, `/learn`
-  - `/certification` (interactive graded exams), `/challenges`, `/stories`, `/chapters`, `/mvp`, `/members`, `/speakers`, `/ideas`
-  - `/consultants`, `/about`, `/brand-guidelines`, `/advertise`, `/contact`, `/report-bug`, `/privacy`, `/terms`, `/faqs`, `/sitemap`, `/search`
-- **Ecosystem Partner Lockups**: Rathinam Group (*Celebrate life*), AIC RAISE (*Atal Incubation Centre*), Rathinam Startup Incubator, Rathinam Techzone, Rathinam Technical Campus, Rathinam Arts & Science (RCAS), and StartupTN.
+## Start a workspace
 
-## Getting Started
+From the project directory, run:
 
-```bash
+```sh
 npm install
+npm run accounts:setup
 npm run dev
 ```
 
-Build for production:
+The setup command creates the two accounts, **admin** and **user**, and prints a unique password for each once. Save those passwords securely. Running setup again leaves existing accounts and content intact. Use **Sign in** on the landing page.
 
-```bash
+- **Administrator** opens the admin dashboard at `/admin` to publish resources and review the submissions inbox.
+- **User** opens the community dashboard at `/dashboard` to browse resources, take part in discussions, and access saved resources.
+- Visitors can browse published content and submit contact, consulting, and bug reports.
+
+Published content, account hashes, submissions, and preferences are stored in `.opencrow/workspace.json`. The storage directory is ignored by Git. Set `OPENCROW_DATA_DIR` to use a separate persistent directory. Run one OpenCrow server per data directory. Restarting the server clears sign-in sessions.
+
+## Run a production build
+
+```sh
 npm run build
+npm start
 ```
+
+The server defaults to `127.0.0.1:4173`. Configure `HOST` and `PORT` for the host environment. For HTTPS behind a reverse proxy, set `OPENCROW_SECURE_COOKIE=1`. Serve the app through the Node server so the account and content API is available.
+
+Catalogs such as events, ebooks, jobs, and learning tracks show empty states until verified entries are provided.

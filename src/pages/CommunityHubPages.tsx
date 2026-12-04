@@ -21,7 +21,7 @@ import {
 import { EBOOKS, INTERVIEW_QUESTIONS, JOBS } from '../data/community';
 import { usePortal } from '../context/PortalContext';
 import { CodeSnippet } from '../components/CodeSnippet';
-import { EbookItem, JobItem } from '../types/portal';
+import { EbookItem } from '../types/portal';
 
 export const ForumsPage: React.FC = () => {
   const { id } = useParams<{ id?: string }>();
@@ -203,7 +203,6 @@ export const ForumsPage: React.FC = () => {
 };
 
 export const EbooksPage: React.FC = () => {
-  const { showToast } = usePortal();
   const [previewBook, setPreviewBook] = useState<EbookItem | null>(null);
 
   return (
@@ -241,13 +240,11 @@ export const EbooksPage: React.FC = () => {
                 >
                   <BookOpen className="mr-1 inline h-3.5 w-3.5" /> Preview TOC
                 </button>
-                <button
-                  type="button"
-                  onClick={() => showToast(`Downloading"${book.title}.pdf"...`)}
-                  className="flex-1 rounded-lg bg-[var(--mainBlue)] py-2 text-xs font-bold text-white hover:bg-[var(--oc-primary-hover)]"
-                >
-                  <Download className="mr-1 inline h-3.5 w-3.5" /> Free PDF
-                </button>
+                {book.pdfUrl && (
+                  <a className="oc-secondary-button flex-1" href={book.pdfUrl} target="_blank" rel="noreferrer">
+                    <Download size={15} /> Read PDF
+                  </a>
+                )}
               </div>
             </div>
           </div>
@@ -273,16 +270,9 @@ export const EbooksPage: React.FC = () => {
                 </li>
               ))}
             </ul>
-            <button
-              type="button"
-              onClick={() => {
-                showToast(`Downloading"${previewBook.title}.pdf"...`);
-                setPreviewBook(null);
-              }}
-              className="mt-4 w-full rounded-lg bg-[var(--mainBlue)] py-2.5 text-xs font-bold text-white"
-            >
-              Download Complete Edition
-            </button>
+            {previewBook.pdfUrl && (
+              <a className="oc-secondary-button mt-4" href={previewBook.pdfUrl} target="_blank" rel="noreferrer">Read complete edition</a>
+            )}
           </div>
         </div>
       )}
@@ -370,10 +360,8 @@ export const InterviewQuestionsPage: React.FC = () => {
 };
 
 export const JobsPage: React.FC = () => {
-  const { showToast } = usePortal();
   const [workMode, setWorkMode] = useState<'All' | 'Remote' | 'Hybrid'>('All');
   const [search, setSearch] = useState('');
-  const [applyingJob, setApplyingJob] = useState<JobItem | null>(null);
 
   const visible = JOBS.filter((j) => {
     const modeOk = workMode === 'All' || j.workMode === workMode;
@@ -443,61 +431,17 @@ export const JobsPage: React.FC = () => {
               <div className="text-right">
                 <div className="text-sm font-extrabold text-[var(--brandMint)]">{job.salary}</div>
                 <div className="text-xs cc-muted">{job.experience}</div>
-                <button
-                  type="button"
-                  onClick={() => setApplyingJob(job)}
-                  className="mt-3 rounded-lg bg-[var(--mainBlue)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--oc-primary-hover)]"
-                >
-                  <Briefcase className="mr-1 inline h-3.5 w-3.5" /> Apply Now
-                </button>
+                {job.applicationUrl && (
+                  <a className="oc-secondary-button mt-3" href={job.applicationUrl} target="_blank" rel="noreferrer">
+                    <Briefcase size={15} /> Apply on employer site
+                  </a>
+                )}
               </div>
             </div>
           </div>
         ))}
       </div>
 
-      {applyingJob && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="cc-card w-full max-w-md p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="cc-heading text-base font-bold">Apply: {applyingJob.title}</h3>
-              <button type="button" onClick={() => setApplyingJob(null)}>
-                <X className="h-4 w-4 cc-muted" />
-              </button>
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                showToast(`Application sent to ${applyingJob.company}!`);
-                setApplyingJob(null);
-              }}
-              className="space-y-3"
-            >
-              <input
-                required
-                placeholder="Your Full Name"
-                className="w-full oc-field px-3 py-2 text-xs"
-              />
-              <input
-                required
-                type="email"
-                placeholder="Email Address"
-                className="w-full oc-field px-3 py-2 text-xs"
-              />
-              <input
-                placeholder="GitHub / LinkedIn URL"
-                className="w-full oc-field px-3 py-2 text-xs"
-              />
-              <button
-                type="submit"
-                className="w-full rounded-lg bg-[var(--mainBlue)] py-2.5 text-xs font-bold text-white"
-              >
-                Submit Application
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

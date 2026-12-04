@@ -4,7 +4,7 @@ import {
   Award, Bookmark, ChevronRight, FileText, HelpCircle, LogOut, Menu, Moon,
   PanelLeftClose, PanelLeftOpen, Plus, Search, Sun, User,
 } from 'lucide-react';
-import { usePortal } from '../context/PortalContext';
+import { dashboardPath, usePortal } from '../context/PortalContext';
 import { WORKSPACE_NAV } from './Sidebar';
 
 interface HeaderProps {
@@ -23,7 +23,11 @@ export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarColla
 
   const segment = '/' + pathname.split('/')[1];
   const item = WORKSPACE_NAV.flatMap((group) => group.links).find((link) => link.to === segment);
-  const pageName = item?.label ?? (segment === '/article' ? 'Project & article' : segment.slice(1).replace(/-/g, ' '));
+  const pageName = item?.label ?? ({
+    '/admin': 'Admin dashboard',
+    '/dashboard': 'User dashboard',
+    '/article': 'Project & article',
+  } as Record<string, string>)[segment] ?? segment.slice(1).replace(/-/g, ' ');
   const term = query.trim().toLowerCase();
   const quickPosts = term ? posts.filter((post) =>
     [post.title, post.technology, ...post.tags].some((value) => value.toLowerCase().includes(term))
@@ -79,7 +83,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarColla
             className="oc-mobile-brand-logo"
           />
         </Link>
-        <div className="oc-breadcrumb"><Link to="/">Workspace</Link><ChevronRight size={14} /><span>{pageName}</span></div>
+        <div className="oc-breadcrumb"><Link to={dashboardPath(user?.role)}>{user ? 'Workspace' : 'Home'}</Link><ChevronRight size={14} /><span>{pageName}</span></div>
       </div>
 
       <div className="oc-topbar-actions">
@@ -114,10 +118,13 @@ export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarColla
             {panel === 'account' && (
               <div className="oc-popover">
                 <strong>{user.name}<small>{user.role === 'admin' ? 'Administrator' : 'User'}</small></strong>
-                {user.role === 'admin' && <Link to="/admin" onClick={() => setPanel(null)}>Administration</Link>}
+                <Link to={dashboardPath(user.role)} onClick={() => setPanel(null)}>Dashboard</Link>
                 <Link to="/members" onClick={() => setPanel(null)}><Award size={16} /> Leaderboard & rank</Link>
-                <Link to="/articles" onClick={() => setPanel(null)}><Bookmark size={16} /> Saved bookmarks ({bookmarkedIds.length})</Link>
-                <button type="button" onClick={() => { setPanel(null); signOut(); }}><LogOut size={16} /> Sign out</button>
+                <Link to="/saved" onClick={() => setPanel(null)}><Bookmark size={16} /> Saved bookmarks ({bookmarkedIds.length})</Link>
+                <button type="button" onClick={async () => {
+                  setPanel(null);
+                  if (await signOut()) navigate('/', { replace: true });
+                }}><LogOut size={16} /> Sign out</button>
               </div>
             )}
           </div>

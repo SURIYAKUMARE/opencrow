@@ -4,7 +4,7 @@ import {
   Award, BookOpen, Box, CalendarDays, Code2, Compass, GraduationCap, LayoutGrid,
   LifeBuoy, MessageSquare, Radio, Sparkles, Trophy, Users, X,
 } from 'lucide-react';
-import { usePortal } from '../context/PortalContext';
+import { dashboardPath, usePortal } from '../context/PortalContext';
 
 interface SidebarProps {
   mobileOpen: boolean;
@@ -16,7 +16,6 @@ export const WORKSPACE_NAV = [
   {
     label: 'Workspace',
     links: [
-      { label: 'Overview', to: '/', icon: LayoutGrid },
       { label: 'AI projects', to: '/articles', icon: Code2 },
       { label: 'Learning tracks', to: '/learn', icon: GraduationCap },
       { label: 'Tools & models', to: '/technologies', icon: Box },
@@ -38,7 +37,7 @@ export const WORKSPACE_NAV = [
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, collapsed, onCloseMobile }) => {
-  const { theme } = usePortal();
+  const { theme, user } = usePortal();
   const dialog = useRef<HTMLDialogElement>(null);
   const { pathname } = useLocation();
   const logoSrc = theme === 'dark' ? '/opencrow-logo-dark.png' : '/opencrow-logo-light.png';
@@ -62,7 +61,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, collapsed, onClose
   const content = (mobile = false) => (
     <div className="oc-rail">
       <div className="oc-rail-brand">
-        <Link to="/" className="oc-brand" onClick={onCloseMobile} aria-label="OpenCrow overview" title="OpenCrow overview">
+        <Link to="/" className="oc-brand" onClick={onCloseMobile} aria-label="OpenCrow home" title="OpenCrow home">
           <img src={!mobile && collapsed ? '/opencrow-icon.png' : logoSrc} alt="" className="oc-brand-logo" />
         </Link>
         {mobile && <button className="oc-icon-button" type="button" onClick={onCloseMobile} aria-label="Close navigation"><X size={20} /></button>}
@@ -71,8 +70,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, collapsed, onClose
         {WORKSPACE_NAV.map((group) => (
           <div className="oc-rail-group" key={group.label}>
             <h2>{group.label}</h2>
+            {group.label === 'Workspace' && (
+              <NavLink className="oc-rail-link" to={dashboardPath(user?.role)} end onClick={onCloseMobile}
+                aria-label={user ? 'Dashboard' : 'Home'} title={user ? 'Dashboard' : 'Home'}>
+                <LayoutGrid size={17} aria-hidden="true" /> <span className="oc-rail-label">{user ? 'Dashboard' : 'Home'}</span>
+              </NavLink>
+            )}
             {group.links.map(({ label, to, icon: Icon }) => (
-              <NavLink className="oc-rail-link" key={to} to={to} end={to === '/'} onClick={onCloseMobile} aria-label={label} title={label}>
+              <NavLink className="oc-rail-link" key={to} to={to} onClick={onCloseMobile} aria-label={label} title={label}>
                 <Icon size={17} aria-hidden="true" /> <span className="oc-rail-label">{label}</span>
               </NavLink>
             ))}

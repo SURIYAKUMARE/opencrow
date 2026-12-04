@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, X } from 'lucide-react';
 import { usePortal } from '../context/PortalContext';
+import { SignInDialog } from './SignInDialog';
 import { TECHNOLOGIES } from '../data/content';
 import { ContentKind } from '../types/portal';
 
@@ -9,8 +10,6 @@ export const Modals: React.FC = () => {
   const {
     user,
     authModalOpen,
-    setAuthModalOpen,
-    signIn,
     contributeModalOpen,
     setContributeModalOpen,
     contributeDefaultType,
@@ -21,10 +20,6 @@ export const Modals: React.FC = () => {
 
   const navigate = useNavigate();
 
-  // Auth state
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [authError, setAuthError] = useState('');
   const [contributionError, setContributionError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -35,26 +30,11 @@ export const Modals: React.FC = () => {
   const [summary, setSummary] = useState('');
   const [body, setBody] = useState('');
   const [code, setCode] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
 
   useEffect(() => {
     setPostType(contributeDefaultType);
   }, [contributeDefaultType, contributeModalOpen]);
-
-  const handleAuthSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (busy) return;
-    setAuthError('');
-    setBusy(true);
-    try {
-      await signIn(username, password);
-      setUsername('');
-    } catch (error) {
-      setAuthError(error instanceof Error ? error.message : 'Sign-in failed.');
-    } finally {
-      setPassword('');
-      setBusy(false);
-    }
-  };
 
   const handleContributeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,12 +50,13 @@ export const Modals: React.FC = () => {
     try {
       const destination = postType === 'forum'
         ? '/forums/' + (await addThread(input)).id
-        : '/article/' + (await addPost({ ...input, kind: postType, summary: summary.trim() })).slug;
+        : '/article/' + (await addPost({ ...input, kind: postType, summary: summary.trim(), videoUrl })).slug;
       setContributeModalOpen(false);
       setTitle('');
       setSummary('');
       setBody('');
       setCode('');
+      setVideoUrl('');
       navigate(destination);
     } catch (error) {
       setContributionError(error instanceof Error ? error.message : 'Unable to submit this contribution.');
@@ -86,40 +67,7 @@ export const Modals: React.FC = () => {
 
   return (
     <>
-      {/* Sign In Modal */}
-      {authModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-          <div className="cc-card oc-dialog w-full max-w-md p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="cc-heading text-lg font-bold">Sign in to OpenCrow</h3>
-              <button
-                type="button"
-                onClick={() => { setAuthModalOpen(false); setAuthError(''); setPassword(''); }}
-                aria-label="Close sign-in"
-                className="rounded p-1 cc-muted hover:bg-[var(--oc-hover)]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <form onSubmit={handleAuthSubmit} className="space-y-4">
-              <label className="block text-sm font-medium">
-                Username
-                <input required autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)}
-                  className="mt-1 w-full oc-field px-3 py-2" />
-              </label>
-              <label className="block text-sm font-medium">
-                Password
-                <input required type="password" autoComplete="current-password" value={password}
-                  onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full oc-field px-3 py-2" />
-              </label>
-              {authError && <p role="alert" className="text-sm text-[var(--oc-danger)]">{authError}</p>}
-              <button type="submit" disabled={busy} className="oc-contribute w-full">
-                {busy ? 'Signing in…' : 'Sign in'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
+      {authModalOpen && <SignInDialog />}
 
       {/* Contribute Modal */}
       {contributeModalOpen && user && (
@@ -141,8 +89,8 @@ export const Modals: React.FC = () => {
 
             <form onSubmit={handleContributeSubmit} className="space-y-4">
               {contributionError && <p role="alert" className="text-sm text-[var(--oc-danger)]">{contributionError}</p>}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {(user.role === 'admin' ? ['article', 'blog', 'news', 'forum'] as const : ['forum'] as const).map((t) => (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                {(user.role === 'admin' ? ['article', 'blog', 'news', 'video', 'forum'] as const : ['forum'] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
@@ -201,6 +149,14 @@ export const Modals: React.FC = () => {
                     className="w-full oc-field px-3 py-2 text-sm outline-none focus:border-[var(--oc-accent)]"
                   />
                 </div>
+              )}
+
+              {postType === 'video' && (
+                <label className="block text-sm font-medium">
+                  Recording URL
+                  <input type="url" required value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)}
+                    className="mt-1 w-full oc-field px-3 py-2" />
+                </label>
               )}
 
               <div>

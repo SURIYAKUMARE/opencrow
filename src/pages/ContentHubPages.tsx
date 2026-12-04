@@ -8,12 +8,7 @@ import {
   Box,
   Filter,
   HelpCircle,
-  Play,
-  Radio,
   Search,
-  Send,
-  Tv,
-  Users,
 } from 'lucide-react';
 import { TECHNOLOGIES } from '../data/content';
 import { EBOOKS, EVENTS, INTERVIEW_QUESTIONS, JOBS } from '../data/community';
@@ -28,7 +23,7 @@ interface ContentFeedPageProps {
 }
 
 export const ContentFeedPage: React.FC<ContentFeedPageProps> = ({ kind, title, subtitle }) => {
-  const { posts, openContribute } = usePortal();
+  const { posts, openContribute, user } = usePortal();
   const [selectedTech, setSelectedTech] = useState('all');
   const [sortBy, setSortBy] = useState<'latest' | 'views' | 'likes'>('latest');
 
@@ -48,13 +43,13 @@ export const ContentFeedPage: React.FC<ContentFeedPageProps> = ({ kind, title, s
   return (
     <div className="oc-workspace-page">
       <PageHeading title={title} description={subtitle}>
-        <button
+        {user?.role === 'admin' && <button
           type="button"
           onClick={() => openContribute(kind)}
           className="rounded-lg bg-[var(--mainBlue)] px-4 py-2.5 text-xs font-bold text-white hover:bg-[var(--oc-primary-hover)]"
         >
           + Publish {kind === 'news' ? 'News' : kind.charAt(0).toUpperCase() + kind.slice(1)}
-        </button>
+        </button>}
       </PageHeading>
 
       {/* Filters */}
@@ -415,3 +410,22 @@ export const SearchPage: React.FC = () => {
     </div>
   );
 };
+
+export function SavedResourcesPage() {
+  const { user, posts, bookmarkedIds, setAuthModalOpen } = usePortal();
+  const saved = posts.filter((post) => bookmarkedIds.includes(post.id));
+
+  return (
+    <div className="oc-workspace-page">
+      <PageHeading title="Saved resources" />
+      {!user ? (
+        <div className="cc-card p-5">
+          <p className="cc-muted">Sign in to view your bookmarks.</p>
+          <button type="button" className="oc-secondary-button mt-3" onClick={() => setAuthModalOpen(true)}>Sign in</button>
+        </div>
+      ) : saved.length ? (
+        <div className="space-y-4">{saved.map((post) => <PostCard key={post.id} post={post} />)}</div>
+      ) : <p className="cc-card p-5 cc-muted">No resources saved yet.</p>}
+    </div>
+  );
+}

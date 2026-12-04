@@ -198,17 +198,10 @@ export const CertificationPage: React.FC = () => {
               {passed && (
                 <div className="mt-4 rounded border border-[var(--borderColor)] bg-[var(--surfaceBg)] p-4 text-xs">
                   <div className="font-mono uppercase tracking-widest text-[var(--brandMint)]">
-                    Official OpenCrow Credential
+                    Assessment result
                   </div>
                   <div className="mt-1 text-base font-bold">{user?.name || 'Participant'}</div>
                   <div className="cc-muted">{activeExam.title}</div>
-                  <button
-                    type="button"
-                    onClick={() => showToast('Certificate verification ID copied!')}
-                    className="mt-3 rounded bg-[#67F5DC] px-4 py-1.5 font-bold text-[#091227]"
-                  >
-                    Copy Credential ID (OC-2026-8841)
-                  </button>
                 </div>
               )}
             </div>
@@ -313,7 +306,7 @@ export const ChallengesPage: React.FC = () => {
               type="button"
               onClick={() => {
                 setDone(true);
-                showToast(`Challenge completed! Earned +${active.xp} XP`);
+                showToast('Challenge completed');
               }}
               className="mt-5 w-full rounded-lg bg-[var(--mainBlue)] py-2.5 text-xs font-bold text-white"
             >

@@ -113,6 +113,7 @@ export interface EbookItem {
   coverGradient: string;
   description: string;
   chapters: string[];
+  pdfUrl?: string;
 }
 
 export interface EventItem {
@@ -152,6 +153,7 @@ export interface JobItem {
   featured?: boolean;
   description: string;
   requirements: string[];
+  applicationUrl?: string;
 }
 
 export interface QuizQuestion {

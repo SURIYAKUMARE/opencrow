@@ -47,7 +47,7 @@ export const ArticleDetailPage: React.FC = () => {
   return (
     <div className="oc-workspace-page">
       <Link
-        to="/"
+        to="/articles"
         className="mb-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--oc-accent)] hover:underline"
       >
         <ArrowLeft className="h-3.5 w-3.5" /> Back to OpenCrow Feed
@@ -108,19 +108,10 @@ export const ArticleDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Video Player Preview if Video */}
-          {post.kind === 'video' && (
-            <div className="my-6 overflow-hidden rounded-lg border border-[#1E3159] oc-media-stage p-10 text-center">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#D10B4B] text-white shadow-xl">
-                <Play className="h-7 w-7 fill-current pl-1" />
-              </div>
-              <div className="mt-4 text-sm font-bold text-white">
-                OpenCrow TV Stream • {post.videoDuration || '35:00'}
-              </div>
-              <p className="mt-1 text-xs text-slate-300">
-                Full HD technical broadcast & synchronized code walkthrough
-              </p>
-            </div>
+          {post.videoUrl && (
+            <a className="oc-secondary-button mt-5" href={post.videoUrl} target="_blank" rel="noreferrer">
+              <Play size={17} /> Watch recording
+            </a>
           )}
 
           {/* Sections */}

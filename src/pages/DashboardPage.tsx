@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import {
   ArrowUpRight, BookOpen, Box, CalendarDays, Code2, GraduationCap, MessageSquare,
 } from 'lucide-react';
-import { usePortal } from '../context/PortalContext';
 import { PageHeading } from '../components/PageHeading';
+import { usePortal } from '../context/PortalContext';
 import { EBOOKS, EVENTS, LEARNING_PATHS } from '../data/community';
 import { TECHNOLOGIES } from '../data/content';
 
@@ -26,7 +26,7 @@ const TOPIC_RING = TOPIC_GROUPS.map(({ color, count }, index) => {
   return color + ' ' + (start / TECHNOLOGIES.length * 100) + '% ' + ((start + count) / TECHNOLOGIES.length * 100) + '%';
 }).join(', ');
 
-export const HomePage: React.FC = () => {
+export const DashboardPage: React.FC = () => {
   const { posts, threads } = usePortal();
   const projects = posts.filter((post) => post.kind === 'article');
   const openThreads = threads.filter((thread) => thread.status === 'Open').length;
@@ -44,8 +44,8 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="oc-workspace-page">
-      <PageHeading title="Workspace overview" description="Find AI projects, learning resources, and community activity in one place.">
-        <Link className="oc-secondary-button" to="/technologies"><Box size={17} /> Browse technologies</Link>
+      <PageHeading title="User dashboard" description="Explore projects, learning resources, and community activity.">
+        <Link to="/saved" className="oc-secondary-button">Saved resources</Link>
       </PageHeading>
 
       <section className="oc-metrics" aria-label="Workspace at a glance">

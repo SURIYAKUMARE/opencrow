@@ -22,7 +22,8 @@ function field(input, name, max, required = true) {
 }
 
 async function readInput(request) {
-  if (request.headers['x-opencrow-request'] !== '1' ||
+  if (request.headers['sec-fetch-site'] === 'cross-site' ||
+      request.headers['x-opencrow-request'] !== '1' ||
       !request.headers['content-type']?.startsWith('application/json')) fail(403, 'Invalid request.');
   const chunks = [];
   let size = 0;
@@ -134,6 +135,13 @@ function writeAction(action, store, account, input) {
       sections: [{ heading: 'Overview', paragraphs: body.split(/\n\s*\n/),
         ...(code ? { codeBlock: { language: 'text', code } } : {}) }],
     };
+    if (item.kind === 'video') {
+      const rawUrl = field(input, 'videoUrl', 2000);
+      let url;
+      try { url = new URL(rawUrl); } catch { fail(400, 'Enter a valid recording URL.'); }
+      if (url.protocol !== 'https:' || url.username || url.password) fail(400, 'Enter an HTTPS recording URL.');
+      item.videoUrl = url.href;
+    }
     store.posts.unshift(item);
     return item;
   }
