@@ -15,8 +15,16 @@ import { TECHNOLOGIES } from '../data/content';
 import { findResults, SEARCH_GROUPS, SEARCH_SHORTCUTS } from '../data/search';
 import type { SearchGroup } from '../data/search';
 import { ContentKind } from '../types/portal';
-import { usePortal } from '../context/PortalContext';
+import { useCatalog, usePortal } from '../context/PortalContext';
 import { PostCard } from '../components/PostCard';
+import { SourceCards } from '../components/SourceCards';
+
+const CURATED_FEEDS = {
+  article: { section: 'projects', heading: 'Hands-on projects', action: 'Open project' },
+  blog: { section: 'blogs', heading: 'Engineering publications', action: 'Read blog' },
+  news: { section: 'news', heading: 'Official news sources', action: 'View news' },
+  video: { section: 'videos', heading: 'Recorded lessons', action: 'Watch lesson' },
+} as const;
 
 interface ContentFeedPageProps {
   kind: ContentKind;
@@ -28,6 +36,9 @@ export const ContentFeedPage: React.FC<ContentFeedPageProps> = ({ kind, title, s
   const { posts, openContribute, user, loadingWorkspace } = usePortal();
   const [selectedTech, setSelectedTech] = useState('all');
   const [sortBy, setSortBy] = useState<'latest' | 'views' | 'likes'>('latest');
+  const feed = CURATED_FEEDS[kind];
+  const curated = useCatalog(feed.section).filter((item) => selectedTech === 'all' || item.techSlug === selectedTech);
+  const datasets = useCatalog('datasets');
 
   const items = useMemo(() => {
     let list = posts.filter((p) => p.kind === kind);
@@ -87,7 +98,7 @@ export const ContentFeedPage: React.FC<ContentFeedPageProps> = ({ kind, title, s
       </div>
 
       <div className="space-y-4">
-        {loadingWorkspace ? <p className="oc-result-note" role="status">Loading resources…</p> : items.length === 0 ? (
+        {loadingWorkspace ? <p className="oc-result-note" role="status">Loading resources…</p> : items.length === 0 && curated.length === 0 ? (
           <EmptyState icon={BookOpen}
             title={selectedTech === 'all' ? 'Nothing published yet' : 'No resources match this technology'}
             description={selectedTech === 'all' ? 'Published resources will appear here.' : 'Clear the filter to see resources from every technology.'}>
@@ -101,12 +112,27 @@ export const ContentFeedPage: React.FC<ContentFeedPageProps> = ({ kind, title, s
           items.map((post) => <PostCard key={post.id} post={post} />)
         )}
       </div>
+      {curated.length > 0 && (
+        <section className="mt-6" aria-labelledby="curated-resources-heading">
+          <h2 id="curated-resources-heading" className="cc-heading mb-3 font-bold">
+            {feed.heading}
+          </h2>
+          <SourceCards resources={curated} action={feed.action} />
+        </section>
+      )}
+      {kind === 'article' && selectedTech === 'all' && datasets.length > 0 && (
+        <section className="mt-6" aria-labelledby="datasets-heading">
+          <h2 id="datasets-heading" className="cc-heading mb-3 font-bold">Practice datasets</h2>
+          <SourceCards resources={datasets} action="View dataset" />
+        </section>
+      )}
     </div>
   );
 };
 
 export const LiveTvPage: React.FC = () => {
   const { posts } = usePortal();
+  const videos = useCatalog('videos');
   const recordings = posts.filter((post) => post.kind === 'video');
 
   return (
@@ -119,8 +145,8 @@ export const LiveTvPage: React.FC = () => {
         <EmptyState icon={Radio} title="No live broadcast" description="Check the event calendar for upcoming sessions."><Link className="oc-secondary-button" to="/events">View events</Link></EmptyState>
       </section>
       <h2 className="cc-heading mb-3 font-bold">Recordings</h2>
-      {recordings.length ? recordings.map((post) => <PostCard key={post.id} post={post} />) :
-        <EmptyState icon={BookOpen} title="No recordings yet" />}
+      {recordings.map((post) => <PostCard key={post.id} post={post} />)}
+      <SourceCards resources={videos} action="Watch lesson" />
     </div>
   );
 };
@@ -266,10 +292,11 @@ export function SearchPage() {
   const groupParam = params.get('type');
   const group = Object.keys(SEARCH_GROUPS).find((key) => key === groupParam) as SearchGroup | undefined;
   const [query, setQuery] = useState(currentQuery);
-  const { posts, threads, loadingWorkspace } = usePortal();
+  const { posts, threads, loadingWorkspace, catalog, hiddenCatalogIds } = usePortal();
   useEffect(() => setQuery(currentQuery), [currentQuery]);
 
-  const results = useMemo(() => findResults(currentQuery, posts, threads), [currentQuery, posts, threads]);
+  const results = useMemo(() => findResults(currentQuery, posts, threads, catalog, hiddenCatalogIds),
+    [currentQuery, posts, threads, catalog, hiddenCatalogIds]);
   const visible = group ? results.filter((item) => item.group === group) : results;
   const counts = new Map<SearchGroup, number>();
   for (const item of results) counts.set(item.group, (counts.get(item.group) ?? 0) + 1);

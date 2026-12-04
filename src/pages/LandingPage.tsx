@@ -11,7 +11,7 @@ const PARTNER_LOGOS = [
 ];
 
 export function LandingPage() {
-  const { user, loadingWorkspace, setAuthModalOpen } = usePortal();
+  const { user, loadingWorkspace, setAuthModalOpen, settings } = usePortal();
 
   return (
     <div className="oc-landing">
@@ -21,12 +21,11 @@ export function LandingPage() {
         </div>
       </header>
       <main id="main-content" tabIndex={-1} className="oc-landing-main oc-workspace-page">
+        {settings.announcement && <p className="oc-site-announcement">{settings.announcement}</p>}
         <section className="oc-home-hero" aria-labelledby="home-hero-heading">
-          <img className="oc-home-hero-art" src="/opencrow-landing-crow.webp" alt=""
-            width={1536} height={1024} fetchPriority="high" />
           <div className="oc-home-hero-content">
-            <h1 id="home-hero-heading">Learn AI.<br /> <span>Build together.</span></h1>
-            <p>Sign in to access AI projects, learning resources, and community discussions.</p>
+            <h1 id="home-hero-heading">{settings.headline || <>Learn AI.<br /> <span>Build together.</span></>}</h1>
+            <p>{settings.description || 'Sign in to access AI projects, learning resources, and community discussions.'}</p>
             <div className="oc-home-hero-actions">
               {user ? (
                 <Link className="oc-home-hero-primary" to={dashboardPath(user.role)}>
@@ -39,6 +38,9 @@ export function LandingPage() {
               )}
             </div>
           </div>
+          <img className="oc-home-hero-art" src="/opencrow-landing-ai.jpg"
+            alt="A robotic hand and a human hand reach toward a glowing AI symbol."
+            width={1600} height={900} />
         </section>
 
         <section className="oc-home-partners" aria-labelledby="home-partners-heading">

@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { AuthorProfile, ContentKind, ForumThread, IdeaItem, PostItem } from '../types/portal';
+import { catalogResources } from '../data/library';
+import type { CatalogEntry, CatalogSection } from '../data/library';
 
 interface UserSession {
   id: string;
@@ -21,7 +23,16 @@ interface Inquiry {
   message: string;
   email: string;
   createdAt: string;
+  resolved?: boolean;
 }
+
+export type SiteSettings = { headline?: string; description?: string; announcement?: string };
+type Moderated<T> = T & { hidden?: boolean };
+type Moderation = {
+  posts: Moderated<PostItem>[];
+  threads: Moderated<Pick<ForumThread, 'id' | 'title' | 'status'>>[];
+  ideas: Moderated<Pick<IdeaItem, 'id' | 'title' | 'status'>>[];
+};
 
 interface Workspace {
   user: UserSession | null;
@@ -32,6 +43,10 @@ interface Workspace {
   likedIds: string[];
   bookmarkedIds: string[];
   inquiries: Inquiry[];
+  catalog: CatalogEntry[];
+  hiddenCatalogIds: string[];
+  settings: SiteSettings;
+  moderation: Moderation | null;
 }
 
 type PostInput = {
@@ -70,11 +85,13 @@ interface PortalContextValue extends Workspace {
   openContribute: (type?: Contribution) => void;
   toastMessage: string | null;
   showToast: (msg: string) => void;
+  adminAction: (operation: string, fields: object) => Promise<boolean>;
 }
 
 const PortalContext = createContext<PortalContextValue | null>(null);
 const EMPTY_WORKSPACE: Workspace = {
   user: null, authors: {}, posts: [], threads: [], ideas: [], likedIds: [], bookmarkedIds: [], inquiries: [],
+  catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null,
 };
 
 async function request<T>(action: string, input?: object): Promise<T> {
@@ -209,6 +226,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       toggleLike: (id) => { void perform('like', { id }); },
       toggleBookmark: (id) => { void perform('bookmark', { id }); },
       submitInquiry: (input) => perform('inquiry', input),
+      adminAction: (operation, fields) => perform('admin', { ...fields, operation }, 'Changes saved'),
       authModalOpen, setAuthModalOpen, contributeModalOpen, setContributeModalOpen,
       contributeDefaultType, openContribute, toastMessage, showToast,
     }}>
@@ -221,4 +239,9 @@ export function usePortal() {
   const context = useContext(PortalContext);
   if (!context) throw new Error('usePortal must be used inside PortalProvider');
   return context;
+}
+
+export function useCatalog(section: CatalogSection) {
+  const { catalog, hiddenCatalogIds } = usePortal();
+  return catalogResources(section, catalog, hiddenCatalogIds);
 }

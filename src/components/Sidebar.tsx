@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   Award, Bookmark, BookOpen, Box, CalendarDays, Code2, Compass, GraduationCap, LayoutGrid, Newspaper,
-  LifeBuoy, MessageSquare, Radio, Sparkles, Trophy, Users, X,
+  FileText, Globe, LifeBuoy, MessageSquare, Radio, Sparkles, Trophy, Users, Video, X,
 } from 'lucide-react';
 import { dashboardPath, usePortal } from '../context/PortalContext';
 
@@ -25,6 +25,9 @@ export const WORKSPACE_NAV = [
     label: 'Library',
     links: [
       { label: 'Ebooks', to: '/ebooks', icon: BookOpen },
+      { label: 'Videos', to: '/videos', icon: Video },
+      { label: 'AI knowledge & ethics', to: '/ai-knowledge', icon: Globe },
+      { label: 'Engineering blogs', to: '/blogs', icon: FileText },
       { label: 'AI news', to: '/news', icon: Newspaper },
       { label: 'OpenCrow TV', to: '/live', icon: Radio },
     ],
@@ -33,11 +36,19 @@ export const WORKSPACE_NAV = [
     label: 'Community',
     links: [
       { label: 'Discussions', to: '/forums', icon: MessageSquare },
+      { label: 'AI communities', to: '/communities', icon: Globe },
       { label: 'Workshops & events', to: '/events', icon: CalendarDays },
       { label: 'Skill challenges', to: '/challenges', icon: Trophy },
       { label: 'Certifications', to: '/certification', icon: Award },
       { label: 'Leaderboard', to: '/members', icon: Users },
       { label: 'Project ideas', to: '/ideas', icon: Sparkles },
+    ],
+  },
+  {
+    label: 'Careers',
+    links: [
+      { label: 'AI jobs', to: '/jobs', icon: Compass },
+      { label: 'Interview practice', to: '/interview-questions', icon: FileText },
     ],
   },
 ];

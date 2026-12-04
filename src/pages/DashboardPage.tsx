@@ -5,14 +5,15 @@ import {
 } from 'lucide-react';
 import { PageHeading } from '../components/PageHeading';
 import { usePortal } from '../context/PortalContext';
-import { EBOOKS, EVENTS, LEARNING_PATHS } from '../data/community';
+import { LEARNING_PATHS } from '../data/community';
+import { catalogResources } from '../data/library';
 import { TECHNOLOGIES } from '../data/content';
 
 const CONTENT_KINDS = [
-  { kind: 'article', label: 'Projects & guides', to: '/articles', color: 'var(--chart-blue)' },
-  { kind: 'blog', label: 'Engineering blogs', to: '/blogs', color: 'var(--chart-indigo)' },
-  { kind: 'news', label: 'AI news', to: '/news', color: 'var(--chart-teal)' },
-  { kind: 'video', label: 'Videos', to: '/videos', color: 'var(--chart-amber)' },
+  { kind: 'article', section: 'projects', label: 'Projects & guides', to: '/articles', color: 'var(--chart-blue)' },
+  { kind: 'blog', section: 'blogs', label: 'Engineering blogs', to: '/blogs', color: 'var(--chart-indigo)' },
+  { kind: 'news', section: 'news', label: 'AI news', to: '/news', color: 'var(--chart-teal)' },
+  { kind: 'video', section: 'videos', label: 'Videos', to: '/videos', color: 'var(--chart-amber)' },
 ] as const;
 
 const CATEGORY_COLORS = ['var(--chart-blue)', 'var(--chart-teal)', 'var(--chart-indigo)', 'var(--chart-amber)', 'var(--chart-slate)'];
@@ -27,19 +28,31 @@ const TOPIC_RING = TOPIC_GROUPS.map(({ color, count }, index) => {
 }).join(', ');
 
 export const DashboardPage: React.FC = () => {
-  const { posts, threads, bookmarkedIds, openContribute } = usePortal();
+  const { posts, threads, bookmarkedIds, openContribute, catalog, hiddenCatalogIds } = usePortal();
+  const books = catalogResources('books', catalog, hiddenCatalogIds);
+  const events = catalogResources('events', catalog, hiddenCatalogIds);
   const projects = posts.filter((post) => post.kind === 'article');
+  const projectLinks = [
+    ...projects.map((post) => ({ id: post.id, title: post.title, source: post.technology, to: '/article/' + post.slug })),
+    ...catalogResources('projects', catalog, hiddenCatalogIds).map((item) => ({ ...item, to: '/articles#' + item.id })),
+  ];
   const openThreads = threads.filter((thread) => thread.status === 'Open').length;
   const stats = [
-    { label: 'AI projects', value: projects.length, detail: 'Published community builds', to: '/articles', icon: Code2, tone: 'blue' },
+    { label: 'AI projects', value: projectLinks.length, detail: 'Community builds and official tutorials', to: '/articles', icon: Code2, tone: 'blue' },
     { label: 'Technology hubs', value: TECHNOLOGIES.length, detail: TOPIC_GROUPS.length + ' topic categories', to: '/technologies', icon: Box, tone: 'indigo' },
     { label: 'Learning tracks', value: LEARNING_PATHS.length, detail: 'Guided learning paths', to: '/learn', icon: GraduationCap, tone: 'teal' },
     { label: 'Forum discussions', value: threads.length, detail: openThreads + ' open threads', to: '/forums', icon: MessageSquare, tone: 'blue' },
-    { label: 'Workshops & events', value: EVENTS.length, detail: 'Scheduled sessions', to: '/events', icon: CalendarDays, tone: 'amber' },
-    { label: 'Free ebooks', value: EBOOKS.length, detail: 'Browse the library', to: '/ebooks', icon: BookOpen, tone: 'indigo' },
+    { label: 'Workshops & events', value: events.length, detail: 'Official organizer links', to: '/events', icon: CalendarDays, tone: 'amber' },
+    { label: 'Ebooks', value: books.length, detail: 'Read online', to: '/ebooks', icon: BookOpen, tone: 'indigo' },
   ];
 
-  const library = CONTENT_KINDS.map((item) => ({ ...item, count: posts.filter((post) => post.kind === item.kind).length }));
+  const library = [
+    ...CONTENT_KINDS.map((item) => ({
+      ...item,
+      count: posts.filter((post) => post.kind === item.kind).length + catalogResources(item.section, catalog, hiddenCatalogIds).length,
+    })),
+    { label: 'Ebooks', to: '/ebooks', color: 'var(--chart-indigo)', count: books.length },
+  ];
   const barMax = Math.max(1, ...library.map((item) => item.count));
 
   return (
@@ -66,7 +79,7 @@ export const DashboardPage: React.FC = () => {
       <div className="oc-dashboard-grid">
         <section className="oc-panel" aria-labelledby="library-heading">
           <header className="oc-panel-header">
-            <div><h2 id="library-heading">Resource library</h2><p>Published resources by format</p></div>
+            <div><h2 id="library-heading">Resource library</h2><p>Resources by format</p></div>
             <BookOpen size={19} aria-hidden="true" />
           </header>
           <ul className="oc-bars">
@@ -101,15 +114,14 @@ export const DashboardPage: React.FC = () => {
 
         <section className="oc-panel" aria-labelledby="projects-heading">
           <header className="oc-panel-header">
-            <div><h2 id="projects-heading">Recent projects</h2><p>Explore recent community builds.</p></div>
+            <div><h2 id="projects-heading">Projects to try</h2><p>Build something with a tutorial or a community guide.</p></div>
             <Link className="oc-text-link" to="/articles">View all <ArrowUpRight size={15} /></Link>
           </header>
           <div className="oc-dashboard-list">
-            {!projects.length && <p className="p-4 cc-muted">No projects have been published.</p>}
-            {projects.slice(0, 4).map((post) => (
-              <Link key={post.id} to={'/article/' + post.slug}>
+            {projectLinks.slice(0, 4).map((project) => (
+              <Link key={project.id} to={project.to}>
                 <Code2 size={18} className="oc-list-icon" />
-                <span><strong>{post.title.split('—')[0].trim()}</strong><small>{post.technology}</small></span>
+                <span><strong>{project.title}</strong><small>{project.source}</small></span>
                 <ArrowUpRight size={16} aria-hidden="true" />
               </Link>
             ))}
@@ -118,10 +130,18 @@ export const DashboardPage: React.FC = () => {
 
         <section className="oc-panel" aria-labelledby="workshops-heading">
           <header className="oc-panel-header">
-            <div><h2 id="workshops-heading">Workshops & events</h2><p>Register for a session from the community calendar.</p></div>
-            <Link className="oc-text-link" to="/events">View calendar <ArrowUpRight size={15} /></Link>
+            <div><h2 id="workshops-heading">Workshops & events</h2><p>See current schedules on organizer sites.</p></div>
+            <Link className="oc-text-link" to="/events">View organizers <ArrowUpRight size={15} /></Link>
           </header>
-          <p className="p-4 cc-muted">No workshops or events are scheduled.</p>
+          <div className="oc-dashboard-list">
+            {events.slice(0, 4).map((event) => (
+              <Link key={event.id} to={'/events#' + event.id}>
+                <CalendarDays size={18} className="oc-list-icon" aria-hidden="true" />
+                <span><strong>{event.title}</strong><small>{event.source}</small></span>
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </Link>
+            ))}
+          </div>
         </section>
       </div>
     </div>

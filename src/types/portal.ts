@@ -134,10 +134,9 @@ export interface InterviewQuestion {
   id: string;
   question: string;
   answer: string;
-  codeExample?: string;
   technology: string;
   level: 'Junior' | 'Mid-Level' | 'Senior / Architect';
-  askedBy: string;
+  referenceUrl: string;
 }
 
 export interface JobItem {
@@ -181,9 +180,6 @@ export interface SkillChallenge {
   title: string;
   technology: string;
   difficulty: 'Easy' | 'Medium' | 'Hard';
-  participants: number;
-  badgeName: string;
-  xp: number;
   questions: QuizQuestion[];
 }
 
@@ -236,8 +232,7 @@ export interface LearningPath {
   title: string;
   technology: string;
   level: string;
-  modulesCount: number;
-  estimatedHours: string;
+  source: string;
   description: string;
-  modules: { title: string; duration: string; summary: string; code?: string }[];
+  modules: { title: string; summary: string; url: string }[];
 }

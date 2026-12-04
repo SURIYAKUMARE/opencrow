@@ -1,4 +1,6 @@
-import { EBOOKS, EVENTS, INTERVIEW_QUESTIONS, JOBS, LEARNING_PATHS } from './community';
+import { INTERVIEW_QUESTIONS, LEARNING_PATHS } from './community';
+import { CATALOG_SECTIONS, catalogResources } from './library';
+import type { CatalogEntry, CatalogSection } from './library';
 import { TECHNOLOGIES } from './content';
 import type { ForumThread, PostItem } from '../types/portal';
 
@@ -27,6 +29,8 @@ export type SearchResult = {
 export const SEARCH_SHORTCUTS: SearchResult[] = [
   { id: 'technologies', group: 'pages', title: 'Technology directory', detail: 'Models, frameworks, and engineering topics', to: '/technologies' },
   { id: 'projects', group: 'pages', title: 'AI projects', detail: 'Published projects and technical guides', to: '/articles' },
+  { id: 'ebooks', group: 'pages', title: 'AI ebooks', detail: 'Read textbooks from the official sites', to: '/ebooks' },
+  { id: 'ai-knowledge', group: 'pages', title: 'AI knowledge & ethics', detail: 'AI concepts, responsible AI, and Wikimedia references', to: '/ai-knowledge' },
   { id: 'discussions', group: 'pages', title: 'Discussions', detail: 'Questions and answers from the community', to: '/forums' },
   { id: 'learning', group: 'pages', title: 'Learning tracks', detail: 'Guided AI learning', to: '/learn' },
   { id: 'events', group: 'pages', title: 'Workshops & events', detail: 'The OpenCrow calendar', to: '/events' },
@@ -40,34 +44,31 @@ const CATALOG: SearchResult[] = [
     id: item.slug, group: 'technologies', title: item.name, detail: item.description,
     to: '/technologies/' + item.slug, keywords: [item.category, ...item.featuredTopics],
   })),
-  ...EVENTS.map((item): SearchResult => ({
-    id: item.id, group: 'events', title: item.title, detail: item.description, to: '/events',
-    keywords: [item.technology, item.type, item.speaker],
-  })),
-  ...EBOOKS.map((item): SearchResult => ({
-    id: item.id, group: 'ebooks', title: item.title, detail: item.description, to: '/ebooks',
-    keywords: [item.technology, item.authorName, item.subtitle],
-  })),
-  ...JOBS.map((item): SearchResult => ({
-    id: item.id, group: 'jobs', title: item.title, detail: item.company + ' · ' + item.location,
-    to: '/jobs', keywords: [item.description, ...item.stack],
-  })),
   ...INTERVIEW_QUESTIONS.map((item): SearchResult => ({
     id: item.id, group: 'interview', title: item.question, detail: item.technology,
     to: '/interview-questions', keywords: [item.level, item.answer],
   })),
   ...LEARNING_PATHS.map((item): SearchResult => ({
-    id: item.id, group: 'learning', title: item.title, detail: item.description, to: '/learn',
-    keywords: [item.technology, item.level],
+    id: item.id, group: 'learning', title: item.title, detail: item.description, to: '/learn?track=' + item.id,
+    keywords: [item.technology, item.level, item.source],
   })),
 ];
 
-export function findResults(query: string, posts: PostItem[], threads: ForumThread[]) {
+const SECTION_GROUPS: Partial<Record<CatalogSection, SearchGroup>> = { books: 'ebooks', events: 'events', careers: 'jobs' };
+
+export function findResults(query: string, posts: PostItem[], threads: ForumThread[], catalog: CatalogEntry[], hiddenIds: string[]) {
   const phrase = query.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!phrase) return [];
   const terms = phrase.split(' ');
   const entries: SearchResult[] = [
     ...CATALOG,
+    ...(Object.keys(CATALOG_SECTIONS) as CatalogSection[]).flatMap((section) => {
+      const { path, label } = CATALOG_SECTIONS[section];
+      return catalogResources(section, catalog, hiddenIds).map((item): SearchResult => ({
+        id: item.id, group: SECTION_GROUPS[section] ?? 'resources', title: item.title, detail: item.description,
+        to: path + '#' + item.id, keywords: [item.source, label, section],
+      }));
+    }),
     ...posts.map((post): SearchResult => ({
       id: post.id, group: 'resources', title: post.title, detail: post.summary,
       to: '/article/' + post.slug, keywords: [post.technology, post.kind, ...post.tags],

@@ -9,6 +9,7 @@ import { SearchDialog } from './components/SearchDialog';
 import { DashboardPage } from './pages/DashboardPage';
 import { LandingPage } from './pages/LandingPage';
 import { AdminPage } from './pages/AdminPage';
+import { CommunitiesPage, KnowledgePage } from './pages/KnowledgePages';
 import { ArticleDetailPage } from './pages/ArticleDetailPage';
 import {
   ContentFeedPage,
@@ -49,10 +50,12 @@ import {
 } from './pages/CorporatePages';
 
 const ScrollToTop: React.FC = () => {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    const destination = hash && document.getElementById(hash.slice(1));
+    if (destination) destination.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [pathname, hash]);
   return null;
 };
 
@@ -174,6 +177,8 @@ function PortalRoutes() {
           <Route path="/forums" element={<ForumsPage />} />
           <Route path="/forums/:id" element={<ForumsPage />} />
           <Route path="/ebooks" element={<EbooksPage />} />
+          <Route path="/ai-knowledge" element={<KnowledgePage />} />
+          <Route path="/communities" element={<CommunitiesPage />} />
           <Route path="/events" element={<EventsPage />} />
           <Route path="/interview-questions" element={<InterviewQuestionsPage />} />
           <Route path="/jobs" element={<JobsPage />} />

@@ -4,12 +4,14 @@ import { Link } from 'react-router-dom';
 import { EmptyState } from '../components/EmptyState';
 import { PageHeading } from '../components/PageHeading';
 import { usePortal } from '../context/PortalContext';
+import { AdminControls } from '../components/AdminControls';
 
 const INQUIRY_LABELS = { contact: 'Contact', consulting: 'Consulting', bug: 'Bug report' };
 
 export function AdminPage() {
-  const { inquiries, openContribute, posts, threads } = usePortal();
+  const { inquiries, openContribute, posts, threads, adminAction } = usePortal();
   const [category, setCategory] = useState('all');
+  const [workingInquiry, setWorkingInquiry] = useState<string | null>(null);
   const visible = category === 'all' ? inquiries : inquiries.filter((item) => item.category === category);
   const stats = [
     { label: 'Published resources', value: posts.length, icon: BookOpen },
@@ -20,7 +22,7 @@ export function AdminPage() {
   return (
     <div className="oc-workspace-page">
       <div className="oc-dashboard-intro">
-        <PageHeading title="Admin dashboard" description="Publish resources and review messages sent to OpenCrow.">
+        <PageHeading title="Admin dashboard" description="Manage the landing page, library, community content, and inbox.">
           <button type="button" className="oc-dashboard-primary" onClick={() => openContribute('article')}>
             <Plus size={18} aria-hidden="true" /> Publish a resource
           </button>
@@ -35,7 +37,14 @@ export function AdminPage() {
           </div>
         ))}
       </section>
-      <section className="oc-panel" aria-labelledby="admin-inbox">
+      <nav className="mb-4 flex flex-wrap gap-2" aria-label="Admin sections">
+        <Link className="oc-secondary-button" to="/admin#admin-site">Site settings</Link>
+        <Link className="oc-secondary-button" to="/admin#admin-catalog">Resource catalog</Link>
+        <Link className="oc-secondary-button" to="/admin#admin-moderation">Moderation</Link>
+        <Link className="oc-secondary-button" to="/admin#admin-inbox">Inbox</Link>
+      </nav>
+      <AdminControls />
+      <section className="oc-panel mt-4 scroll-mt-24" aria-labelledby="admin-inbox">
         <header className="oc-panel-header">
           <div><h2 id="admin-inbox">Inbox</h2><p role="status">{visible.length} {visible.length === 1 ? 'submission' : 'submissions'}</p></div>
           {!!inquiries.length && (
@@ -55,10 +64,15 @@ export function AdminPage() {
           <ul className="divide-y divide-[var(--borderColor)]">
             {visible.map((item) => (
               <li key={item.id} className="p-4">
-                <p className="mb-1 text-sm cc-muted">{INQUIRY_LABELS[item.category]} · {item.createdAt}</p>
+                <p className="mb-1 text-sm cc-muted">{INQUIRY_LABELS[item.category]} · {item.createdAt} · {item.resolved ? 'Resolved' : 'Open'}</p>
                 <h3 className="font-semibold cc-heading">{item.subject}</h3>
                 {item.email && <p className="break-words text-sm cc-muted">{item.email}</p>}
                 <p className="mt-2 whitespace-pre-wrap break-words text-sm">{item.message}</p>
+                <button type="button" className="oc-secondary-button mt-3" disabled={workingInquiry === item.id} onClick={async () => {
+                  setWorkingInquiry(item.id);
+                  try { await adminAction('inquiry-status', { id: item.id, resolved: !item.resolved }); }
+                  finally { setWorkingInquiry(null); }
+                }}>{item.resolved ? 'Reopen' : 'Mark resolved'}</button>
               </li>
             ))}
           </ul>

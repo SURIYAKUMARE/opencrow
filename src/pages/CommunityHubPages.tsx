@@ -4,26 +4,18 @@ import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
-  BookOpen,
-  Briefcase,
-  Calendar,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Download,
   HelpCircle,
-  MapPin,
   MessageSquare,
   Search,
-  Star,
   ThumbsUp,
-  Users,
-  X,
 } from 'lucide-react';
-import { EBOOKS, INTERVIEW_QUESTIONS, JOBS } from '../data/community';
-import { usePortal } from '../context/PortalContext';
+import { INTERVIEW_QUESTIONS } from '../data/community';
+import { SourceCards } from '../components/SourceCards';
+import { useCatalog, usePortal } from '../context/PortalContext';
 import { CodeSnippet } from '../components/CodeSnippet';
-import { EbookItem } from '../types/portal';
 
 export const ForumsPage: React.FC = () => {
   const { id } = useParams<{ id?: string }>();
@@ -213,94 +205,22 @@ export const ForumsPage: React.FC = () => {
   );
 };
 
-export const EbooksPage: React.FC = () => {
-  const [previewBook, setPreviewBook] = useState<EbookItem | null>(null);
-
-  return (
-    <div className="oc-workspace-page">
-      <PageHeading title="AI ebooks" description="Download peer-reviewed AI project blueprints, RAG field guides, and MLOps playbooks written by AI MVPs." />
-      {!EBOOKS.length && <EmptyState icon={BookOpen} title="No ebooks yet"><Link className="oc-secondary-button" to="/articles">Browse AI projects</Link></EmptyState>}
-
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {EBOOKS.map((book) => (
-          <div key={book.id} className="cc-card flex flex-col overflow-hidden">
-            <div className="oc-panel-header block">
-              <span className="oc-category-tag">
-                {book.technology} • {book.publishedYear}
-              </span>
-              <h2 className="mt-2 leading-snug">{book.title}</h2>
-              <p>{book.subtitle}</p>
-            </div>
-            <div className="flex flex-1 flex-col justify-between p-5">
-              <div>
-                <div className="text-xs font-semibold cc-heading">By {book.authorName}</div>
-                <p className="cc-muted mt-2 text-xs leading-relaxed">{book.description}</p>
-                <div className="mt-3 flex items-center gap-4 text-[11px] cc-muted">
-                  <span>{book.pages} pages</span>
-                  <span>• {book.downloads} downloads</span>
-                  <span className="flex items-center gap-0.5 text-[var(--oc-warning)]">
-                    <Star className="h-3 w-3 fill-current" /> {book.rating}
-                  </span>
-                </div>
-              </div>
-              <div className="mt-5 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPreviewBook(book)}
-                  className="flex-1 rounded-lg border border-[var(--borderColor)] py-2 text-xs font-bold hover:border-[var(--oc-accent)]"
-                >
-                  <BookOpen className="mr-1 inline h-3.5 w-3.5" /> Preview TOC
-                </button>
-                {book.pdfUrl && (
-                  <a className="oc-secondary-button flex-1" href={book.pdfUrl} target="_blank" rel="noreferrer">
-                    <Download size={15} /> Read PDF
-                  </a>
-                )}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {previewBook && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="cc-card w-full max-w-lg p-6">
-            <div className="mb-3 flex items-start justify-between">
-              <div>
-                <h3 className="cc-heading text-lg font-bold">{previewBook.title}</h3>
-                <p className="text-xs cc-muted">Table of Contents ({previewBook.pages} pages)</p>
-              </div>
-              <button type="button" onClick={() => setPreviewBook(null)}>
-                <X className="h-5 w-5 cc-muted" />
-              </button>
-            </div>
-            <ul className="space-y-2 rounded-lg bg-[var(--elevatedBg)] p-4 text-xs">
-              {previewBook.chapters.map((c) => (
-                <li key={c} className="font-medium">
-                  {c}
-                </li>
-              ))}
-            </ul>
-            {previewBook.pdfUrl && (
-              <a className="oc-secondary-button mt-4" href={previewBook.pdfUrl} target="_blank" rel="noreferrer">Read complete edition</a>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
-
-export const EventsPage: React.FC = () => (
+export const EbooksPage: React.FC = () => (
   <div className="oc-workspace-page">
-    <PageHeading title="Workshops & events" />
-    <EmptyState icon={Calendar} title="No upcoming events"><Link className="oc-secondary-button" to="/videos">Browse recordings</Link></EmptyState>
+    <PageHeading title="AI ebooks" description="Read machine learning and AI textbooks online through their official sites." />
+    <SourceCards resources={useCatalog('books')} action="Open book" />
   </div>
 );
 
+export const EventsPage: React.FC = () => (
+  <div className="oc-workspace-page">
+    <PageHeading title="Workshops & events" description="Browse organizer sites for schedules, workshop availability, and registration." />
+    <SourceCards resources={useCatalog('events')} action="Visit organizer" />
+  </div>
+);
 export const InterviewQuestionsPage: React.FC = () => {
   const [techFilter, setTechFilter] = useState('All');
-  const [openId, setOpenId] = useState<string | null>(INTERVIEW_QUESTIONS[0].id);
+  const [openId, setOpenId] = useState<string | null>(INTERVIEW_QUESTIONS[0]?.id ?? null);
 
   const techs = ['All', ...Array.from(new Set(INTERVIEW_QUESTIONS.map((q) => q.technology)))];
   const visible =
@@ -310,7 +230,7 @@ export const InterviewQuestionsPage: React.FC = () => {
 
   return (
     <div className="oc-workspace-page">
-      <PageHeading title="Interview questions" description="Curated questions asked in Applied AI, Multi-Agent Systems, Hybrid RAG, PyTorch, and MLOps rounds." />
+      <PageHeading title="Interview practice" description="Practice common machine learning concepts with explanations and links to the documentation." />
       {!INTERVIEW_QUESTIONS.length && <EmptyState icon={HelpCircle} title="No interview questions yet"><Link className="oc-secondary-button" to="/forums">Browse discussions</Link></EmptyState>}
 
       <div className="mb-5 flex flex-wrap gap-2">
@@ -336,6 +256,7 @@ export const InterviewQuestionsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setOpenId(isOpen ? null : q.id)}
+                aria-expanded={isOpen}
                 className="flex w-full items-center justify-between gap-4 p-5 text-left"
               >
                 <div>
@@ -346,7 +267,6 @@ export const InterviewQuestionsPage: React.FC = () => {
                     <span className="rounded bg-[#67F5DC]/15 px-2 py-0.5 font-bold text-[#0B8B79]">
                       {q.level}
                     </span>
-                    <span className="cc-muted">{q.askedBy}</span>
                   </div>
                   <h2 className="cc-heading text-base font-bold">{q.question}</h2>
                 </div>
@@ -359,7 +279,7 @@ export const InterviewQuestionsPage: React.FC = () => {
               {isOpen && (
                 <div className="border-t border-[var(--borderColor)] bg-[var(--elevatedBg)]/70 p-5 text-sm leading-relaxed">
                   <p>{q.answer}</p>
-                  {q.codeExample && <CodeSnippet code={q.codeExample} language="csharp" />}
+                  <a className="oc-text-link mt-3" href={q.referenceUrl} target="_blank" rel="noreferrer">Read the reference</a>
                 </div>
               )}
             </div>
@@ -370,89 +290,9 @@ export const InterviewQuestionsPage: React.FC = () => {
   );
 };
 
-export const JobsPage: React.FC = () => {
-  const [workMode, setWorkMode] = useState<'All' | 'Remote' | 'Hybrid'>('All');
-  const [search, setSearch] = useState('');
-
-  const visible = JOBS.filter((j) => {
-    const modeOk = workMode === 'All' || j.workMode === workMode;
-    const q = search.trim().toLowerCase();
-    const searchOk =
-      !q ||
-      j.title.toLowerCase().includes(q) ||
-      j.company.toLowerCase().includes(q) ||
-      j.stack.some((s) => s.toLowerCase().includes(q));
-    return modeOk && searchOk;
-  });
-
-  return (
-    <div className="oc-workspace-page">
-      <PageHeading title="AI jobs" description="Browse open roles in AI engineering, agentic systems, and MLOps." />
-      {!JOBS.length && <EmptyState icon={Briefcase} title="No jobs listed yet" />}
-      {!!JOBS.length && <div className="oc-toolbar">
-        <div className="flex w-full flex-wrap gap-3">
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter by AI role, MCP, RAG, PyTorch, vLLM..."
-            className="flex-1 oc-field px-3 py-2 text-sm outline-none focus:border-[var(--oc-accent)]"
-          />
-          {(['All', 'Remote', 'Hybrid'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setWorkMode(m)}
-              className={`rounded-lg px-4 py-2 text-xs font-bold ${
-                workMode === m ? 'bg-[var(--mainBlue)] text-white' : 'border border-[var(--borderColor)]'
-              }`}
-            >
-              {m}
-            </button>
-          ))}
-        </div>
-      </div>}
-
-      <div className="space-y-4">
-        {visible.map((job) => (
-          <div key={job.id} className="cc-card p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="font-bold text-[var(--brandMint)]">{job.company}</span>
-                  <span className="cc-muted">• {job.location}</span>
-                  <span className="rounded bg-[var(--oc-accent-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--oc-accent)]">
-                    {job.workMode}
-                  </span>
-                </div>
-                <h2 className="cc-heading mt-1 text-lg font-bold">{job.title}</h2>
-                <p className="cc-muted mt-2 text-sm">{job.description}</p>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {job.stack.map((s) => (
-                    <span
-                      key={s}
-                      className="rounded-lg border border-[var(--borderColor)] px-2.5 py-0.5 text-xs"
-                    >
-                      {s}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="text-right">
-                <div className="text-sm font-extrabold text-[var(--brandMint)]">{job.salary}</div>
-                <div className="text-xs cc-muted">{job.experience}</div>
-                {job.applicationUrl && (
-                  <a className="oc-secondary-button mt-3" href={job.applicationUrl} target="_blank" rel="noreferrer">
-                    <Briefcase size={15} /> Apply on employer site
-                  </a>
-                )}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-    </div>
-  );
-};
+export const JobsPage: React.FC = () => (
+  <div className="oc-workspace-page">
+    <PageHeading title="AI jobs" description="Find current openings on official AI and research career sites." />
+    <SourceCards resources={useCatalog('careers')} action="Browse openings" />
+  </div>
+);

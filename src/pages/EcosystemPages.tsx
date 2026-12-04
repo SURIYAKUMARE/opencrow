@@ -1,9 +1,10 @@
 import { EmptyState } from '../components/EmptyState';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { PageHeading } from '../components/PageHeading';
 import React, { useState } from 'react';
 import {
   Award,
+  ArrowUpRight,
   CheckCircle2,
   Globe,
   Lightbulb,
@@ -24,13 +25,13 @@ import {
   SPEAKERS,
   STORIES,
 } from '../data/community';
-import { usePortal } from '../context/PortalContext';
-import { CodeSnippet } from '../components/CodeSnippet';
+import { useCatalog, usePortal } from '../context/PortalContext';
+import { SourceCards } from '../components/SourceCards';
 import { CertificationExam, IdeaItem, SkillChallenge } from '../types/portal';
 
 export const LearnPage: React.FC = () => {
-  const [selectedPathId, setSelectedPathId] = useState(LEARNING_PATHS[0]?.id ?? '');
-  const path = LEARNING_PATHS.find((p) => p.id === selectedPathId) || LEARNING_PATHS[0];
+  const [params, setParams] = useSearchParams();
+  const path = LEARNING_PATHS.find((p) => p.id === params.get('track')) ?? LEARNING_PATHS[0];
 
   if (!path) return (
     <div className="oc-workspace-page">
@@ -41,14 +42,15 @@ export const LearnPage: React.FC = () => {
 
   return (
     <div className="oc-workspace-page">
-      <PageHeading title="Learning tracks" description="Step-by-step AI build tracks covering MCP agents, LangGraph, Hybrid RAG, and Multimodal Vision AI." />
+      <PageHeading title="Learning tracks" description="Follow lessons from Google, fast.ai, and Hugging Face at your own pace." />
 
       <div className="mb-6 flex flex-wrap gap-3">
         {LEARNING_PATHS.map((lp) => (
           <button
             key={lp.id}
             type="button"
-            onClick={() => setSelectedPathId(lp.id)}
+            onClick={() => setParams({ track: lp.id })}
+            aria-pressed={lp.id === path.id}
             className={`rounded-lg border px-4 py-3 text-left transition ${
               lp.id === path.id
                 ? 'border-[#0086DC] bg-[var(--oc-accent-soft)]'
@@ -56,7 +58,7 @@ export const LearnPage: React.FC = () => {
             }`}
           >
             <div className="text-[11px] font-bold text-[var(--brandMint)]">
-              {lp.technology} • {lp.estimatedHours}
+              {lp.source} • {lp.modules.length} lessons
             </div>
             <div className="cc-heading text-sm font-bold">{lp.title}</div>
           </button>
@@ -75,19 +77,21 @@ export const LearnPage: React.FC = () => {
         </div>
 
         <div className="space-y-4">
-          {path.modules.map((mod, idx) => (
+          {path.modules.map((mod) => (
             <div
-              key={idx}
+              key={mod.url}
               className="rounded-lg border border-[var(--borderColor)] bg-[var(--elevatedBg)]/70 p-4"
             >
               <div className="flex items-center justify-between text-xs">
                 <span className="flex items-center gap-2 font-bold cc-heading">
                   <Terminal className="h-4 w-4 text-[var(--oc-accent)]" /> {mod.title}
                 </span>
-                <span className="font-mono cc-muted">{mod.duration}</span>
               </div>
               <p className="cc-muted mt-2 text-xs leading-relaxed">{mod.summary}</p>
-              {mod.code && <CodeSnippet code={mod.code} language="csharp" />}
+              <a className="oc-text-link mt-3" href={mod.url} target="_blank" rel="noreferrer"
+                aria-label={'Open lesson: ' + mod.title}>
+                Open lesson <ArrowUpRight size={15} aria-hidden="true" />
+              </a>
             </div>
           ))}
         </div>
@@ -98,6 +102,7 @@ export const LearnPage: React.FC = () => {
 
 export const CertificationPage: React.FC = () => {
   const { user, showToast } = usePortal();
+  const providers = useCatalog('credentials');
   const [activeExam, setActiveExam] = useState<CertificationExam | null>(null);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -215,8 +220,11 @@ export const CertificationPage: React.FC = () => {
 
   return (
     <div className="oc-workspace-page">
-      <PageHeading title="Certifications" description="Take timed AI systems exams on MCP agents, Hybrid RAG, and AI Evals to earn verifiable credentials." />
-      {!CERTIFICATIONS.length && <EmptyState icon={Award} title="No certifications yet"><Link className="oc-secondary-button" to="/learn">View learning tracks</Link></EmptyState>}
+      <PageHeading title="Certifications" description="Explore credentials and exam details from official providers." />
+      <section className="mb-6" aria-labelledby="certification-providers-heading">
+        <h2 id="certification-providers-heading" className="cc-heading mb-3 font-bold">Certification providers</h2>
+        <SourceCards resources={providers} action="View certification" />
+      </section>
 
       <div className="grid gap-5 md:grid-cols-2">
         {CERTIFICATIONS.map((c) => (
@@ -274,9 +282,7 @@ export const ChallengesPage: React.FC = () => {
         </button>
         <div className="cc-card p-6">
           <h1 className="oc-page-title">{active.title}</h1>
-          <p className="cc-muted mt-1 text-xs">
-            Reward: <strong className="text-[var(--brandMint)]">{active.badgeName}</strong> (+{active.xp} XP)
-          </p>
+          <p className="cc-muted mt-1 text-sm">{active.questions.length} practice questions</p>
           <div className="mt-5 space-y-4">
             {active.questions.map((q, idx) => (
               <div key={idx} className="rounded-lg border border-[var(--borderColor)] p-4">
@@ -287,6 +293,7 @@ export const ChallengesPage: React.FC = () => {
                       key={oIdx}
                       type="button"
                       disabled={done}
+                      aria-pressed={picked[idx] === oIdx}
                       onClick={() => setPicked((p) => ({ ...p, [idx]: oIdx }))}
                       className={`block w-full rounded-lg border px-3 py-2 text-left text-xs ${
                         done && oIdx === q.correctIndex
@@ -300,12 +307,14 @@ export const ChallengesPage: React.FC = () => {
                     </button>
                   ))}
                 </div>
+                {done && <p className="mt-3 text-sm cc-muted">{q.explanation}</p>}
               </div>
             ))}
           </div>
           {!done ? (
             <button
               type="button"
+              disabled={Object.keys(picked).length !== active.questions.length}
               onClick={() => {
                 setDone(true);
                 showToast('Challenge completed');
@@ -315,8 +324,8 @@ export const ChallengesPage: React.FC = () => {
               Complete Challenge
             </button>
           ) : (
-            <div className="mt-5 rounded-lg bg-[var(--oc-accent-soft)] p-4 text-center text-sm font-bold text-[var(--brandMint)]">
-              Scored {score}/{active.questions.length} — Badge"{active.badgeName}" Unlocked!
+            <div role="status" className="mt-5 rounded-lg bg-[var(--oc-accent-soft)] p-4 text-center text-sm font-bold text-[var(--oc-accent)]">
+              Scored {score} of {active.questions.length}
             </div>
           )}
         </div>
@@ -326,7 +335,7 @@ export const ChallengesPage: React.FC = () => {
 
   return (
     <div className="oc-workspace-page">
-      <PageHeading title="Skill challenges" description="Test your AI engineering instincts in fast sprints covering MCP, RAG, and vLLM serving." />
+      <PageHeading title="Skill challenges" description="Practice model evaluation and responsible AI, then review the explanations." />
       {!CHALLENGES.length && <EmptyState icon={Zap} title="No active skill challenges"><Link className="oc-secondary-button" to="/ideas">Explore community ideas</Link></EmptyState>}
 
       <div className="grid gap-5 md:grid-cols-3">
@@ -340,12 +349,7 @@ export const ChallengesPage: React.FC = () => {
                 </span>
               </div>
               <h2 className="cc-heading mt-2.5 text-base font-bold">{ch.title}</h2>
-              <div className="mt-3 flex items-center gap-3 text-xs cc-muted">
-                <span className="flex items-center gap-1 text-[var(--brandMint)]">
-                  <Zap className="h-3.5 w-3.5" /> +{ch.xp} XP
-                </span>
-                <span>• {ch.participants.toLocaleString()} players</span>
-              </div>
+              <p className="mt-3 text-xs cc-muted">{ch.questions.length} questions</p>
             </div>
             <button
               type="button"

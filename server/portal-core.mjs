@@ -8,10 +8,12 @@ const attemptWindow = 15 * 60 * 1000;
 const cookieName = 'opencrow_session';
 const postKinds = new Set(['article', 'blog', 'news', 'video']);
 const ideaCategories = new Set(['Platform UX', 'Content & Learning', 'Community', 'OpenCrow TV']);
+const ideaStatuses = new Set(['Under Review', 'Planned', 'In Progress', 'Shipped']);
+const catalogSections = new Set(['books', 'projects', 'datasets', 'videos', 'blogs', 'news', 'events', 'careers', 'credentials', 'reference', 'community']);
 
 export const ALLOWED_API_ACTIONS = new Set([
   'workspace', 'sign-in', 'sign-out', 'post', 'thread',
-  'comment', 'reply', 'idea', 'idea-vote', 'like', 'bookmark', 'inquiry',
+  'comment', 'reply', 'idea', 'idea-vote', 'like', 'bookmark', 'inquiry', 'admin',
 ]);
 
 function fail(status, message) {
@@ -50,22 +52,34 @@ function initials(name) {
 
 const SIGNED_OUT_WORKSPACE = {
   user: null, authors: {}, posts: [], threads: [], ideas: [], likedIds: [], bookmarkedIds: [], inquiries: [],
+  catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null,
 };
 
 function snapshot(store, account) {
-  if (!account) return SIGNED_OUT_WORKSPACE;
+  if (!account) return { ...SIGNED_OUT_WORKSPACE, settings: store.settings };
+  const isAdmin = account.role === 'admin';
+  const posts = store.posts.filter((post) => !post.hidden);
+  const threads = store.threads.filter((thread) => !thread.hidden);
   const authors = Object.fromEntries(store.accounts.map(({ id, name }) => [id, {
     id, name, handle: '', title: '', location: '', bio: '', isMvp: false,
     avatarInitials: initials(name), avatarColor: '#1d56bb', points: 0,
-    articlesCount: store.posts.filter((post) => post.authorId === id).length,
-    answersCount: store.threads.flatMap((thread) => thread.replies).filter((reply) => reply.authorId === id).length,
+    articlesCount: posts.filter((post) => post.authorId === id).length,
+    answersCount: threads.flatMap((thread) => thread.replies).filter((reply) => reply.authorId === id).length,
   }]));
   const preferences = store.preferences[account.id] ?? {};
   return {
     user: { id: account.id, name: account.name, handle: '@' + account.username, role: account.role, initials: initials(account.name) },
-    authors, posts: store.posts, threads: store.threads, ideas: store.ideas,
-    likedIds: preferences.likes ?? [], bookmarkedIds: preferences.bookmarks ?? [],
-    inquiries: account.role === 'admin' ? store.inquiries : [],
+    authors, posts, threads, ideas: store.ideas.filter((idea) => !idea.hidden),
+    likedIds: preferences.likes ?? [], bookmarkedIds: (preferences.bookmarks ?? []).filter((id) => posts.some((post) => post.id === id)),
+    inquiries: isAdmin ? store.inquiries : [],
+    settings: store.settings,
+    catalog: store.catalog.filter((item) => isAdmin || !store.hiddenCatalogIds.includes(item.id)),
+    hiddenCatalogIds: store.hiddenCatalogIds,
+    moderation: isAdmin ? {
+      posts: store.posts,
+      threads: store.threads.map(({ id, title, status, hidden }) => ({ id, title, status, hidden })),
+      ideas: store.ideas.map(({ id, title, status, hidden }) => ({ id, title, status, hidden })),
+    } : null,
   };
 }
 
@@ -75,7 +89,87 @@ function findRecord(records, id) {
   return record;
 }
 
+function httpsUrl(value, label) {
+  let url;
+  try { url = new URL(value); } catch { fail(400, 'Enter a valid ' + label + ' URL.'); }
+  if (url.protocol !== 'https:' || url.username || url.password) fail(400, 'Enter an HTTPS ' + label + ' URL.');
+  return url.href;
+}
+
+function adminAction(store, input) {
+  if (input.operation === 'settings') {
+    store.settings = {
+      headline: field(input, 'headline', 100, false),
+      description: field(input, 'description', 300, false),
+      announcement: field(input, 'announcement', 250, false),
+    };
+    return null;
+  }
+  if (input.operation === 'catalog-save') {
+    if (!catalogSections.has(input.section)) fail(400, 'Choose a catalog section.');
+    const item = {
+      section: input.section, title: field(input, 'title', 240), source: field(input, 'source', 140),
+      description: field(input, 'description', 1200), url: httpsUrl(field(input, 'url', 2000), 'resource'),
+      techSlug: field(input, 'techSlug', 100, false),
+    };
+    const id = field(input, 'id', 100, false) || 'catalog-' + randomUUID();
+    if (!/^[a-z0-9-]+$/.test(id)) fail(400, 'Invalid catalog selection.');
+    const existing = store.catalog.find((resource) => resource.id === id);
+    if (existing) Object.assign(existing, item);
+    else store.catalog.unshift({ ...item, id });
+    return null;
+  }
+  if (input.operation === 'catalog-visibility') {
+    const id = field(input, 'id', 100);
+    if (!/^[a-z0-9-]+$/.test(id) || typeof input.hidden !== 'boolean') fail(400, 'Invalid catalog selection.');
+    store.hiddenCatalogIds = store.hiddenCatalogIds.filter((value) => value !== id);
+    if (input.hidden) store.hiddenCatalogIds.push(id);
+    return null;
+  }
+  if (input.operation === 'post-edit') {
+    const post = findRecord(store.posts, input.id);
+    post.title = field(input, 'title', 240);
+    post.summary = field(input, 'summary', 1000);
+    const body = field(input, 'body', 20000);
+    post.sections[0].paragraphs = body.split(/\n\s*\n/);
+    post.readTime = Math.max(1, Math.ceil(body.split(/\s+/).length / 200)) + ' min read';
+    if (post.kind === 'video') post.videoUrl = httpsUrl(field(input, 'videoUrl', 2000), 'recording');
+    return null;
+  }
+  if (input.operation === 'visibility') {
+    if (!['posts', 'threads', 'ideas'].includes(input.collection) || typeof input.hidden !== 'boolean') fail(400, 'Invalid moderation selection.');
+    findRecord(store[input.collection], input.id).hidden = input.hidden;
+    return null;
+  }
+  if (input.operation === 'thread-status') {
+    if (!['Open', 'Solved'].includes(input.status)) fail(400, 'Invalid discussion status.');
+    findRecord(store.threads, input.id).status = input.status;
+    return null;
+  }
+  if (input.operation === 'idea-status') {
+    if (!ideaStatuses.has(input.status)) fail(400, 'Invalid idea status.');
+    findRecord(store.ideas, input.id).status = input.status;
+    return null;
+  }
+  if (input.operation === 'inquiry-status') {
+    if (typeof input.resolved !== 'boolean') fail(400, 'Invalid inbox status.');
+    findRecord(store.inquiries, input.id).resolved = input.resolved;
+    return null;
+  }
+  fail(400, 'Choose an administrative operation.');
+}
+
+function findVisibleRecord(records, id) {
+  const record = findRecord(records, id);
+  if (record.hidden) fail(404, 'This item is unavailable.');
+  return record;
+}
+
 function writeAction(action, store, account, input) {
+  if (action === 'admin') {
+    if (account.role !== 'admin') fail(403, 'Administrator access is required.');
+    return adminAction(store, input);
+  }
   const id = randomUUID();
   const today = new Date().toISOString().slice(0, 10);
   if (action === 'inquiry') {
@@ -109,10 +203,7 @@ function writeAction(action, store, account, input) {
     };
     if (item.kind === 'video') {
       const rawUrl = field(input, 'videoUrl', 2000);
-      let url;
-      try { url = new URL(rawUrl); } catch { fail(400, 'Enter a valid recording URL.'); }
-      if (url.protocol !== 'https:' || url.username || url.password) fail(400, 'Enter an HTTPS recording URL.');
-      item.videoUrl = url.href;
+      item.videoUrl = httpsUrl(rawUrl, 'recording');
     }
     store.posts.unshift(item);
     return item;
@@ -128,7 +219,7 @@ function writeAction(action, store, account, input) {
     return item;
   }
   if (action === 'comment') {
-    const post = findRecord(store.posts, input.id);
+    const post = findVisibleRecord(store.posts, input.id);
     post.comments.push({
       id, authorName: account.name, authorInitials: initials(account.name),
       createdAt: today, body: field(input, 'body', 12000), likes: 0,
@@ -137,7 +228,7 @@ function writeAction(action, store, account, input) {
     return null;
   }
   if (action === 'reply') {
-    findRecord(store.threads, input.id).replies.push({
+    findVisibleRecord(store.threads, input.id).replies.push({
       id, authorId: account.id,
       createdAt: today, body: field(input, 'body', 12000), votes: 0,
     });
@@ -152,7 +243,7 @@ function writeAction(action, store, account, input) {
     return null;
   }
   if (['like', 'bookmark', 'idea-vote'].includes(action)) {
-    const record = findRecord(action === 'idea-vote' ? store.ideas : store.posts, input.id);
+    const record = findVisibleRecord(action === 'idea-vote' ? store.ideas : store.posts, input.id);
     const key = { like: 'likes', bookmark: 'bookmarks', 'idea-vote': 'votes' }[action];
     const preferences = store.preferences[account.id] ??= {};
     const values = preferences[key] ??= [];
@@ -246,17 +337,19 @@ export async function handlePortalRequest({ method, action, getHeader, readBodyT
     }
 
     if (method === 'GET' && action === 'workspace') {
-      const store = previousKey ? await loadWorkspaceStore() : null;
-      const body = store ? snapshot(store, sessionAccount(store, previousKey)) : SIGNED_OUT_WORKSPACE;
+      const store = await loadWorkspaceStore();
+      const body = snapshot(store, sessionAccount(store, previousKey));
       return { status: 200, headers: buildResponseHeaders(), body };
     }
     if (method !== 'POST') fail(404, 'Unknown endpoint.');
     if (action === 'sign-out') {
-      if (previousKey) await updateWorkspaceStore((store) => { delete store.sessions[previousKey]; });
+      const settings = previousKey
+        ? await updateWorkspaceStore((store) => { delete store.sessions[previousKey]; return store.settings; })
+        : (await loadWorkspaceStore()).settings;
       return {
         status: 200,
         headers: buildResponseHeaders({ 'Set-Cookie': cookieHeaderValue('', 0, isHttps) }),
-        body: SIGNED_OUT_WORKSPACE,
+        body: { ...SIGNED_OUT_WORKSPACE, settings },
       };
     }
     if (!previousKey) fail(401, 'Sign in to continue.');

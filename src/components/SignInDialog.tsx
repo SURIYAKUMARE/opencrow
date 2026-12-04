@@ -52,9 +52,7 @@ export function SignInDialog() {
     >
       <div className="oc-sign-in-layout">
         <div className="oc-sign-in-visual" aria-hidden="true">
-          <div className="oc-sign-in-logo">
-            <img src="/hero-logos/opencrow.png" alt="" width={1024} height={576} />
-          </div>
+          <img src="/opencrow-landing-ai.jpg" alt="" width={1600} height={900} />
         </div>
         <div className="oc-sign-in-content">
           <button className="oc-sign-in-close" type="button" aria-label="Close sign-in" disabled={busy}
@@ -62,7 +60,7 @@ export function SignInDialog() {
             <X size={20} aria-hidden="true" />
           </button>
           <h2 id="sign-in-title">Sign in to OpenCrow</h2>
-          <p id="sign-in-description">Enter your username and password to open your dashboard.</p>
+          <p id="sign-in-description">Use your OpenCrow account to access the AI library and community.</p>
 
           <form className="oc-sign-in-form" onSubmit={submit} aria-busy={busy}>
             <div className="oc-sign-in-field">
@@ -70,7 +68,7 @@ export function SignInDialog() {
               <div className="oc-sign-in-input">
                 <UserRound size={18} aria-hidden="true" />
                 <input id="sign-in-username" name="username" ref={usernameField} autoComplete="username"
-                  autoCapitalize="none" spellCheck={false} required value={username}
+                  autoCapitalize="none" spellCheck={false} required value={username} placeholder="Your email or username"
                   onChange={(event) => setUsername(event.target.value)} />
               </div>
             </div>
