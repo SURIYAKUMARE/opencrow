@@ -1,16 +1,30 @@
-import { BookOpen, Inbox, MessageSquare, Plus } from 'lucide-react';
+import { BookOpen, CalendarDays, Inbox, MessageSquare, Plus, Settings2, ShieldCheck, Users } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { EmptyState } from '../components/EmptyState';
 import { PageHeading } from '../components/PageHeading';
 import { usePortal } from '../context/PortalContext';
 import { AdminControls } from '../components/AdminControls';
 import { UserManagement } from '../components/UserManagement';
+import { HackathonAdmin } from '../components/HackathonAdmin';
+import { CommunityEventAdmin } from '../components/CommunityEventAdmin';
 
 const INQUIRY_LABELS = { contact: 'Contact', consulting: 'Consulting', bug: 'Bug report' };
+const ADMIN_SECTIONS = [
+  { id: 'admin-users', label: 'Users', icon: Users },
+  { id: 'admin-events', label: 'Programs', icon: CalendarDays },
+  { id: 'admin-site', label: 'Site settings', icon: Settings2 },
+  { id: 'admin-catalog', label: 'Resource catalog', icon: BookOpen },
+  { id: 'admin-moderation', label: 'Moderation', icon: ShieldCheck },
+  { id: 'admin-inbox', label: 'Inbox', icon: Inbox },
+] as const;
 
 export function AdminPage() {
   const { inquiries, openContribute, posts, threads, adminAction } = usePortal();
+  const { hash } = useLocation();
+  const activeSection = hash === '#admin-hackathons' ? 'admin-hackathons'
+    : ADMIN_SECTIONS.find((section) => '#' + section.id === hash)?.id ?? 'admin-users';
+  const programsOpen = activeSection === 'admin-events' || activeSection === 'admin-hackathons';
   const [category, setCategory] = useState('all');
   const [workingInquiry, setWorkingInquiry] = useState<string | null>(null);
   const visible = category === 'all' ? inquiries : inquiries.filter((item) => item.category === category);
@@ -27,7 +41,7 @@ export function AdminPage() {
           <button type="button" className="oc-dashboard-primary" onClick={() => openContribute('article')}>
             <Plus size={18} aria-hidden="true" /> Publish a resource
           </button>
-          <Link className="oc-dashboard-secondary" to="/articles">Browse published projects</Link>
+          <Link className="oc-dashboard-secondary" to="/admin#admin-events"><CalendarDays size={17} aria-hidden="true" /> Manage programs</Link>
         </PageHeading>
       </div>
       <section className="oc-metrics oc-admin-metrics mb-4" aria-label="Administrative overview">
@@ -38,49 +52,57 @@ export function AdminPage() {
           </div>
         ))}
       </section>
-      <nav className="mb-4 flex flex-wrap gap-2" aria-label="Admin sections">
-        <Link className="oc-secondary-button" to="/admin#admin-users">Users</Link>
-        <Link className="oc-secondary-button" to="/admin#admin-site">Site settings</Link>
-        <Link className="oc-secondary-button" to="/admin#admin-catalog">Resource catalog</Link>
-        <Link className="oc-secondary-button" to="/admin#admin-moderation">Moderation</Link>
-        <Link className="oc-secondary-button" to="/admin#admin-inbox">Inbox</Link>
+      <nav className="oc-section-nav" aria-label="Admin sections">
+        {ADMIN_SECTIONS.map(({ id, label, icon: Icon }) => (
+          <Link key={id} to={'/admin#' + id} aria-current={activeSection === id || (id === 'admin-events' && programsOpen) ? 'location' : undefined}>
+            <Icon size={17} aria-hidden="true" /> {label}
+          </Link>
+        ))}
       </nav>
-      <UserManagement />
-      <AdminControls />
-      <section className="oc-panel mt-4 scroll-mt-24" aria-labelledby="admin-inbox">
-        <header className="oc-panel-header">
-          <div><h2 id="admin-inbox">Inbox</h2><p role="status">{visible.length} {visible.length === 1 ? 'submission' : 'submissions'}</p></div>
-          {!!inquiries.length && (
-            <select className="oc-field px-3 py-2 text-sm" value={category}
-              aria-label="Filter inbox by type" onChange={(event) => setCategory(event.target.value)}>
-              <option value="all">All submission types</option>
-              {Object.entries(INQUIRY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
+      <div className="oc-admin-content">
+        <div hidden={activeSection !== 'admin-users'}><UserManagement /></div>
+        {programsOpen && <nav className="oc-program-nav" aria-label="Program type">
+          <Link to="/admin#admin-events" aria-current={activeSection === 'admin-events' ? 'location' : undefined}>Workshops & events</Link>
+          <Link to="/admin#admin-hackathons" aria-current={activeSection === 'admin-hackathons' ? 'location' : undefined}>Hackathons</Link>
+        </nav>}
+        <div hidden={activeSection !== 'admin-events'}><CommunityEventAdmin /></div>
+        <div hidden={activeSection !== 'admin-hackathons'}><HackathonAdmin /></div>
+        <AdminControls activeSection={activeSection} />
+        <section id="admin-inbox" className="oc-panel" aria-labelledby="admin-inbox-heading" hidden={activeSection !== 'admin-inbox'}>
+          <header className="oc-panel-header">
+            <div><h2 id="admin-inbox-heading">Inbox</h2><p role="status">{visible.length} {visible.length === 1 ? 'submission' : 'submissions'}</p></div>
+            {!!inquiries.length && (
+              <select className="oc-field px-3 py-2 text-sm" value={category}
+                aria-label="Filter inbox by type" onChange={(event) => setCategory(event.target.value)}>
+                <option value="all">All submission types</option>
+                {Object.entries(INQUIRY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            )}
+          </header>
+          {!visible.length ? (
+            <EmptyState icon={Inbox} title={category === 'all' ? 'Inbox is empty' : 'No submissions of this type'}
+              description={category === 'all' ? 'Contact messages, consulting inquiries, and bug reports will appear here.' : undefined}>
+              {category !== 'all' && <button className="oc-secondary-button" type="button" onClick={() => setCategory('all')}>Show all submissions</button>}
+            </EmptyState>
+          ) : (
+            <ul className="divide-y divide-[var(--borderColor)]">
+              {visible.map((item) => (
+                <li key={item.id} className="p-4">
+                  <p className="mb-1 text-sm cc-muted">{INQUIRY_LABELS[item.category]} · {item.createdAt} · {item.resolved ? 'Resolved' : 'Open'}</p>
+                  <h3 className="font-semibold cc-heading">{item.subject}</h3>
+                  {item.email && <p className="break-words text-sm cc-muted">{item.email}</p>}
+                  <p className="mt-2 whitespace-pre-wrap break-words text-sm">{item.message}</p>
+                  <button type="button" className="oc-secondary-button mt-3" disabled={workingInquiry === item.id} onClick={async () => {
+                    setWorkingInquiry(item.id);
+                    try { await adminAction('inquiry-status', { id: item.id, resolved: !item.resolved }); }
+                    finally { setWorkingInquiry(null); }
+                  }}>{item.resolved ? 'Reopen' : 'Mark resolved'}</button>
+                </li>
+              ))}
+            </ul>
           )}
-        </header>
-        {!visible.length ? (
-          <EmptyState icon={Inbox} title={category === 'all' ? 'Inbox is empty' : 'No submissions of this type'}
-            description={category === 'all' ? 'Contact messages, consulting inquiries, and bug reports will appear here.' : undefined}>
-            {category !== 'all' && <button className="oc-secondary-button" type="button" onClick={() => setCategory('all')}>Show all submissions</button>}
-          </EmptyState>
-        ) : (
-          <ul className="divide-y divide-[var(--borderColor)]">
-            {visible.map((item) => (
-              <li key={item.id} className="p-4">
-                <p className="mb-1 text-sm cc-muted">{INQUIRY_LABELS[item.category]} · {item.createdAt} · {item.resolved ? 'Resolved' : 'Open'}</p>
-                <h3 className="font-semibold cc-heading">{item.subject}</h3>
-                {item.email && <p className="break-words text-sm cc-muted">{item.email}</p>}
-                <p className="mt-2 whitespace-pre-wrap break-words text-sm">{item.message}</p>
-                <button type="button" className="oc-secondary-button mt-3" disabled={workingInquiry === item.id} onClick={async () => {
-                  setWorkingInquiry(item.id);
-                  try { await adminAction('inquiry-status', { id: item.id, resolved: !item.resolved }); }
-                  finally { setWorkingInquiry(null); }
-                }}>{item.resolved ? 'Reopen' : 'Mark resolved'}</button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

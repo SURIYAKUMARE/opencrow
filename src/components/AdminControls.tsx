@@ -20,7 +20,7 @@ function TextField({ label, name, value, limit, multiline = false, optional = fa
   </label>;
 }
 
-export function AdminControls() {
+export function AdminControls({ activeSection }: { activeSection: string }) {
   const { adminAction, catalog, hiddenCatalogIds, moderation, settings } = usePortal();
   const [section, setSection] = useState<CatalogSection>('books');
   const [entry, setEntry] = useState<CatalogEntry | null>(null);
@@ -45,7 +45,7 @@ export function AdminControls() {
 
   return (
     <div className="grid gap-4">
-      <section id="admin-site" className="oc-panel scroll-mt-24">
+      <section id="admin-site" className="oc-panel" hidden={activeSection !== 'admin-site'}>
         <header className="oc-panel-header"><div><h2>Site settings</h2><p>Update the public landing page.</p></div></header>
         <form className="grid gap-3 p-4" onSubmit={(event) => submit(event, 'settings')}>
           <TextField label="Landing headline (optional)" name="headline" value={settings.headline} limit={100} optional />
@@ -54,7 +54,7 @@ export function AdminControls() {
           <button className="oc-dashboard-primary justify-self-start" disabled={busy}>Save site settings</button>
         </form>
       </section>
-      <section id="admin-catalog" className="oc-panel scroll-mt-24">
+      <section id="admin-catalog" className="oc-panel" hidden={activeSection !== 'admin-catalog'}>
         <header className="oc-panel-header"><div><h2>Resource catalog</h2><p>Add or edit links and control what members can browse.</p></div></header>
         <div className="grid gap-4 p-4 lg:grid-cols-2">
           <div>
@@ -104,7 +104,7 @@ export function AdminControls() {
           </form>
         </div>
       </section>
-      {moderation && <section id="admin-moderation" className="oc-panel scroll-mt-24">
+      {moderation && <section id="admin-moderation" className="oc-panel" hidden={activeSection !== 'admin-moderation'}>
         <header className="oc-panel-header"><div><h2>Publishing & moderation</h2><p>Edit published resources, manage visibility, and update community statuses.</p></div></header>
         <div className="grid gap-5 p-4">
           {(['posts', 'threads', 'ideas'] as const).map((collection) => (

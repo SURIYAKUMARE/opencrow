@@ -6,13 +6,13 @@ import { usePortal } from '../context/PortalContext';
 import { findResults, SEARCH_GROUPS, SEARCH_SHORTCUTS } from '../data/search';
 
 export function SearchDialog({ onClose }: { onClose: () => void }) {
-  const { posts, threads, catalog, hiddenCatalogIds } = usePortal();
+  const { posts, threads, catalog, hiddenCatalogIds, communityEvents, hackathons } = usePortal();
   const [query, setQuery] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const term = query.trim();
-  const results = term ? findResults(term, posts, threads, catalog, hiddenCatalogIds).slice(0, 6) : SEARCH_SHORTCUTS.slice(0, 5);
+  const results = term ? findResults(term, posts, threads, catalog, hiddenCatalogIds, communityEvents, hackathons).slice(0, 6) : SEARCH_SHORTCUTS.slice(0, 5);
 
   useEffect(() => {
     const modal = dialog.current;

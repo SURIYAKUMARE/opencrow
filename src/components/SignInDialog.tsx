@@ -50,48 +50,46 @@ export function SignInDialog() {
         if (!busy && event.target === event.currentTarget) event.currentTarget.close();
       }}
     >
-      <div className="oc-sign-in-layout">
-        <div className="oc-sign-in-visual" aria-hidden="true">
-          <img src="/opencrow-landing-ai.jpg" alt="" width={1600} height={900} />
-        </div>
-        <div className="oc-sign-in-content">
-          <button className="oc-sign-in-close" type="button" aria-label="Close sign-in" disabled={busy}
-            onClick={() => dialog.current?.close()}>
-            <X size={20} aria-hidden="true" />
-          </button>
-          <h2 id="sign-in-title">Sign in to OpenCrow</h2>
-          <p id="sign-in-description">Use your OpenCrow account to access the AI library and community.</p>
+      <div className="oc-sign-in-content">
+        <button className="oc-sign-in-close" type="button" aria-label="Close sign-in" disabled={busy}
+          onClick={() => dialog.current?.close()}>
+          <X size={20} aria-hidden="true" />
+        </button>
+        <img className="oc-sign-in-brand" src="/opencrow-logo-light.png" alt="" width={748} height={256} />
+        <h2 id="sign-in-title">Sign in to OpenCrow</h2>
+        <p id="sign-in-description">Use your OpenCrow account to access the AI library and community.</p>
 
-          <form className="oc-sign-in-form" onSubmit={submit} aria-busy={busy}>
-            <div className="oc-sign-in-field">
-              <label htmlFor="sign-in-username">Username</label>
-              <div className="oc-sign-in-input">
-                <UserRound size={18} aria-hidden="true" />
-                <input id="sign-in-username" name="username" ref={usernameField} autoComplete="username"
-                  autoCapitalize="none" spellCheck={false} required value={username} placeholder="Your email or username"
-                  onChange={(event) => setUsername(event.target.value)} />
-              </div>
+        <form className="oc-sign-in-form" onSubmit={submit} aria-busy={busy}>
+          <div className="oc-sign-in-field">
+            <label htmlFor="sign-in-username">Username</label>
+            <div className="oc-sign-in-input">
+              <UserRound size={18} aria-hidden="true" />
+              <input id="sign-in-username" name="username" ref={usernameField} autoComplete="username"
+                autoCapitalize="none" spellCheck={false} required value={username} placeholder="Your email or username"
+                aria-describedby={error ? 'sign-in-error' : undefined}
+                onChange={(event) => setUsername(event.target.value)} />
             </div>
-            <div className="oc-sign-in-field">
-              <label htmlFor="sign-in-password">Password</label>
-              <div className="oc-sign-in-input">
-                <LockKeyhole size={18} aria-hidden="true" />
-                <input id="sign-in-password" name="password" type={passwordVisible ? 'text' : 'password'}
-                  autoComplete="current-password" required value={password}
-                  onChange={(event) => setPassword(event.target.value)} />
-                <button className="oc-sign-in-visibility" type="button"
-                  aria-label={passwordVisible ? 'Hide password' : 'Show password'}
-                  onClick={() => setPasswordVisible((visible) => !visible)}>
-                  {passwordVisible ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
-                </button>
-              </div>
+          </div>
+          <div className="oc-sign-in-field">
+            <label htmlFor="sign-in-password">Password</label>
+            <div className="oc-sign-in-input">
+              <LockKeyhole size={18} aria-hidden="true" />
+              <input id="sign-in-password" name="password" type={passwordVisible ? 'text' : 'password'}
+                autoComplete="current-password" required value={password}
+                aria-describedby={error ? 'sign-in-error' : undefined}
+                onChange={(event) => setPassword(event.target.value)} />
+              <button className="oc-sign-in-visibility" type="button"
+                aria-label={passwordVisible ? 'Hide password' : 'Show password'}
+                onClick={() => setPasswordVisible((visible) => !visible)}>
+                {passwordVisible ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+              </button>
             </div>
-            {error && <p className="oc-sign-in-error" role="alert">{error}</p>}
-            <button className="oc-sign-in-submit" type="submit" disabled={busy}>
-              {busy ? 'Signing in…' : 'Sign in'} <ArrowRight size={18} aria-hidden="true" />
-            </button>
-          </form>
-        </div>
+          </div>
+          {error && <p id="sign-in-error" className="oc-sign-in-error" role="alert">{error}</p>}
+          <button className="oc-sign-in-submit" type="submit" disabled={busy}>
+            {busy ? 'Signing in…' : 'Sign in'} <ArrowRight size={18} aria-hidden="true" />
+          </button>
+        </form>
       </div>
     </dialog>
   );

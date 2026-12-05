@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { AuthorProfile, ContentKind, ForumThread, IdeaItem, PostItem } from '../types/portal';
+import type { Hackathon } from '../types/hackathon';
+import type { CommunityEvent } from '../types/community-event';
 import { catalogResources } from '../data/library';
 import type { CatalogEntry, CatalogSection } from '../data/library';
 
@@ -57,6 +59,8 @@ interface Workspace {
   settings: SiteSettings;
   moderation: Moderation | null;
   users: ManagedUser[];
+  hackathons: Hackathon[];
+  communityEvents: CommunityEvent[];
 }
 
 type PostInput = {
@@ -96,6 +100,8 @@ interface PortalContextValue extends Workspace {
   toastMessage: string | null;
   showToast: (msg: string) => void;
   adminAction: (operation: string, fields: object) => Promise<boolean>;
+  hackathonAction: (operation: string, fields: object, message: string) => Promise<boolean>;
+  eventAction: (operation: string, fields: object, message: string) => Promise<boolean>;
   createUser: (account: Pick<ManagedUser, 'name' | 'username' | 'role'>) => Promise<NewAccountCredentials | null>;
   updateUserAccess: (id: string, change: { role: AccountRole } | { disabled: boolean }) => Promise<boolean>;
 }
@@ -103,7 +109,7 @@ interface PortalContextValue extends Workspace {
 const PortalContext = createContext<PortalContextValue | null>(null);
 const EMPTY_WORKSPACE: Workspace = {
   user: null, authors: {}, posts: [], threads: [], ideas: [], likedIds: [], bookmarkedIds: [], inquiries: [],
-  catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null, users: [],
+  catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null, users: [], hackathons: [], communityEvents: [],
 };
 
 async function request<T>(action: string, input?: object): Promise<T> {
@@ -248,6 +254,8 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       toggleBookmark: (id) => { void perform('bookmark', { id }); },
       submitInquiry: (input) => perform('inquiry', input),
       adminAction: (operation, fields) => perform('admin', { ...fields, operation }, 'Changes saved'),
+      hackathonAction: (operation, fields, confirmation) => perform('hackathon', { ...fields, operation }, confirmation),
+      eventAction: (operation, fields, confirmation) => perform('community-event', { ...fields, operation }, confirmation),
       createUser,
       updateUserAccess: (id, change) => perform('admin', { id, ...change, operation: 'user-access' }, 'Account access updated'),
       authModalOpen, setAuthModalOpen, contributeModalOpen, setContributeModalOpen,

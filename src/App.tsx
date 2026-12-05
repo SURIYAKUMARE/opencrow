@@ -9,6 +9,8 @@ import { SearchDialog } from './components/SearchDialog';
 import { DashboardPage } from './pages/DashboardPage';
 import { LandingPage } from './pages/LandingPage';
 import { AdminPage } from './pages/AdminPage';
+import { HackathonsPage } from './pages/HackathonsPage';
+import { EventsPage } from './pages/EventsPage';
 import { CommunitiesPage, KnowledgePage } from './pages/KnowledgePages';
 import { ArticleDetailPage } from './pages/ArticleDetailPage';
 import {
@@ -20,7 +22,6 @@ import {
 } from './pages/ContentHubPages';
 import {
   EbooksPage,
-  EventsPage,
   ForumsPage,
   InterviewQuestionsPage,
   JobsPage,
@@ -78,7 +79,7 @@ function WorkspaceLayout({ onOpenSearch }: { onOpenSearch: () => void }) {
   }
 
   return (
-    <div className="flex min-h-screen">
+    <div className="oc-workspace-shell flex min-h-screen">
       <Sidebar
         mobileOpen={mobileSidebarOpen}
         collapsed={sidebarCollapsed}
@@ -180,6 +181,8 @@ function PortalRoutes() {
           <Route path="/ai-knowledge" element={<KnowledgePage />} />
           <Route path="/communities" element={<CommunitiesPage />} />
           <Route path="/events" element={<EventsPage />} />
+          <Route path="/hackathons" element={<HackathonsPage />} />
+          <Route path="/hackathons/:id" element={<HackathonsPage />} />
           <Route path="/interview-questions" element={<InterviewQuestionsPage />} />
           <Route path="/jobs" element={<JobsPage />} />
           <Route path="/learn" element={<LearnPage />} />

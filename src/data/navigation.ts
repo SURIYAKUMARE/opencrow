@@ -85,6 +85,7 @@ export const FOOTER_COLUMNS: { title: string; links: NavLinkItem[] }[] = [
       { label: 'Top AI Members', to: '/members' },
       { label: 'Local AI Chapters', to: '/chapters' },
       { label: 'AI Events & Workshops', to: '/events' },
+      { label: 'OpenCrow Hackathons', to: '/hackathons' },
       { label: 'AI Speakers', to: '/speakers' },
       { label: 'AI Builder Stories', to: '/stories' },
     ],

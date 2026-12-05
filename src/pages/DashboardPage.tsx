@@ -1,13 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowUpRight, Bookmark, BookOpen, Box, CalendarDays, Code2, GraduationCap, MessageSquare,
+  ArrowUpRight, Bookmark, BookOpen, Box, CalendarDays, Code2, GraduationCap, MessageSquare, Trophy,
 } from 'lucide-react';
 import { PageHeading } from '../components/PageHeading';
 import { usePortal } from '../context/PortalContext';
 import { LEARNING_PATHS } from '../data/community';
 import { catalogResources } from '../data/library';
 import { TECHNOLOGIES } from '../data/content';
+import { sessionDate } from '../data/community-events';
 
 const CONTENT_KINDS = [
   { kind: 'article', section: 'projects', label: 'Projects & guides', to: '/articles', color: 'var(--chart-blue)' },
@@ -28,9 +29,11 @@ const TOPIC_RING = TOPIC_GROUPS.map(({ color, count }, index) => {
 }).join(', ');
 
 export const DashboardPage: React.FC = () => {
-  const { posts, threads, bookmarkedIds, openContribute, catalog, hiddenCatalogIds } = usePortal();
+  const { posts, threads, bookmarkedIds, openContribute, catalog, hiddenCatalogIds, communityEvents } = usePortal();
   const books = catalogResources('books', catalog, hiddenCatalogIds);
   const events = catalogResources('events', catalog, hiddenCatalogIds);
+  const upcoming = communityEvents.filter((event) => event.published && (!event.startsAt || Date.parse(event.endsAt || event.startsAt) > Date.now()))
+    .sort((a, b) => (Date.parse(a.startsAt) || Infinity) - (Date.parse(b.startsAt) || Infinity));
   const projects = posts.filter((post) => post.kind === 'article');
   const projectLinks = [
     ...projects.map((post) => ({ id: post.id, title: post.title, source: post.technology, to: '/article/' + post.slug })),
@@ -42,7 +45,7 @@ export const DashboardPage: React.FC = () => {
     { label: 'Technology hubs', value: TECHNOLOGIES.length, detail: TOPIC_GROUPS.length + ' topic categories', to: '/technologies', icon: Box, tone: 'indigo' },
     { label: 'Learning tracks', value: LEARNING_PATHS.length, detail: 'Guided learning paths', to: '/learn', icon: GraduationCap, tone: 'teal' },
     { label: 'Forum discussions', value: threads.length, detail: openThreads + ' open threads', to: '/forums', icon: MessageSquare, tone: 'blue' },
-    { label: 'Workshops & events', value: events.length, detail: 'Official organizer links', to: '/events', icon: CalendarDays, tone: 'amber' },
+    { label: 'Workshops & events', value: upcoming.length, detail: 'Upcoming and open schedules', to: '/events', icon: CalendarDays, tone: 'amber' },
     { label: 'Ebooks', value: books.length, detail: 'Read online', to: '/ebooks', icon: BookOpen, tone: 'indigo' },
   ];
 
@@ -63,6 +66,7 @@ export const DashboardPage: React.FC = () => {
             <MessageSquare size={17} aria-hidden="true" /> Ask a question
           </button>
           <Link to="/saved" className="oc-dashboard-secondary"><Bookmark size={17} aria-hidden="true" /> Saved resources ({bookmarkedIds.length})</Link>
+          <Link to="/hackathons" className="oc-dashboard-secondary"><Trophy size={17} aria-hidden="true" /> Hackathons</Link>
         </PageHeading>
       </div>
 
@@ -130,14 +134,14 @@ export const DashboardPage: React.FC = () => {
 
         <section className="oc-panel" aria-labelledby="workshops-heading">
           <header className="oc-panel-header">
-            <div><h2 id="workshops-heading">Workshops & events</h2><p>See current schedules on organizer sites.</p></div>
-            <Link className="oc-text-link" to="/events">View organizers <ArrowUpRight size={15} /></Link>
+            <div><h2 id="workshops-heading">Workshops & events</h2><p>Find your next session.</p></div>
+            <Link className="oc-text-link" to="/events">View calendar <ArrowUpRight size={15} /></Link>
           </header>
           <div className="oc-dashboard-list">
-            {events.slice(0, 4).map((event) => (
+            {(upcoming.length ? upcoming.map((event) => ({ ...event, subtitle: sessionDate(event) })) : events.map((event) => ({ ...event, subtitle: event.source }))).slice(0, 4).map((event) => (
               <Link key={event.id} to={'/events#' + event.id}>
                 <CalendarDays size={18} className="oc-list-icon" aria-hidden="true" />
-                <span><strong>{event.title}</strong><small>{event.source}</small></span>
+                <span><strong>{event.title}</strong><small>{event.subtitle}</small></span>
                 <ArrowUpRight size={16} aria-hidden="true" />
               </Link>
             ))}

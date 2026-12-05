@@ -1,6 +1,8 @@
 import { INTERVIEW_QUESTIONS, LEARNING_PATHS } from './community';
 import { CATALOG_SECTIONS, catalogResources } from './library';
 import type { CatalogEntry, CatalogSection } from './library';
+import type { CommunityEvent } from '../types/community-event';
+import type { Hackathon } from '../types/hackathon';
 import { TECHNOLOGIES } from './content';
 import type { ForumThread, PostItem } from '../types/portal';
 
@@ -56,12 +58,21 @@ const CATALOG: SearchResult[] = [
 
 const SECTION_GROUPS: Partial<Record<CatalogSection, SearchGroup>> = { books: 'ebooks', events: 'events', careers: 'jobs' };
 
-export function findResults(query: string, posts: PostItem[], threads: ForumThread[], catalog: CatalogEntry[], hiddenIds: string[]) {
+export function findResults(query: string, posts: PostItem[], threads: ForumThread[], catalog: CatalogEntry[], hiddenIds: string[],
+  communityEvents: CommunityEvent[], hackathons: Hackathon[]) {
   const phrase = query.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!phrase) return [];
   const terms = phrase.split(' ');
   const entries: SearchResult[] = [
     ...CATALOG,
+    ...communityEvents.filter((event) => event.published).map((event): SearchResult => ({
+      id: event.id, group: 'events', title: event.title, detail: event.description,
+      to: '/events#' + event.id, keywords: [event.kind, event.organizer, event.location],
+    })),
+    ...hackathons.filter((event) => event.published).map((event): SearchResult => ({
+      id: event.id, group: 'events', title: event.title, detail: event.description,
+      to: '/hackathons/' + event.id, keywords: ['hackathon', event.format],
+    })),
     ...(Object.keys(CATALOG_SECTIONS) as CatalogSection[]).flatMap((section) => {
       const { path, label } = CATALOG_SECTIONS[section];
       return catalogResources(section, catalog, hiddenIds).map((item): SearchResult => ({

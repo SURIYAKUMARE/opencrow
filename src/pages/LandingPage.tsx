@@ -1,4 +1,4 @@
-import { ArrowRight, LayoutDashboard, LogIn } from 'lucide-react';
+import { ArrowDown, ArrowRight, LayoutDashboard } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Footer } from '../components/Footer';
 import { dashboardPath, usePortal } from '../context/PortalContext';
@@ -11,13 +11,14 @@ const PARTNER_LOGOS = [
 ];
 
 export function LandingPage() {
-  const { user, loadingWorkspace, setAuthModalOpen, settings } = usePortal();
+  const { user, theme, loadingWorkspace, setAuthModalOpen, settings } = usePortal();
+  const logo = theme === 'dark' ? '/opencrow-logo-dark.png' : '/opencrow-logo-light.png';
 
   return (
     <div className="oc-landing">
       <header className="oc-landing-header">
         <div className="oc-landing-brand">
-          <img src="/hero-logos/opencrow.png" alt="OpenCrow. See More. Solve Smarter." width={1024} height={576} />
+          <img src={logo} alt="OpenCrow. See More. Solve Smarter." width={748} height={256} />
         </div>
       </header>
       <main id="main-content" tabIndex={-1} className="oc-landing-main oc-workspace-page">
@@ -33,9 +34,10 @@ export function LandingPage() {
                 </Link>
               ) : (
                 <button className="oc-home-hero-primary" type="button" disabled={loadingWorkspace} onClick={() => setAuthModalOpen(true)}>
-                  <LogIn size={18} aria-hidden="true" /> Sign in <ArrowRight size={17} aria-hidden="true" />
+                  Sign in <ArrowRight size={18} aria-hidden="true" />
                 </button>
               )}
+              <a className="oc-home-hero-secondary" href="#home-partners">Meet our partners <ArrowDown size={16} aria-hidden="true" /></a>
             </div>
           </div>
           <img className="oc-home-hero-art" src="/opencrow-landing-ai.jpg"
@@ -43,11 +45,14 @@ export function LandingPage() {
             width={1600} height={900} />
         </section>
 
-        <section className="oc-home-partners" aria-labelledby="home-partners-heading">
+        <section id="home-partners" className="oc-home-partners" aria-labelledby="home-partners-heading">
           <h2 id="home-partners-heading">Ecosystem partners</h2>
           <ul className="oc-home-partner-logos">
             {PARTNER_LOGOS.map(({ file, name, width, height }) => (
-              <li key={file}><img src={'/hero-logos/' + file} alt={name} width={width} height={height} /></li>
+              <li key={file}>
+                <div className="oc-home-partner-logo"><img src={'/hero-logos/' + file} alt="" width={width} height={height} /></div>
+                <span>{name}</span>
+              </li>
             ))}
           </ul>
         </section>

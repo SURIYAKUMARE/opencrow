@@ -8,7 +8,7 @@ const filename = resolve(directory, 'workspace.json');
 const blobPath = 'opencrow/workspace.json';
 
 function emptyStore() {
-  return { accounts: [], posts: [], threads: [], ideas: [], preferences: {}, inquiries: [], sessions: {}, loginAttempts: {}, catalog: [], hiddenCatalogIds: [], settings: {} };
+  return { accounts: [], posts: [], threads: [], ideas: [], preferences: {}, inquiries: [], sessions: {}, loginAttempts: {}, catalog: [], hiddenCatalogIds: [], settings: {}, hackathons: [], communityEvents: [] };
 }
 
 function normalizeStore(value) {

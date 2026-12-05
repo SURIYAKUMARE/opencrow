@@ -212,12 +212,6 @@ export const EbooksPage: React.FC = () => (
   </div>
 );
 
-export const EventsPage: React.FC = () => (
-  <div className="oc-workspace-page">
-    <PageHeading title="Workshops & events" description="Browse organizer sites for schedules, workshop availability, and registration." />
-    <SourceCards resources={useCatalog('events')} action="Visit organizer" />
-  </div>
-);
 export const InterviewQuestionsPage: React.FC = () => {
   const [techFilter, setTechFilter] = useState('All');
   const [openId, setOpenId] = useState<string | null>(INTERVIEW_QUESTIONS[0]?.id ?? null);

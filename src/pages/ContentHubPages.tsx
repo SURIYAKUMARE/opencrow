@@ -292,11 +292,11 @@ export function SearchPage() {
   const groupParam = params.get('type');
   const group = Object.keys(SEARCH_GROUPS).find((key) => key === groupParam) as SearchGroup | undefined;
   const [query, setQuery] = useState(currentQuery);
-  const { posts, threads, loadingWorkspace, catalog, hiddenCatalogIds } = usePortal();
+  const { posts, threads, loadingWorkspace, catalog, hiddenCatalogIds, communityEvents, hackathons } = usePortal();
   useEffect(() => setQuery(currentQuery), [currentQuery]);
 
-  const results = useMemo(() => findResults(currentQuery, posts, threads, catalog, hiddenCatalogIds),
-    [currentQuery, posts, threads, catalog, hiddenCatalogIds]);
+  const results = useMemo(() => findResults(currentQuery, posts, threads, catalog, hiddenCatalogIds, communityEvents, hackathons),
+    [currentQuery, posts, threads, catalog, hiddenCatalogIds, communityEvents, hackathons]);
   const visible = group ? results.filter((item) => item.group === group) : results;
   const counts = new Map<SearchGroup, number>();
   for (const item of results) counts.set(item.group, (counts.get(item.group) ?? 0) + 1);

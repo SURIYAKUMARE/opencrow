@@ -1,8 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   Award, Bookmark, BookOpen, Box, CalendarDays, Code2, Compass, GraduationCap, LayoutGrid, Newspaper,
-  FileText, Globe, LifeBuoy, MessageSquare, Radio, Sparkles, Trophy, Users, Video, X,
+  ChevronDown, FileText, Globe, LifeBuoy, MessageSquare, Radio, Sparkles, Trophy, Users, Video, X,
 } from 'lucide-react';
 import { dashboardPath, usePortal } from '../context/PortalContext';
 
@@ -17,8 +17,17 @@ export const WORKSPACE_NAV = [
     label: 'Workspace',
     links: [
       { label: 'AI projects', to: '/articles', icon: Code2 },
+      { label: 'Workshops & events', to: '/events', icon: CalendarDays },
+      { label: 'Hackathons', to: '/hackathons', icon: Trophy },
+    ],
+  },
+  {
+    label: 'Learn',
+    links: [
       { label: 'Learning tracks', to: '/learn', icon: GraduationCap },
       { label: 'Tools & models', to: '/technologies', icon: Box },
+      { label: 'Skill challenges', to: '/challenges', icon: Trophy },
+      { label: 'Certifications', to: '/certification', icon: Award },
     ],
   },
   {
@@ -37,9 +46,6 @@ export const WORKSPACE_NAV = [
     links: [
       { label: 'Discussions', to: '/forums', icon: MessageSquare },
       { label: 'AI communities', to: '/communities', icon: Globe },
-      { label: 'Workshops & events', to: '/events', icon: CalendarDays },
-      { label: 'Skill challenges', to: '/challenges', icon: Trophy },
-      { label: 'Certifications', to: '/certification', icon: Award },
       { label: 'Leaderboard', to: '/members', icon: Users },
       { label: 'Project ideas', to: '/ideas', icon: Sparkles },
     ],
@@ -60,6 +66,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, collapsed, onClose
     ...group, links: [...group.links, { label: 'Saved resources', to: '/saved', icon: Bookmark }],
   } : group);
   const { pathname } = useLocation();
+  const activeGroup = WORKSPACE_NAV.find((group) => group.links.some(({ to }) => pathname === to || pathname.startsWith(to + '/')))?.label;
+  const [expanded, setExpanded] = useState<string | undefined>(activeGroup);
+  useEffect(() => setExpanded(activeGroup), [activeGroup]);
   const logoSrc = theme === 'dark' ? '/opencrow-logo-dark.png' : '/opencrow-logo-light.png';
 
   useEffect(() => {
@@ -87,10 +96,19 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, collapsed, onClose
         {mobile && <button className="oc-icon-button" type="button" onClick={onCloseMobile} aria-label="Close navigation"><X size={20} /></button>}
       </div>
       <nav className="oc-rail-nav" aria-label="Main navigation">
-        {groups.map((group) => (
-          <div className="oc-rail-group" key={group.label}>
-            <h2>{group.label}</h2>
-            {group.label === 'Workspace' && (
+        {groups.map((group) => {
+          const primary = group.label === 'Workspace';
+          const compact = !mobile && collapsed;
+          const linksVisible = primary || compact || expanded === group.label;
+          const panelId = (mobile ? 'drawer-' : 'rail-') + group.label.toLowerCase();
+          return <div className="oc-rail-group" key={group.label}>
+            {primary || compact ? <h2>{group.label}</h2> :
+              <button className="oc-rail-section" type="button" aria-expanded={linksVisible} aria-controls={panelId}
+                onClick={() => setExpanded(linksVisible ? undefined : group.label)}>
+                {group.label}<ChevronDown size={15} aria-hidden="true" />
+              </button>}
+            <div id={panelId} hidden={!linksVisible}>
+            {primary && (
               <NavLink className="oc-rail-link" to={dashboardPath(user?.role)} end onClick={onCloseMobile}
                 aria-label={user ? 'Dashboard' : 'Home'} title={user ? 'Dashboard' : 'Home'}>
                 <LayoutGrid size={17} aria-hidden="true" /> <span className="oc-rail-label">{user ? 'Dashboard' : 'Home'}</span>
@@ -101,8 +119,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, collapsed, onClose
                 <Icon size={17} aria-hidden="true" /> <span className="oc-rail-label">{label}</span>
               </NavLink>
             ))}
-          </div>
-        ))}
+            </div>
+          </div>;
+        })}
       </nav>
       <div className="oc-rail-footer">
         <NavLink to="/sitemap" className="oc-rail-link" onClick={onCloseMobile} aria-label="All resources" title="All resources"><Compass size={17} /> <span className="oc-rail-label">All resources</span></NavLink>

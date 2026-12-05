@@ -20,6 +20,20 @@ The setup command creates the two accounts, **admin** and **user**, and prints a
 
 Under **Admin dashboard → Users**, an administrator can create accounts with a generated password that is displayed once, change account roles, and disable or re-enable access. A role or status change ends existing sessions for that account. The workspace always retains at least one active administrator.
 
+Under **Admin dashboard → Programs → Hackathons**, organizers create and publish events with registration and submission deadlines. Signed-in participants can register solo or form a team with a private invite code. The captain submits a project link and summary. Organizers score submissions after the deadline and publish the leaderboard when every submission is scored.
+
+Under **Admin dashboard → Programs**, select **Workshops & events** to add or edit a draft or published listing. Dated sessions without an external link accept OpenCrow RSVPs. The admin can see the RSVP roster. Organizer-linked sessions send visitors to the original source for registration. Choose **Hackathons** in the same Programs section to manage competitions.
+
+### Repository evaluation
+
+Enter a public GitHub repository alongside the project link, or use it as the project link. OpenCrow checks the default branch at submission time and records its commit. It reports repository structure, common dependencies, a recent commit sample, and possible secret patterns found in a small file sample. Only counts are saved for secret-pattern matches. The judge sees exact source-file overlap with other checked teams in the event. Overlap and commit history are review signals and do not prove plagiarism.
+
+Organizers can choose **Run full evaluation** for a submission. A successful initial repository check pins the revision for later stages. The organizer decides the final score and publishes results separately.
+
+- `OPENCROW_GITHUB_TOKEN` is optional for a higher GitHub API request limit. OpenCrow checks public repositories only.
+- For build, test, and integration results, configure `OPENCROW_RUNNER_URL` and `OPENCROW_RUNNER_TOKEN` for a trusted external runner. The service receives an HTTPS `POST` with bearer authentication and JSON `{ "repository": "https://github.com/owner/repo", "commit": "..." }`. It must respond within eight seconds. Return the same `commit` and either a `status` of `queued` or `running`, or a completed result with `build`, `tests`, and optionally `integration` values of `passed`, `failed`, or `skipped`. Use the repository and commit as an idempotency key so rerunning the evaluation checks for completed results without starting duplicate jobs. Execute submitted code only in an isolated runner with restricted network and resources, without production credentials. OpenCrow does not execute submitted code in its web server.
+- To generate a judge-only AI note, configure `OPENAI_API_KEY` and `OPENCROW_EVALUATION_MODEL` with a model that supports structured output. This sends the organizer brief and the static checklist to the selected model. Repository file contents, secret values, and team fingerprints are excluded.
+
 Published content, account hashes, submissions, preferences, and sessions are stored locally in `.opencrow/workspace.json`. The storage directory is ignored by Git. Set `OPENCROW_DATA_DIR` to use a separate persistent directory. Run one OpenCrow server per local data directory.
 
 ## Run a production build

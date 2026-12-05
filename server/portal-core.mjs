@@ -1,6 +1,9 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { createAccount, loadWorkspaceStore, updateWorkspaceStore } from './store.mjs';
+import { hackathonSnapshot, writeHackathon } from './hackathons.mjs';
+import { evaluateRepository } from './repository-evaluation.mjs';
+import { communityEventSnapshot, writeCommunityEvent } from './community-events.mjs';
 
 const derive = promisify(scrypt);
 const sessionDuration = 8 * 60 * 60 * 1000;
@@ -14,7 +17,7 @@ const accountRoles = new Set(['admin', 'user']);
 
 export const ALLOWED_API_ACTIONS = new Set([
   'workspace', 'sign-in', 'sign-out', 'post', 'thread',
-  'comment', 'reply', 'idea', 'idea-vote', 'like', 'bookmark', 'inquiry', 'admin',
+  'comment', 'reply', 'idea', 'idea-vote', 'like', 'bookmark', 'inquiry', 'admin', 'hackathon', 'community-event',
 ]);
 
 function fail(status, message) {
@@ -53,7 +56,7 @@ function initials(name) {
 
 const SIGNED_OUT_WORKSPACE = {
   user: null, authors: {}, posts: [], threads: [], ideas: [], likedIds: [], bookmarkedIds: [], inquiries: [],
-  catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null, users: [],
+  catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null, users: [], hackathons: [], communityEvents: [],
 };
 
 function accountSummary(account) {
@@ -81,6 +84,8 @@ function snapshot(store, account) {
     catalog: store.catalog.filter((item) => isAdmin || !store.hiddenCatalogIds.includes(item.id)),
     hiddenCatalogIds: store.hiddenCatalogIds,
     users: isAdmin ? store.accounts.map(accountSummary) : [],
+    hackathons: hackathonSnapshot(store, account),
+    communityEvents: communityEventSnapshot(store, account),
     moderation: isAdmin ? {
       posts: store.posts,
       threads: store.threads.map(({ id, title, status, hidden }) => ({ id, title, status, hidden })),
@@ -217,6 +222,8 @@ function findVisibleRecord(records, id) {
 }
 
 function writeAction(action, store, account, input) {
+  if (action === 'community-event') return writeCommunityEvent(store, account, input, { fail, field, httpsUrl, newId: randomUUID });
+  if (action === 'hackathon') return writeHackathon(store, account, input, { fail, field, httpsUrl });
   if (action === 'admin') {
     if (account.role !== 'admin') fail(403, 'Administrator access is required.');
     return adminAction(store, input);
@@ -411,8 +418,22 @@ export async function handlePortalRequest({ method, action, getHeader, readBodyT
       const result = writeAction(action, store, account, input);
       return { workspace: snapshot(store, sessionAccount(store, previousKey)), result };
     });
-    const headers = body.workspace.user ? {} : { 'Set-Cookie': cookieHeaderValue('', 0, isHttps) };
-    return { status: 200, headers: buildResponseHeaders(headers), body };
+    let responseBody = body;
+    if (action === 'hackathon' && body.result?.evaluation) {
+      const target = body.result.evaluation;
+      const evaluation = await evaluateRepository(target);
+      responseBody = await updateWorkspaceStore((store) => {
+        const event = store.hackathons.find((item) => item.id === target.eventId);
+        const submission = event?.teams.find((item) => item.id === target.teamId)?.submission;
+        if (submission?.evaluationRequest === target.requestId) {
+          submission.evaluation = evaluation;
+          delete submission.evaluationRequest;
+        }
+        return { workspace: snapshot(store, sessionAccount(store, previousKey)), result: null };
+      });
+    }
+    const headers = responseBody.workspace.user ? {} : { 'Set-Cookie': cookieHeaderValue('', 0, isHttps) };
+    return { status: 200, headers: buildResponseHeaders(headers), body: responseBody };
   } catch (error) {
     if (!error.status) console.error(error);
     return {
