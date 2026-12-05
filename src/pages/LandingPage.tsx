@@ -12,13 +12,12 @@ const PARTNER_LOGOS = [
 
 export function LandingPage() {
   const { user, theme, setThemeMode, loadingWorkspace, setAuthModalOpen, settings } = usePortal();
-  const logo = theme === 'dark' ? '/opencrow-logo-dark.png' : '/opencrow-logo-light.png';
 
   return (
     <div className="oc-landing">
       <header className="oc-landing-header">
         <div className="oc-landing-brand">
-          <img src={logo} alt="OpenCrow. See More. Solve Smarter." width={748} height={256} />
+          <img src="/hero-logos/rathinam-opencrow.png" alt="Rathinam and OpenCrow" width={1600} height={900} />
         </div>
         <button className="oc-icon-button oc-landing-theme" type="button"
           aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}

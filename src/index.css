@@ -413,9 +413,17 @@ html { scrollbar-color: color-mix(in srgb, var(--oc-accent) 34%, var(--oc-divide
 }
 .oc-landing-theme { position: absolute; right: clamp(15px, 4vw, 54px); }
 .oc-landing-brand {
-  width: min(100%, clamp(236px, 29vw, 410px));
+  width: min(100%, clamp(290px, 40vw, 560px));
+  overflow: hidden;
+  border-radius: 12px;
 }
-.oc-landing-brand img { display: block; width: 100%; height: auto; }
+.oc-landing-brand img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1600 / 480;
+  object-fit: cover;
+}
 .oc-workspace-page.oc-landing-main { flex: 1; max-width: 1360px; padding-top: 8px; padding-bottom: 38px; }
 .oc-home-hero {
   display: grid;
