@@ -28,6 +28,7 @@ export const WORKSPACE_NAV = [
       { label: 'Projects', to: '/articles', icon: Box },
       { label: 'Company preparation', to: '/interview-questions', icon: BriefcaseBusiness },
       { label: 'SQL practice', to: '/practice/sql', icon: Database },
+      { label: 'Practice activity', to: '/practice/activity', icon: Award },
     ],
   },
   {

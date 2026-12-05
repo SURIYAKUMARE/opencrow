@@ -28,6 +28,7 @@ import {
 import { useCatalog, usePortal } from '../context/PortalContext';
 import { SourceCards } from '../components/SourceCards';
 import { CertificationExam, IdeaItem, SkillChallenge } from '../types/portal';
+import { usePracticeActivity } from '../data/practice-activity';
 
 export const LearnPage: React.FC = () => {
   const [params, setParams] = useSearchParams();
@@ -260,10 +261,14 @@ export const CertificationPage: React.FC = () => {
 };
 
 export const ChallengesPage: React.FC = () => {
-  const { showToast } = usePortal();
+  const { user, showToast } = usePortal();
+  const { attempts, recordAttempt } = usePracticeActivity(user?.id);
   const [active, setActive] = useState<SkillChallenge | null>(null);
   const [picked, setPicked] = useState<Record<number, number>>({});
   const [done, setDone] = useState(false);
+  const [topic, setTopic] = useState('');
+  const topics = Array.from(new Set(CHALLENGES.map((challenge) => challenge.technology))).sort();
+  const visible = topic ? CHALLENGES.filter((challenge) => challenge.technology === topic) : CHALLENGES;
 
   if (active) {
     const score = active.questions.filter((q, i) => picked[i] === q.correctIndex).length;
@@ -278,7 +283,7 @@ export const ChallengesPage: React.FC = () => {
           }}
           className="mb-4 text-xs font-semibold text-[var(--oc-accent)] hover:underline"
         >
-          ← All Skill Challenges
+          ← Back to MCQ practice
         </button>
         <div className="cc-card p-6">
           <h1 className="oc-page-title">{active.title}</h1>
@@ -317,6 +322,7 @@ export const ChallengesPage: React.FC = () => {
               disabled={Object.keys(picked).length !== active.questions.length}
               onClick={() => {
                 setDone(true);
+                recordAttempt({ mode: 'quiz', exercise: active.id, title: active.title, score, total: active.questions.length });
                 showToast('Challenge completed');
               }}
               className="mt-5 w-full rounded-lg bg-[var(--mainBlue)] py-2.5 text-xs font-bold text-white"
@@ -324,8 +330,12 @@ export const ChallengesPage: React.FC = () => {
               Complete Challenge
             </button>
           ) : (
-            <div role="status" className="mt-5 rounded-lg bg-[var(--oc-accent-soft)] p-4 text-center text-sm font-bold text-[var(--oc-accent)]">
-              Scored {score} of {active.questions.length}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[var(--oc-accent-soft)] p-4 text-sm font-bold text-[var(--oc-accent)]">
+              <p role="status">Scored {score} of {active.questions.length}</p>
+              <div className="flex flex-wrap gap-2">
+                <button className="oc-secondary-button" type="button" onClick={() => { setPicked({}); setDone(false); }}>Retry quiz</button>
+                <Link className="oc-secondary-button" to="/practice/activity">View activity</Link>
+              </div>
             </div>
           )}
         </div>
@@ -335,11 +345,19 @@ export const ChallengesPage: React.FC = () => {
 
   return (
     <div className="oc-workspace-page">
-      <PageHeading title="Skill challenges" description="Practice model evaluation and responsible AI, then review the explanations." />
+      <PageHeading title="MCQ practice" description="Choose a topic, answer the questions, and review each explanation.">
+        <Link className="oc-secondary-button" to="/practice/activity">Practice activity <ArrowUpRight size={16} aria-hidden="true" /></Link>
+      </PageHeading>
       {!CHALLENGES.length && <EmptyState icon={Zap} title="No active skill challenges"><Link className="oc-secondary-button" to="/ideas">Explore community ideas</Link></EmptyState>}
 
+      <label className="mb-5 grid max-w-xs gap-2 text-sm font-semibold">Topic
+        <select className="oc-practice-field" value={topic} onChange={(event) => setTopic(event.target.value)}>
+          <option value="">All topics</option>
+          {topics.map((item) => <option key={item}>{item}</option>)}
+        </select>
+      </label>
       <div className="grid gap-5 md:grid-cols-3">
-        {CHALLENGES.map((ch) => (
+        {visible.map((ch) => (
           <div key={ch.id} id={ch.id} className="cc-card scroll-mt-24 flex flex-col justify-between p-5">
             <div>
               <div className="flex items-center justify-between text-xs">
@@ -350,13 +368,15 @@ export const ChallengesPage: React.FC = () => {
               </div>
               <h2 className="cc-heading mt-2.5 text-base font-bold">{ch.title}</h2>
               <p className="mt-3 text-xs cc-muted">{ch.questions.length} questions</p>
+              {attempts.some((attempt) => attempt.mode === 'quiz' && attempt.exercise === ch.id) &&
+                <p className="cc-mint mt-2 text-xs font-semibold">Attempted</p>}
             </div>
             <button
               type="button"
               onClick={() => setActive(ch)}
               className="mt-5 w-full rounded-lg bg-[var(--mainBlue)] py-2 text-xs font-bold text-white hover:bg-[var(--oc-primary-hover)]"
             >
-              Play Challenge
+              Start quiz
             </button>
           </div>
         ))}

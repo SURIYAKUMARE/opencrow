@@ -9,6 +9,7 @@ import { CHALLENGES, LEARNING_PATHS } from '../data/community';
 import { catalogResources } from '../data/library';
 import { TECHNOLOGIES } from '../data/content';
 import { sessionDate } from '../data/community-events';
+import { usePracticeActivity } from '../data/practice-activity';
 
 const CONTENT_KINDS = [
   { kind: 'article', section: 'projects', label: 'Projects & guides', to: '/articles', color: 'var(--chart-blue)' },
@@ -30,6 +31,8 @@ const TOPIC_RING = TOPIC_GROUPS.map(({ color, count }, index) => {
 
 export const DashboardPage: React.FC = () => {
   const { user, authors, posts, threads, bookmarkedIds, openContribute, catalog, hiddenCatalogIds, communityEvents } = usePortal();
+  const { attempts } = usePracticeActivity(user?.id);
+  const completed = new Set(attempts.filter((attempt) => attempt.score === attempt.total).map((attempt) => attempt.mode + ':' + attempt.exercise)).size;
   const books = catalogResources('books', catalog, hiddenCatalogIds);
   const events = catalogResources('events', catalog, hiddenCatalogIds);
   const upcoming = communityEvents.filter((event) => event.published && (!event.startsAt || Date.parse(event.endsAt || event.startsAt) > Date.now()))
@@ -44,7 +47,7 @@ export const DashboardPage: React.FC = () => {
     { label: 'AI projects', value: projectLinks.length, detail: 'Community builds and official tutorials', to: '/articles', icon: Code2, tone: 'blue' },
     { label: 'Learning tracks', value: LEARNING_PATHS.length, detail: 'Guided learning paths', to: '/learn', icon: GraduationCap, tone: 'teal' },
     { label: 'Workshops & events', value: upcoming.length, detail: 'Upcoming and open schedules', to: '/events', icon: CalendarDays, tone: 'amber' },
-    { label: 'Saved resources', value: bookmarkedIds.length, detail: 'Your reading list', to: '/saved', icon: Bookmark, tone: 'indigo' },
+    { label: 'Practice solved', value: completed, detail: 'Exercises with a perfect score in your saved activity', to: '/practice/activity', icon: Trophy, tone: 'indigo' },
   ];
   const leaders = Object.values(authors).filter((author) => author.points > 0)
     .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name)).slice(0, 3);
@@ -187,6 +190,7 @@ export const DashboardPage: React.FC = () => {
             <Link className="oc-secondary-button" to="/forums"><MessageSquare size={17} aria-hidden="true" /> Forum · {openThreads} open</Link>
             <Link className="oc-secondary-button" to="/hackathons"><Trophy size={17} aria-hidden="true" /> Hackathons</Link>
             <Link className="oc-secondary-button" to="/practice/coding"><Code2 size={17} aria-hidden="true" /> Coding practice</Link>
+            <Link className="oc-secondary-button" to="/saved"><Bookmark size={17} aria-hidden="true" /> Saved resources ({bookmarkedIds.length})</Link>
           </div>
         </section>
       </aside>

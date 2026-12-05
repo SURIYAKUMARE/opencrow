@@ -11,7 +11,7 @@ import { LandingPage } from './pages/LandingPage';
 import { AdminPage } from './pages/AdminPage';
 import { HackathonsPage } from './pages/HackathonsPage';
 import { CertificatePage } from './pages/CertificatePage';
-import { PracticeEditor, ResumeBuilderPage, StudyNotesPage } from './pages/PracticePages';
+import { PracticeActivityPage, PracticeEditor, ResumeBuilderPage, StudyNotesPage } from './pages/PracticePages';
 import { EventsPage } from './pages/EventsPage';
 import { CommunitiesPage, KnowledgePage } from './pages/KnowledgePages';
 import { ArticleDetailPage } from './pages/ArticleDetailPage';
@@ -199,6 +199,7 @@ function PortalRoutes() {
           <Route path="/challenges" element={<ChallengesPage />} />
           <Route path="/practice/coding" element={<PracticeEditor key="code" mode="code" />} />
           <Route path="/practice/sql" element={<PracticeEditor key="sql" mode="sql" />} />
+          <Route path="/practice/activity" element={<PracticeActivityPage />} />
           <Route path="/notes" element={<StudyNotesPage />} />
           <Route path="/resume" element={<ResumeBuilderPage />} />
           <Route path="/stories" element={<StoriesPage />} />

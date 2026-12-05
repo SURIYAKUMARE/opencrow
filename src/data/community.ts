@@ -33,6 +33,41 @@ export const INTERVIEW_QUESTIONS: InterviewQuestion[] = [
 export const CERTIFICATIONS: CertificationExam[] = [];
 export const CHALLENGES: SkillChallenge[] = [
   {
+    id: 'numerical-reasoning', title: 'Numerical reasoning', technology: 'Aptitude', difficulty: 'Easy',
+    questions: [
+      { question: 'A batch grows from 80 records to 100. What is the percentage increase?', options: ['20%', '25%', '80%'], correctIndex: 1, explanation: 'The increase is 20, which is 25% of the original 80.' },
+      { question: 'A job finishes 90 tasks in 6 minutes at a constant rate. How many finish in 10 minutes?', options: ['100', '144', '150'], correctIndex: 2, explanation: 'The rate is 15 tasks per minute, so 10 minutes gives 150 tasks.' },
+    ],
+  },
+  {
+    id: 'network-foundations', title: 'Web and network foundations', technology: 'Networking', difficulty: 'Easy',
+    questions: [
+      { question: 'Which service typically resolves a hostname to an IP address?', options: ['DNS', 'HTTP', 'SSH'], correctIndex: 0, explanation: 'DNS maps hostnames to records including IPv4 and IPv6 addresses.' },
+      { question: 'An API returns HTTP 429. What should the client consider first?', options: ['Switch to a different HTTP verb', 'Reduce request frequency and respect Retry-After if provided', 'Treat the request as successful'], correctIndex: 1, explanation: 'HTTP 429 signals rate limiting. Back off and respect the server’s retry guidance.' },
+    ],
+  },
+  {
+    id: 'data-structure-tradeoffs', title: 'Data structure trade-offs', technology: 'Data structures', difficulty: 'Medium',
+    questions: [
+      { question: 'Which structure fits a task queue that processes items in arrival order?', options: ['Stack', 'Queue', 'Set'], correctIndex: 1, explanation: 'A queue serves items in first-in, first-out order.' },
+      { question: 'What does binary search require of an array?', options: ['Sorted elements', 'Distinct elements', 'An even number of elements'], correctIndex: 0, explanation: 'Binary search uses sorted order to discard half of the remaining range at each step.' },
+    ],
+  },
+  {
+    id: 'systems-foundations', title: 'Operating system fundamentals', technology: 'Operating systems', difficulty: 'Easy',
+    questions: [
+      { question: 'Which resource do threads in a process typically share?', options: ['Instruction pointer', 'Call stack', 'Process address space'], correctIndex: 2, explanation: 'Threads share process memory while keeping separate stacks and execution state.' },
+      { question: 'What can prevent two threads from updating a shared counter at the same time?', options: ['A mutex', 'A DNS lookup', 'A larger file path'], correctIndex: 0, explanation: 'A mutex lets one thread at a time enter the protected section.' },
+    ],
+  },
+  {
+    id: 'react-fundamentals', title: 'React fundamentals', technology: 'React', difficulty: 'Easy',
+    questions: [
+      { question: 'When list items can move or be removed, what should their React keys use?', options: ['A fresh random value each render', 'A stable ID from the item', 'The current time'], correctIndex: 1, explanation: 'Stable item IDs let React track each item across renders.' },
+      { question: 'Which syntax updates state from its previous value?', options: ['setCount((count) => count + 1)', 'count++', 'setCount(count = 0)'], correctIndex: 0, explanation: 'The functional updater receives the previous state, including updates already queued.' },
+    ],
+  },
+  {
     id: 'programming-fundamentals',
     title: 'Programming fundamentals',
     technology: 'JavaScript',

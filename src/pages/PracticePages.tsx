@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, CheckCircle2, CircleX, Download, Play, RotateCcw } from 'lucide-react';
 import { PageHeading } from '../components/PageHeading';
 import { CODING_EXERCISES, SQL_EXERCISES, STUDY_NOTES } from '../data/practice';
+import { PRACTICE_MODES, usePracticeActivity } from '../data/practice-activity';
+import type { PracticeMode } from '../data/practice-activity';
+import { usePortal } from '../context/PortalContext';
 
 type PracticeResult = {
   error?: string;
@@ -13,11 +16,19 @@ type PracticeResult = {
 };
 
 export function PracticeEditor({ mode }: { mode: 'code' | 'sql' }) {
+  const [params] = useSearchParams();
+  return <PracticeSession key={mode + ':' + (params.get('exercise') ?? '')} mode={mode} initialId={params.get('exercise')} />;
+}
+
+function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId: string | null }) {
+  const { user } = usePortal();
+  const { attempts, recordAttempt } = usePracticeActivity(user?.id);
   const exercises = mode === 'code'
     ? CODING_EXERCISES.map((exercise) => ({ ...exercise, starter: 'function solve(' + exercise.parameters + ') {\n  // Write your solution here.\n}\n' }))
     : SQL_EXERCISES;
-  const [id, setId] = useState(exercises[0].id);
+  const [id, setId] = useState(exercises.find((exercise) => exercise.id === initialId)?.id ?? exercises[0].id);
   const exercise = exercises.find((item) => item.id === id) ?? exercises[0];
+  const topics = Array.from(new Set(exercises.map((item) => item.topic)));
   const [source, setSource] = useState(exercise.starter);
   const [result, setResult] = useState<PracticeResult | null>(null);
   const [running, setRunning] = useState(false);
@@ -53,6 +64,10 @@ export function PracticeEditor({ mode }: { mode: 'code' | 'sql' }) {
         active.current = null;
         setRunning(false);
         setResult(next);
+        if (next.checks?.length) recordAttempt({
+          mode, exercise: id, title: exercise.title,
+          score: next.checks.filter((check) => check.passed).length, total: next.checks.length,
+        });
       }
       const timeout = window.setTimeout(() => finish({ error: 'The run timed out. Check for long-running loops or queries and try again.' }), 8000);
       active.current = { worker, timeout };
@@ -73,12 +88,21 @@ export function PracticeEditor({ mode }: { mode: 'code' | 'sql' }) {
   return (
     <div className="oc-workspace-page">
       <PageHeading title={mode === 'code' ? 'Coding practice' : 'SQL practice'}
-        description={mode === 'code' ? 'Write a JavaScript function and run it against example tests.' : 'Write SQLite queries against a fresh practice database.'} />
+        description={mode === 'code' ? 'Write a JavaScript function and run it against example tests.' : 'Write SQLite queries against a fresh practice database.'}>
+        <Link className="oc-secondary-button" to="/practice/activity">Practice activity <ArrowUpRight size={16} aria-hidden="true" /></Link>
+      </PageHeading>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(230px,1fr)_minmax(0,2fr)]">
         <section className="oc-panel p-5" aria-labelledby="practice-task">
           <label className="cc-heading block text-sm font-semibold" htmlFor="practice-exercise">Exercise</label>
           <select id="practice-exercise" className="oc-practice-field mt-2" disabled={running} value={id} onChange={(event) => select(event.target.value)}>
-            {exercises.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+            {topics.map((topic) => (
+              <optgroup key={topic} label={topic}>
+                {exercises.filter((item) => item.topic === topic).map((item) => {
+                  const solved = attempts.some((attempt) => attempt.mode === mode && attempt.exercise === item.id && attempt.score === attempt.total);
+                  return <option key={item.id} value={item.id}>{item.title}{solved ? ' · Solved' : ''}</option>;
+                })}
+              </optgroup>
+            ))}
           </select>
           <h2 className="cc-heading mt-5 text-lg font-bold" id="practice-task">{exercise.title}</h2>
           <p className="cc-muted mt-2 text-sm leading-6">{exercise.prompt}</p>
@@ -127,6 +151,60 @@ export function PracticeEditor({ mode }: { mode: 'code' | 'sql' }) {
             )}
           </div>
         </form>
+      </div>
+    </div>
+  );
+}
+
+export function PracticeActivityPage() {
+  const { user } = usePortal();
+  const { attempts } = usePracticeActivity(user?.id);
+  const [filter, setFilter] = useState<PracticeMode | 'all'>('all');
+  const visible = attempts.filter((attempt) => filter === 'all' || attempt.mode === filter);
+  const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return (
+    <div className="oc-workspace-page">
+      <PageHeading title="Practice activity" description="Review your last 100 results saved in this browser." />
+      <div className="oc-metrics mb-5">
+        {Object.entries(PRACTICE_MODES).map(([mode, label]) => {
+          const completed = new Set(attempts.filter((item) => item.mode === mode && item.score === item.total).map((item) => item.exercise)).size;
+          return <div className="oc-metric" key={mode}><div className="oc-metric-header">{label}</div><strong>{completed}</strong><small>Perfect scores on distinct exercises</small></div>;
+        })}
+      </div>
+      <div className="oc-panel p-5">
+        <label className="grid max-w-xs gap-2 text-sm font-semibold">Practice type
+          <select className="oc-practice-field" value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}>
+            <option value="all">All practice</option>
+            {Object.entries(PRACTICE_MODES).map(([mode, label]) => <option key={mode} value={mode}>{label}</option>)}
+          </select>
+        </label>
+        {visible.length ? (
+          <div className="mt-4 overflow-auto">
+            <table className="oc-practice-results">
+              <caption className="sr-only">Practice results</caption>
+              <thead><tr><th scope="col">Exercise</th><th scope="col">Type</th><th scope="col">Score</th><th scope="col">Completed</th></tr></thead>
+              <tbody>
+                {visible.map((attempt, index) => {
+                  const to = attempt.mode === 'quiz' ? '/challenges#' + attempt.exercise
+                    : '/practice/' + (attempt.mode === 'code' ? 'coding' : 'sql') + '?exercise=' + encodeURIComponent(attempt.exercise);
+                  return (
+                    <tr key={attempt.at + ':' + index}>
+                      <td><Link className="oc-text-link" to={to}>{attempt.title}</Link></td>
+                      <td>{PRACTICE_MODES[attempt.mode]}</td>
+                      <td>{attempt.score}/{attempt.total}</td>
+                      <td><time dateTime={attempt.at}>{date.format(Date.parse(attempt.at))}</time></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="mt-5">
+            <p className="cc-muted mb-3">{attempts.length ? 'No attempts for this practice type.' : 'Your results will appear after you complete a quiz or check an exercise.'}</p>
+            <Link className="oc-secondary-button" to="/challenges">Browse MCQ practice</Link>
+          </div>
+        )}
       </div>
     </div>
   );
