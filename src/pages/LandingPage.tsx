@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, LayoutDashboard } from 'lucide-react';
+import { ArrowDown, ArrowRight, LayoutDashboard, Moon, Sun } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Footer } from '../components/Footer';
 import { dashboardPath, usePortal } from '../context/PortalContext';
@@ -11,7 +11,7 @@ const PARTNER_LOGOS = [
 ];
 
 export function LandingPage() {
-  const { user, theme, loadingWorkspace, setAuthModalOpen, settings } = usePortal();
+  const { user, theme, setThemeMode, loadingWorkspace, setAuthModalOpen, settings } = usePortal();
   const logo = theme === 'dark' ? '/opencrow-logo-dark.png' : '/opencrow-logo-light.png';
 
   return (
@@ -20,13 +20,18 @@ export function LandingPage() {
         <div className="oc-landing-brand">
           <img src={logo} alt="OpenCrow. See More. Solve Smarter." width={748} height={256} />
         </div>
+        <button className="oc-icon-button oc-landing-theme" type="button"
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          onClick={() => setThemeMode(theme === 'dark' ? 'light' : 'dark')}>
+          {theme === 'dark' ? <Sun size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}
+        </button>
       </header>
       <main id="main-content" tabIndex={-1} className="oc-landing-main oc-workspace-page">
         {settings.announcement && <p className="oc-site-announcement">{settings.announcement}</p>}
         <section className="oc-home-hero" aria-labelledby="home-hero-heading">
           <div className="oc-home-hero-content">
-            <h1 id="home-hero-heading">{settings.headline || <>Learn AI.<br /> <span>Build together.</span></>}</h1>
-            <p>{settings.description || 'Sign in to access AI projects, learning resources, and community discussions.'}</p>
+            <h1 id="home-hero-heading">{settings.headline || <>Learn AI.<br /><span>Build together.</span></>}</h1>
+            <p>{settings.description || 'Learn by building, take part in hackathons, and share what you discover with the OpenCrow community.'}</p>
             <div className="oc-home-hero-actions">
               {user ? (
                 <Link className="oc-home-hero-primary" to={dashboardPath(user.role)}>

@@ -212,7 +212,8 @@ export function PracticeActivityPage() {
 }
 
 export function StudyNotesPage() {
-  const [search, setSearch] = useState('');
+  const [params, setParams] = useSearchParams();
+  const search = params.get('q') ?? '';
   const query = search.trim().toLowerCase();
   const notes = STUDY_NOTES.filter((note) => [note.title, note.subject, ...note.points].join(' ').toLowerCase().includes(query));
   const imported = ALGOTUTOR_NOTES.filter((note) => [note.title, note.subject, 'AlgoTutor'].join(' ').toLowerCase().includes(query));
@@ -222,7 +223,8 @@ export function StudyNotesPage() {
         <Link to="/learn" className="oc-secondary-button">Learning tracks <ArrowUpRight size={16} aria-hidden="true" /></Link>
       </PageHeading>
       <label className="grid max-w-sm gap-2 text-sm font-semibold">Search notes
-        <input className="oc-practice-field" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+          <input className="oc-practice-field" type="search" value={search}
+            onChange={(event) => setParams(event.target.value ? { q: event.target.value } : {}, { replace: true })} />
       </label>
       <div className="mt-5 grid gap-4 md:grid-cols-2">
         {notes.map((note) => (

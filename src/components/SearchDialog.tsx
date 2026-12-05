@@ -1,6 +1,6 @@
 import { ArrowRight, ArrowUpRight, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { usePortal } from '../context/PortalContext';
 import { findResults, SEARCH_GROUPS, SEARCH_SHORTCUTS } from '../data/search';
@@ -29,8 +29,19 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
     navigate('/search?q=' + encodeURIComponent(term));
   }
 
+  function navigateResults(event: KeyboardEvent) {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const links = Array.from(dialog.current?.querySelectorAll<HTMLAnchorElement>('.oc-search-dialog-results a') ?? []);
+    if (!links.length) return;
+    const index = links.findIndex((link) => link === event.target);
+    if (index < 0 && event.target !== field.current) return;
+    event.preventDefault();
+    const next = index < 0 ? (event.key === 'ArrowDown' ? 0 : links.length - 1) : index + (event.key === 'ArrowDown' ? 1 : -1);
+    (links[next] ?? field.current)?.focus();
+  }
+
   return (
-    <dialog ref={dialog} className="oc-search-dialog" aria-labelledby="quick-search-heading" onClose={onClose}
+    <dialog ref={dialog} className="oc-search-dialog" aria-labelledby="quick-search-heading" onClose={onClose} onKeyDown={navigateResults}
       onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
       <div className="oc-search-dialog-body">
         <div className="oc-search-dialog-heading">

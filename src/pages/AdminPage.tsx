@@ -20,7 +20,7 @@ const ADMIN_SECTIONS = [
 ] as const;
 
 export function AdminPage() {
-  const { inquiries, openContribute, posts, threads, adminAction } = usePortal();
+  const { inquiries, openContribute, posts, threads, users, adminAction } = usePortal();
   const { hash } = useLocation();
   const activeSection = hash === '#admin-hackathons' ? 'admin-hackathons'
     : ADMIN_SECTIONS.find((section) => '#' + section.id === hash)?.id ?? 'admin-users';
@@ -29,9 +29,10 @@ export function AdminPage() {
   const [workingInquiry, setWorkingInquiry] = useState<string | null>(null);
   const visible = category === 'all' ? inquiries : inquiries.filter((item) => item.category === category);
   const stats = [
-    { label: 'Published resources', value: posts.length, icon: BookOpen },
-    { label: 'Community discussions', value: threads.length, icon: MessageSquare },
-    { label: 'Inbox submissions', value: inquiries.length, icon: Inbox },
+    { label: 'Active accounts', value: users.filter((account) => !account.disabled).length, icon: Users, section: 'admin-users', tone: 'blue' },
+    { label: 'Published posts', value: posts.length, icon: BookOpen, section: 'admin-moderation', tone: 'indigo' },
+    { label: 'Open discussions', value: threads.filter((thread) => thread.status === 'Open').length, icon: MessageSquare, section: 'admin-moderation', tone: 'teal' },
+    { label: 'Open inbox items', value: inquiries.filter((item) => !item.resolved).length, icon: Inbox, section: 'admin-inbox', tone: 'amber' },
   ];
 
   return (
@@ -45,11 +46,11 @@ export function AdminPage() {
         </PageHeading>
       </div>
       <section className="oc-metrics oc-admin-metrics mb-4" aria-label="Administrative overview">
-        {stats.map(({ label, value, icon: Icon }) => (
-          <div className="oc-metric" key={label}>
-            <div className="oc-metric-header"><span>{label}</span><Icon className="oc-metric-icon" size={30} aria-hidden="true" /></div>
+        {stats.map(({ label, value, icon: Icon, section, tone }) => (
+          <Link className="oc-metric" key={label} to={'/admin#' + section}>
+            <div className="oc-metric-header"><span>{label}</span><Icon className={'oc-metric-icon oc-tone-' + tone} size={33} aria-hidden="true" /></div>
             <strong>{value.toLocaleString()}</strong>
-          </div>
+          </Link>
         ))}
       </section>
       <nav className="oc-section-nav" aria-label="Admin sections">

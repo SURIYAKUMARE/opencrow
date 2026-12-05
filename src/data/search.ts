@@ -1,4 +1,6 @@
-import { INTERVIEW_QUESTIONS, LEARNING_PATHS } from './community';
+import { CHALLENGES, INTERVIEW_QUESTIONS, LEARNING_PATHS } from './community';
+import { ALGOTUTOR_NOTES } from './algotutor';
+import { CODING_EXERCISES, SQL_EXERCISES, STUDY_NOTES } from './practice';
 import { CATALOG_SECTIONS, catalogResources } from './library';
 import type { CatalogEntry, CatalogSection } from './library';
 import type { CommunityEvent } from '../types/community-event';
@@ -16,6 +18,8 @@ export const SEARCH_GROUPS = {
   jobs: 'Jobs',
   interview: 'Interview questions',
   learning: 'Learning tracks',
+  practice: 'Practice',
+  notes: 'Study notes',
 } as const;
 
 export type SearchGroup = keyof typeof SEARCH_GROUPS;
@@ -29,6 +33,10 @@ export type SearchResult = {
 };
 
 export const SEARCH_SHORTCUTS: SearchResult[] = [
+  { id: 'practice-coding', group: 'pages', title: 'Coding practice', detail: 'Run JavaScript exercises', to: '/practice/coding' },
+  { id: 'hackathons', group: 'pages', title: 'Hackathons', detail: 'Find programs and view submissions', to: '/hackathons' },
+  { id: 'notes', group: 'pages', title: 'Study notes', detail: 'OpenCrow notes and AlgoTutor PDFs', to: '/notes' },
+  { id: 'practice-activity', group: 'pages', title: 'Practice activity', detail: 'Review your recent results', to: '/practice/activity' },
   { id: 'technologies', group: 'pages', title: 'Technology directory', detail: 'Models, frameworks, and engineering topics', to: '/technologies' },
   { id: 'projects', group: 'pages', title: 'AI projects', detail: 'Published projects and technical guides', to: '/articles' },
   { id: 'ebooks', group: 'pages', title: 'AI ebooks', detail: 'Read textbooks from the official sites', to: '/ebooks' },
@@ -42,6 +50,23 @@ export const SEARCH_SHORTCUTS: SearchResult[] = [
 
 const CATALOG: SearchResult[] = [
   ...SEARCH_SHORTCUTS,
+  ...CHALLENGES.map((item): SearchResult => ({
+    id: 'quiz-' + item.id, group: 'practice', title: item.title, detail: item.technology + ' quiz',
+    to: '/challenges#' + item.id, keywords: ['MCQ', item.difficulty],
+  })),
+  ...CODING_EXERCISES.map((item): SearchResult => ({
+    id: 'code-' + item.id, group: 'practice', title: item.title, detail: item.topic + ' · JavaScript',
+    to: '/practice/coding?exercise=' + item.id, keywords: [item.prompt],
+  })),
+  ...SQL_EXERCISES.map((item): SearchResult => ({
+    id: 'sql-' + item.id, group: 'practice', title: item.title, detail: item.topic + ' · SQL',
+    to: '/practice/sql?exercise=' + item.id, keywords: [item.prompt],
+  })),
+  ...[...STUDY_NOTES, ...ALGOTUTOR_NOTES].map((item): SearchResult => ({
+    id: item.subject + ':' + item.title, group: 'notes', title: item.title, detail: item.subject,
+    to: '/notes?q=' + encodeURIComponent(item.title),
+    keywords: 'points' in item ? item.points : ['AlgoTutor', 'PDF'],
+  })),
   ...TECHNOLOGIES.map((item): SearchResult => ({
     id: item.slug, group: 'technologies', title: item.name, detail: item.description,
     to: '/technologies/' + item.slug, keywords: [item.category, ...item.featuredTopics],

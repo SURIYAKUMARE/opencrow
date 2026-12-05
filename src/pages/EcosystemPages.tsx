@@ -266,8 +266,9 @@ export const ChallengesPage: React.FC = () => {
   const [active, setActive] = useState<SkillChallenge | null>(null);
   const [picked, setPicked] = useState<Record<number, number>>({});
   const [done, setDone] = useState(false);
-  const [topic, setTopic] = useState('');
+  const [params, setParams] = useSearchParams();
   const topics = Array.from(new Set(CHALLENGES.map((challenge) => challenge.technology))).sort();
+  const topic = topics.find((item) => item === params.get('topic')) ?? '';
   const visible = topic ? CHALLENGES.filter((challenge) => challenge.technology === topic) : CHALLENGES;
 
   if (active) {
@@ -351,7 +352,8 @@ export const ChallengesPage: React.FC = () => {
       {!CHALLENGES.length && <EmptyState icon={Zap} title="No active skill challenges"><Link className="oc-secondary-button" to="/ideas">Explore community ideas</Link></EmptyState>}
 
       <label className="mb-5 grid max-w-xs gap-2 text-sm font-semibold">Topic
-        <select className="oc-practice-field" value={topic} onChange={(event) => setTopic(event.target.value)}>
+        <select className="oc-practice-field" value={topic}
+          onChange={(event) => setParams(event.target.value ? { topic: event.target.value } : {}, { replace: true })}>
           <option value="">All topics</option>
           {topics.map((item) => <option key={item}>{item}</option>)}
         </select>

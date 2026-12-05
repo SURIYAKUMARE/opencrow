@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   Award, Bookmark, BookOpen, Box, CalendarDays, Code2, Compass, GraduationCap, LayoutGrid, Newspaper,
-  BriefcaseBusiness, ChevronDown, ClipboardList, Database, FileText, Globe, LifeBuoy, MessageSquare, Radio, Sparkles, Trophy, Users, Video, X,
+  BriefcaseBusiness, ChevronDown, ClipboardList, Database, FileText, Globe, LifeBuoy, MessageSquare, Radio, Search, Sparkles, Trophy, Users, Video, X,
 } from 'lucide-react';
 import { dashboardPath, usePortal } from '../context/PortalContext';
 
@@ -15,6 +15,7 @@ interface SidebarProps {
 export const WORKSPACE_NAV = [
   {
     label: 'Workspace',
+    icon: LayoutGrid,
     links: [
       { label: 'Workshops & events', to: '/events', icon: CalendarDays },
       { label: 'Hackathons', to: '/hackathons', icon: Trophy },
@@ -22,6 +23,7 @@ export const WORKSPACE_NAV = [
   },
   {
     label: 'Practice',
+    icon: ClipboardList,
     links: [
       { label: 'MCQ practice', to: '/challenges', icon: ClipboardList },
       { label: 'Coding practice', to: '/practice/coding', icon: Code2 },
@@ -33,6 +35,7 @@ export const WORKSPACE_NAV = [
   },
   {
     label: 'Learn',
+    icon: GraduationCap,
     links: [
       { label: 'Learning tracks', to: '/learn', icon: GraduationCap },
       { label: 'Tools & models', to: '/technologies', icon: Box },
@@ -41,6 +44,7 @@ export const WORKSPACE_NAV = [
   },
   {
     label: 'Library',
+    icon: BookOpen,
     links: [
       { label: 'Study notes', to: '/notes', icon: FileText },
       { label: 'Ebooks', to: '/ebooks', icon: BookOpen },
@@ -53,6 +57,7 @@ export const WORKSPACE_NAV = [
   },
   {
     label: 'Community',
+    icon: Users,
     links: [
       { label: 'Discussions', to: '/forums', icon: MessageSquare },
       { label: 'AI communities', to: '/communities', icon: Globe },
@@ -62,6 +67,7 @@ export const WORKSPACE_NAV = [
   },
   {
     label: 'Careers',
+    icon: BriefcaseBusiness,
     links: [
       { label: 'Resume builder', to: '/resume', icon: FileText },
       { label: 'AI jobs', to: '/jobs', icon: Compass },
@@ -76,9 +82,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, collapsed, onClose
     ...group, links: [...group.links, { label: 'Saved resources', to: '/saved', icon: Bookmark }],
   } : group);
   const { pathname } = useLocation();
-  const activeGroup = WORKSPACE_NAV.find((group) => group.links.some(({ to }) => pathname === to || pathname.startsWith(to + '/')))?.label;
+  const activeGroup = groups.find((group) => group.links.some(({ to }) => pathname === to || pathname.startsWith(to + '/')))?.label;
   const [expanded, setExpanded] = useState<string | undefined>(activeGroup);
-  useEffect(() => setExpanded(activeGroup), [activeGroup]);
+  const [filter, setFilter] = useState('');
+  const query = filter.trim().toLowerCase();
+  const matchingGroups = query ? groups.map((group) => ({
+    ...group,
+    links: group.links.filter((link) => (group.label + ' ' + link.label).toLowerCase().includes(query)),
+  })).filter((group) => group.links.length > 0) : groups;
+  useEffect(() => { setExpanded(activeGroup); setFilter(''); }, [activeGroup, pathname]);
   const logoSrc = theme === 'dark' ? '/opencrow-logo-dark.png' : '/opencrow-logo-light.png';
 
   useEffect(() => {
@@ -106,19 +118,28 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, collapsed, onClose
         {mobile && <button className="oc-icon-button" type="button" onClick={onCloseMobile} aria-label="Close navigation"><X size={20} /></button>}
       </div>
       <nav className="oc-rail-nav" aria-label="Main navigation">
-        {groups.map((group) => {
+        {(mobile || !collapsed) && (
+          <div className="oc-rail-filter">
+            <Search size={16} aria-hidden="true" />
+            <input type="search" aria-label="Filter navigation" placeholder="Find a page" value={filter} onChange={(event) => setFilter(event.target.value)} />
+            {filter && <button type="button" aria-label="Clear navigation filter" onClick={() => setFilter('')}><X size={15} aria-hidden="true" /></button>}
+          </div>
+        )}
+        {!collapsed && !matchingGroups.length && <p className="oc-rail-empty" role="status">No pages match your search.</p>}
+        {(mobile || !collapsed ? matchingGroups : groups).map((group) => {
           const primary = group.label === 'Workspace';
           const compact = !mobile && collapsed;
-          const linksVisible = primary || compact || expanded === group.label;
+          const linksVisible = primary || compact || Boolean(query) || expanded === group.label;
           const panelId = (mobile ? 'drawer-' : 'rail-') + group.label.toLowerCase();
+          const GroupIcon = group.icon;
           return <div className="oc-rail-group" key={group.label}>
-            {primary || compact ? <h2>{group.label}</h2> :
+            {primary || compact || query ? <h2>{group.label}</h2> :
               <button className="oc-rail-section" type="button" aria-expanded={linksVisible} aria-controls={panelId}
                 onClick={() => setExpanded(linksVisible ? undefined : group.label)}>
-                {group.label}<ChevronDown size={15} aria-hidden="true" />
+                <span><GroupIcon size={17} aria-hidden="true" />{group.label}</span><ChevronDown size={15} aria-hidden="true" />
               </button>}
             <div id={panelId} hidden={!linksVisible}>
-            {primary && (
+            {primary && (!query || compact) && (
               <NavLink className="oc-rail-link" to={dashboardPath(user?.role)} end onClick={onCloseMobile}
                 aria-label={user ? 'Dashboard' : 'Home'} title={user ? 'Dashboard' : 'Home'}>
                 <LayoutGrid size={17} aria-hidden="true" /> <span className="oc-rail-label">{user ? 'Dashboard' : 'Home'}</span>

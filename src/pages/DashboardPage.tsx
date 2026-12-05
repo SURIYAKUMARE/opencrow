@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowUpRight, Bookmark, BookOpen, CalendarDays, Code2, GraduationCap, MessageSquare, Trophy,
+  ArrowRight, ArrowUpRight, Bookmark, BookOpen, CalendarDays, ClipboardList, Code2, Database, GraduationCap, MessageSquare, Trophy,
 } from 'lucide-react';
 import { HeroNeuralBrain } from '../components/AiVisuals';
 import { usePortal } from '../context/PortalContext';
@@ -19,6 +19,11 @@ const CONTENT_KINDS = [
 ] as const;
 
 const CATEGORY_COLORS = ['var(--chart-blue)', 'var(--chart-teal)', 'var(--chart-indigo)', 'var(--chart-amber)', 'var(--chart-slate)'];
+const PRACTICE_LINKS = [
+  { title: 'MCQ practice', detail: 'Quizzes by topic', to: '/challenges', icon: ClipboardList },
+  { title: 'Coding practice', detail: 'JavaScript exercises', to: '/practice/coding', icon: Code2 },
+  { title: 'SQL practice', detail: 'Query a practice database', to: '/practice/sql', icon: Database },
+];
 const TOPIC_GROUPS = Array.from(new Set(TECHNOLOGIES.map((topic) => topic.category))).map((label, index) => ({
   label,
   count: TECHNOLOGIES.filter((topic) => topic.category === label).length,
@@ -79,6 +84,22 @@ export const DashboardPage: React.FC = () => {
               <Link className="oc-member-stat" key={label} to={to} title={detail}>
                 <span>{label}</span>
                 <strong>{value.toLocaleString()}<Icon className={'oc-metric-icon oc-tone-' + tone} size={31} aria-hidden="true" /></strong>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <section className="oc-next-practice" aria-labelledby="practice-shortcuts">
+          <div className="oc-member-section-heading">
+            <h2 id="practice-shortcuts">Practice</h2>
+            <Link className="oc-text-link" to="/practice/activity">View activity <ArrowUpRight size={15} aria-hidden="true" /></Link>
+          </div>
+          <div className="oc-practice-shortcuts">
+            {PRACTICE_LINKS.map(({ title, detail, to, icon: Icon }) => (
+              <Link key={to} to={to}>
+                <Icon className="oc-list-icon" size={20} aria-hidden="true" />
+                <span><strong>{title}</strong><small>{detail}</small></span>
+                <ArrowRight size={16} aria-hidden="true" />
               </Link>
             ))}
           </div>
@@ -189,7 +210,6 @@ export const DashboardPage: React.FC = () => {
             <button type="button" className="oc-secondary-button" onClick={() => openContribute('forum')}><MessageSquare size={17} aria-hidden="true" /> Ask a question</button>
             <Link className="oc-secondary-button" to="/forums"><MessageSquare size={17} aria-hidden="true" /> Forum · {openThreads} open</Link>
             <Link className="oc-secondary-button" to="/hackathons"><Trophy size={17} aria-hidden="true" /> Hackathons</Link>
-            <Link className="oc-secondary-button" to="/practice/coding"><Code2 size={17} aria-hidden="true" /> Coding practice</Link>
             <Link className="oc-secondary-button" to="/saved"><Bookmark size={17} aria-hidden="true" /> Saved resources ({bookmarkedIds.length})</Link>
           </div>
         </section>
