@@ -294,7 +294,7 @@ html { scrollbar-color: color-mix(in srgb, var(--oc-accent) 34%, var(--oc-divide
 .oc-sign-in-layout { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); }
 .oc-sign-in-art {
   background-color: var(--oc-black);
-  background-image: url('/opencrow-landing-ai.jpg');
+  background-image: url('/opencrow-landing-crimson.webp');
   background-position: center;
   background-repeat: no-repeat;
   background-size: contain;
