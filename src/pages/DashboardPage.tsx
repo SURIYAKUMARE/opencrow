@@ -81,7 +81,9 @@ export const DashboardPage: React.FC = () => {
               <a className="oc-dashboard-secondary" href="#library-heading"><BookOpen size={18} aria-hidden="true" /> Explore resources</a>
             </div>
           </div>
-          <img className="oc-member-hero-art" src="/opencrow-crow-hero.webp" width={1080} height={720} alt="" />
+          <div className="oc-member-hero-art" aria-hidden="true">
+            <img src="/opencrow-dashboard-robot.webp" width={1600} height={533} alt="" />
+          </div>
         </section>
         <section className="oc-member-stats" aria-label="Workspace at a glance">
           {stats.map(({ label, value, detail, to, icon: Icon }) => (
