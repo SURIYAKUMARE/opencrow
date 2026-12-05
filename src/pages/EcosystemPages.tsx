@@ -54,7 +54,7 @@ export const LearnPage: React.FC = () => {
             aria-pressed={lp.id === path.id}
             className={`rounded-lg border px-4 py-3 text-left transition ${
               lp.id === path.id
-                ? 'border-[#0086DC] bg-[var(--oc-accent-soft)]'
+                ? 'border-[var(--oc-accent)] bg-[var(--oc-accent-soft)]'
                 : 'cc-card hover:border-[var(--oc-accent)]/50'
             }`}
           >
@@ -72,7 +72,7 @@ export const LearnPage: React.FC = () => {
             <h2 className="cc-heading text-xl font-bold">{path.title}</h2>
             <p className="cc-muted mt-1 text-xs">{path.description}</p>
           </div>
-          <span className="rounded bg-[#67F5DC]/15 px-3 py-1 text-xs font-bold text-[#0B8B79]">
+          <span className="rounded bg-emerald-500/10 px-3 py-1 text-xs font-bold text-[var(--brandMint)]">
             {path.level}
           </span>
         </div>
@@ -161,7 +161,7 @@ export const CertificationPage: React.FC = () => {
                       if (isRight) cls = 'border-emerald-500 bg-emerald-500/15';
                       else if (selected) cls = 'border-rose-500 bg-rose-500/15';
                     } else if (selected) {
-                      cls = 'border-[#0086DC] bg-[var(--oc-accent-soft)]';
+                      cls = 'border-[var(--oc-accent)] bg-[var(--oc-accent-soft)]';
                     }
 
                     return (
@@ -188,7 +188,7 @@ export const CertificationPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setSubmitted(true)}
-              className="mt-6 w-full rounded-lg bg-[var(--mainBlue)] py-3 text-sm font-bold text-white hover:bg-[var(--oc-primary-hover)]"
+              className="mt-6 w-full rounded-lg oc-btn-gradient py-3 text-sm font-bold text-white"
             >
               Submit & Grade Exam
             </button>
@@ -249,7 +249,7 @@ export const CertificationPage: React.FC = () => {
             <button
               type="button"
               onClick={() => startExam(c)}
-              className="mt-5 w-full rounded-lg bg-[var(--mainBlue)] py-2.5 text-xs font-bold text-white hover:bg-[var(--oc-primary-hover)]"
+              className="mt-5 w-full rounded-lg oc-btn-gradient py-2.5 text-xs font-bold text-white"
             >
               Launch Exam Now →
             </button>
@@ -305,7 +305,7 @@ export const ChallengesPage: React.FC = () => {
                         done && oIdx === q.correctIndex
                           ? 'border-emerald-500 bg-emerald-500/15'
                           : picked[idx] === oIdx
-                          ? 'border-[#0086DC] bg-[var(--oc-accent-soft)]'
+                          ? 'border-[var(--oc-accent)] bg-[var(--oc-accent-soft)]'
                           : 'border-[var(--borderColor)]'
                       }`}
                     >
@@ -326,7 +326,7 @@ export const ChallengesPage: React.FC = () => {
                 recordAttempt({ mode: 'quiz', exercise: active.id, title: active.title, score, total: active.questions.length });
                 showToast('Challenge completed');
               }}
-              className="mt-5 w-full rounded-lg bg-[var(--mainBlue)] py-2.5 text-xs font-bold text-white"
+              className="mt-5 w-full rounded-lg oc-btn-gradient py-2.5 text-xs font-bold text-white"
             >
               Complete Challenge
             </button>
@@ -364,7 +364,7 @@ export const ChallengesPage: React.FC = () => {
             <div>
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-[var(--oc-accent)]">{ch.technology}</span>
-                <span className="rounded bg-[#D10B4B]/15 px-2 py-0.5 text-[10px] font-bold text-[#F43F5E]">
+                <span className="rounded bg-[var(--oc-accent-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--oc-accent)]">
                   {ch.difficulty}
                 </span>
               </div>
@@ -376,7 +376,7 @@ export const ChallengesPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setActive(ch)}
-              className="mt-5 w-full rounded-lg bg-[var(--mainBlue)] py-2 text-xs font-bold text-white hover:bg-[var(--oc-primary-hover)]"
+              className="mt-5 w-full rounded-lg oc-btn-gradient py-2 text-xs font-bold text-white"
             >
               Start quiz
             </button>
@@ -460,7 +460,7 @@ export const ChaptersPage: React.FC = () => {
                 className={`mt-4 w-full rounded-lg py-2 text-xs font-bold ${
                   isMember
                     ? 'bg-emerald-500/15 text-[var(--brandMint)]'
-                    : 'bg-[var(--mainBlue)] text-white hover:bg-[var(--oc-primary-hover)]'
+                    : 'oc-btn-gradient text-white'
                 }`}
               >
                 {isMember ? '✓ Chapter Member' : 'Join Chapter'}
@@ -594,7 +594,7 @@ export const SpeakersPage: React.FC = () => (
                 <MapPin className="h-3 w-3" /> {sp.location}
               </div>
             </div>
-            <span className="inline-flex items-center gap-1 rounded bg-[#D10B4B]/15 px-2.5 py-1 text-xs font-bold text-[#F43F5E]">
+            <span className="inline-flex items-center gap-1 rounded bg-[var(--oc-accent-soft)] px-2.5 py-1 text-xs font-bold text-[var(--oc-accent)]">
               <Mic className="h-3.5 w-3.5" /> {sp.sessionsCount} talks
             </span>
           </div>
@@ -642,14 +642,14 @@ export const IdeasPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => voteIdea(idea.id)}
-                className="flex shrink-0 flex-col items-center rounded-lg border border-[#0086DC]/40 bg-[var(--mainBlue)]/10 px-3 py-2 text-xs font-bold text-[var(--oc-accent)] hover:bg-[var(--mainBlue)] hover:text-white"
+                className="flex shrink-0 flex-col items-center rounded-lg border border-[var(--borderColor)] bg-[var(--oc-accent-soft)] px-3 py-2 text-xs font-bold text-[var(--oc-accent)] hover:bg-[var(--oc-accent)] hover:text-white"
               >
                 <ThumbsUp className="h-3.5 w-3.5" />
                 <span className="mt-1">{idea.votes}</span>
               </button>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span className="rounded bg-[#67F5DC]/15 px-2 py-0.5 font-bold text-[#0B8B79]">
+                  <span className="rounded bg-emerald-500/10 px-2 py-0.5 font-bold text-[var(--brandMint)]">
                     {idea.status}
                   </span>
                   <span className="cc-muted">{idea.category}</span>
@@ -693,7 +693,7 @@ export const IdeasPage: React.FC = () => {
           />
           <button
             type="submit"
-            className="w-full rounded-lg bg-[var(--mainBlue)] py-2.5 text-xs font-bold text-white"
+            className="w-full rounded-lg oc-btn-gradient py-2.5 text-xs font-bold text-white"
           >
             Submit Feature Request
           </button>

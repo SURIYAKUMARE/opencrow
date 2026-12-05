@@ -59,7 +59,7 @@ export const ContentFeedPage: React.FC<ContentFeedPageProps> = ({ kind, title, s
         {user?.role === 'admin' && <button
           type="button"
           onClick={() => openContribute(kind)}
-          className="rounded-lg bg-[var(--mainBlue)] px-4 py-2.5 text-xs font-bold text-white hover:bg-[var(--oc-primary-hover)]"
+          className="rounded-lg oc-btn-gradient px-4 py-2.5 text-xs font-bold text-white"
         >
           + Publish {kind === 'news' ? 'News' : kind.charAt(0).toUpperCase() + kind.slice(1)}
         </button>}

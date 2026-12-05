@@ -71,7 +71,12 @@ function WorkspaceLayout({ onOpenSearch }: { onOpenSearch: () => void }) {
   const memberDashboard = user?.role === 'user' && pathname === '/dashboard';
 
   if (loadingWorkspace) {
-    return <main id="main-content" tabIndex={-1} className="oc-workspace-page cc-muted" role="status">Loading workspace…</main>;
+    return (
+      <main id="main-content" tabIndex={-1} className="oc-workspace-page oc-workspace-loading cc-muted" role="status">
+        <img src="/opencrow-icon.png" width={48} height={48} alt="" />
+        Loading workspace…
+      </main>
+    );
   }
   if (!user) return <Navigate to="/" replace />;
 

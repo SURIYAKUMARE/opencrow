@@ -30,7 +30,7 @@ export function AdminPage() {
   const visible = category === 'all' ? inquiries : inquiries.filter((item) => item.category === category);
   const stats = [
     { label: 'Active accounts', value: users.filter((account) => !account.disabled).length, icon: Users, section: 'admin-users', tone: 'blue' },
-    { label: 'Published posts', value: posts.length, icon: BookOpen, section: 'admin-moderation', tone: 'indigo' },
+    { label: 'Published posts', value: posts.length, icon: BookOpen, section: 'admin-moderation', tone: 'crimson' },
     { label: 'Open discussions', value: threads.filter((thread) => thread.status === 'Open').length, icon: MessageSquare, section: 'admin-moderation', tone: 'teal' },
     { label: 'Open inbox items', value: inquiries.filter((item) => !item.resolved).length, icon: Inbox, section: 'admin-inbox', tone: 'amber' },
   ];

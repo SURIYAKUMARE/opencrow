@@ -17,12 +17,12 @@ export const CodeSnippet: React.FC<CodeSnippetProps> = ({ code, language = 'csha
   };
 
   return (
-    <div className="my-4 overflow-hidden rounded-[6px] border border-slate-700/70 bg-[#060C1A] text-slate-100 shadow-lg">
-      <div className="flex items-center justify-between border-b border-slate-800 bg-[#0B142B] px-3.5 py-2 text-xs text-slate-400">
+    <div className="my-4 overflow-hidden rounded-xl border border-[#33232B] bg-[var(--oc-black)] text-neutral-100">
+      <div className="flex items-center justify-between border-b border-[#33232B] bg-[#181818] px-3.5 py-2 text-xs text-neutral-300">
         <div className="flex items-center gap-2 font-mono">
-          <Terminal className="h-3.5 w-3.5 text-[#67F5DC]" />
+          <Terminal className="h-3.5 w-3.5 text-[#FF8FB5]" />
           <span className="font-medium text-slate-200">{filename || language.toUpperCase()}</span>
-          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase text-[#67F5DC]">
+          <span className="rounded bg-[#33232B] px-1.5 py-0.5 text-[10px] uppercase text-[#FFB3CE]">
             {language}
           </span>
         </div>

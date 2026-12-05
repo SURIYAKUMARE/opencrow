@@ -6,7 +6,7 @@ export const TECHNOLOGIES: TechnologyItem[] = [
     name: 'AI Agents & MCP',
     category: 'AI & Data',
     description: 'Autonomous tool-calling agents, Model Context Protocol (MCP) servers, state machines, and human-in-the-loop workflows.',
-    badgeColor: '#D10B4B',
+    badgeColor: 'var(--oc-crimson)',
     featuredTopics: ['MCP Servers', 'Tool Calling', 'Multi-Agent', 'Agent Memory', 'Guardrails'],
   },
   {
@@ -30,7 +30,7 @@ export const TECHNOLOGIES: TechnologyItem[] = [
     name: 'LangGraph & CrewAI',
     category: 'Languages & Frameworks',
     description: 'Stateful agent graphs, durable execution, supervisor-worker agent teams, and Microsoft Agent Framework.',
-    badgeColor: '#6366F1',
+    badgeColor: 'var(--oc-deep-crimson)',
     featuredTopics: ['LangGraph', 'CrewAI', 'AutoGen', 'Checkpointing', 'Workflows'],
   },
   {
@@ -62,7 +62,7 @@ export const TECHNOLOGIES: TechnologyItem[] = [
     name: 'AI Evals & Observability',
     category: 'Architecture & Security',
     description: 'LLM-as-a-judge harnesses, RAGAS groundedness metrics, OpenTelemetry AI traces, and CI/CD regression gates.',
-    badgeColor: '#8B5CF6',
+    badgeColor: 'var(--oc-burgundy)',
     featuredTopics: ['LLM-as-Judge', 'Groundedness', 'OpenTelemetry', 'CI/CD Evals'],
   },
   {
@@ -126,7 +126,7 @@ export const TECHNOLOGIES: TechnologyItem[] = [
     name: 'Vector & AI Databases',
     category: 'AI & Data',
     description: 'pgvector, SQL Server native vectors, Qdrant, Milvus, and hybrid sparse-dense retrieval pipelines.',
-    badgeColor: '#A855F7',
+    badgeColor: 'var(--oc-pink)',
     featuredTopics: ['pgvector', 'Qdrant', 'SQL Vector', 'HNSW Tuning'],
   },
 ];

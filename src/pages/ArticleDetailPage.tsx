@@ -150,7 +150,7 @@ export const ArticleDetailPage: React.FC = () => {
                 onClick={() => toggleLike(post.id)}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-bold transition ${
                   isLiked
-                    ? 'border-[#D10B4B] bg-[#D10B4B]/15 text-[#F43F5E]'
+                    ? 'border-[var(--oc-accent)] bg-[var(--oc-accent-soft)] text-[var(--oc-accent)]'
                     : 'border-[var(--borderColor)]'
                 }`}
               >
@@ -162,7 +162,7 @@ export const ArticleDetailPage: React.FC = () => {
                 onClick={() => toggleBookmark(post.id)}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-bold transition ${
                   isBookmarked
-                    ? 'border-[#0086DC] bg-[var(--oc-accent-soft)] text-[var(--oc-accent)] '
+                    ? 'border-[var(--oc-accent)] bg-[var(--oc-accent-soft)] text-[var(--oc-accent)] '
                     : 'border-[var(--borderColor)]'
                 }`}
               >
@@ -198,7 +198,7 @@ export const ArticleDetailPage: React.FC = () => {
               />
               <button
                 type="submit"
-                className="rounded-lg bg-[var(--mainBlue)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--oc-primary-hover)]"
+                className="rounded-lg oc-btn-gradient px-4 py-2 text-xs font-bold text-white"
               >
                 Post Comment
               </button>

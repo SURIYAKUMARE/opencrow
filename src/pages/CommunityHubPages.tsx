@@ -110,7 +110,7 @@ export const ForumsPage: React.FC = () => {
               />
               <button
                 type="submit"
-                className="rounded-lg bg-[var(--mainBlue)] px-5 py-2 text-xs font-bold text-white hover:bg-[var(--oc-primary-hover)]"
+                className="rounded-lg oc-btn-gradient px-5 py-2 text-xs font-bold text-white"
               >
                 Submit Answer
               </button>
@@ -133,7 +133,7 @@ export const ForumsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => openContribute('forum')}
-          className="rounded-lg bg-[var(--mainBlue)] px-4 py-2.5 text-xs font-bold text-white hover:bg-[var(--oc-primary-hover)]"
+          className="rounded-lg oc-btn-gradient px-4 py-2.5 text-xs font-bold text-white"
         >
           + Ask a Question
         </button>
@@ -240,7 +240,7 @@ export const InterviewQuestionsPage: React.FC = () => {
             aria-pressed={techFilter === t}
             onClick={() => setTechFilter(t)}
             className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
-              techFilter === t ? 'bg-[var(--mainBlue)] text-white' : 'cc-card cc-muted'
+              techFilter === t ? 'oc-btn-gradient text-white' : 'cc-card cc-muted'
             }`}
           >
             {t}
@@ -264,7 +264,7 @@ export const InterviewQuestionsPage: React.FC = () => {
                     <span className="rounded bg-[var(--oc-accent-soft)] px-2 py-0.5 font-bold text-[var(--oc-accent)]">
                       {q.technology}
                     </span>
-                    <span className="rounded bg-[#67F5DC]/15 px-2 py-0.5 font-bold text-[#0B8B79]">
+                    <span className="rounded bg-emerald-500/10 px-2 py-0.5 font-bold text-[var(--brandMint)]">
                       {q.level}
                     </span>
                   </div>

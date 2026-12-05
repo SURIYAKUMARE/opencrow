@@ -85,7 +85,7 @@ export const ConsultantsPage: React.FC = () => {
               />
               <button
                 type="submit"
-                className="w-full rounded-lg bg-[var(--mainBlue)] py-2.5 text-xs font-bold text-white"
+                className="w-full rounded-lg oc-btn-gradient py-2.5 text-xs font-bold text-white"
               >
                 Send consultation request
               </button>
@@ -104,30 +104,30 @@ export const AboutPage: React.FC = () => (
       <p className="mt-4 text-sm leading-relaxed">
         OpenCrow is a global AI engineering community and knowledge-sharing platform built by working AI builders for AI engineers, researchers, and architects. OpenCrow brings together real-world AI project blueprints, hands-on AI workshops, live AI events on OpenCrow TV, Q&A forums, free AI ebooks, interview prep, AI certifications, and local AI chapters under one fast, developer-first roof.
       </p>
-      <div className="mt-8 border-t border-[var(--borderColor)] pt-6 dark:border-[#1D2951]">
+      <div className="mt-8 border-t border-[var(--borderColor)] pt-6">
         <h2 className="cc-heading mb-3 text-base font-bold">
           Rathinam & AIC RAISE Ecosystem Partners
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3 dark:border-[#1D2951]">
+          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3">
             <RathinamGroupLogo />
           </div>
-          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3 dark:border-[#1D2951]">
+          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3">
             <AicRaiseLogo />
           </div>
-          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3 dark:border-[#1D2951]">
+          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3">
             <RathinamIncubatorLogo />
           </div>
-          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3 dark:border-[#1D2951]">
+          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3">
             <RathinamTechzoneLogo />
           </div>
-          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3 dark:border-[#1D2951]">
+          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3">
             <RathinamTechCampusLogo />
           </div>
-          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3 dark:border-[#1D2951]">
+          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3">
             <RathinamCollegeLogo />
           </div>
-          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3 dark:border-[#1D2951]">
+          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3">
             <StartupTnLogo />
           </div>
         </div>
@@ -143,13 +143,13 @@ export const BrandGuidelinesPage: React.FC = () => (
       {/* Logo Showcase */}
       <h2 className="cc-heading mb-3 text-lg font-bold">Logo lockups</h2>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-lg border border-[#1E3159] bg-[#091227] p-6 text-center">
+        <div className="rounded-lg border border-[var(--borderColor)] bg-[var(--oc-black)] p-6 text-center">
           <img
             src="/opencrow-logo-dark.png"
             alt="OpenCrow Dark Theme Logo"
             className="mx-auto h-16 w-auto object-contain"
           />
-          <div className="mt-3 text-xs text-slate-400">Primary Dark Header Lockup (#091227)</div>
+          <div className="mt-3 text-xs text-neutral-300">Dark surface lockup</div>
         </div>
         <div className="rounded-lg border border-[var(--borderColor)] bg-white p-6 text-center">
           <img
@@ -157,7 +157,7 @@ export const BrandGuidelinesPage: React.FC = () => (
             alt="OpenCrow Light Theme Logo"
             className="mx-auto h-16 w-auto object-contain"
           />
-          <div className="mt-3 text-xs text-slate-600">Light Surface Lockup (#FFFFFF)</div>
+          <div className="mt-3 text-xs text-neutral-600">Light surface lockup</div>
         </div>
       </div>
 
@@ -165,11 +165,11 @@ export const BrandGuidelinesPage: React.FC = () => (
       <h2 className="cc-heading mt-8 mb-3 text-lg font-bold">Color Palette</h2>
       <div className="grid gap-3 sm:grid-cols-5">
         {[
-          { name: 'Workspace background', hex: '#F4F6FA' },
+          { name: 'Workspace blush', hex: '#FFF8FB' },
           { name: 'Panel surface', hex: '#FFFFFF' },
-          { name: 'Panel border', hex: '#DFE6EF' },
-          { name: 'Primary blue', hex: '#1D56BB' },
-          { name: 'Heading ink', hex: '#11213A' },
+          { name: 'Panel border', hex: '#EADDE3' },
+          { name: 'Primary crimson', hex: '#D5004F' },
+          { name: 'Brand black', hex: '#080808' },
         ].map((c) => (
           <div key={c.hex} className="rounded-lg border border-[var(--borderColor)] p-3">
             <div className="h-12 w-full rounded border border-[var(--borderColor)]" style={{ backgroundColor: c.hex }} />
@@ -183,8 +183,7 @@ export const BrandGuidelinesPage: React.FC = () => (
       <h2 className="cc-heading mt-8 mb-2 text-lg font-bold">Voice, Tone & Typography</h2>
       <p className="text-sm leading-relaxed cc-muted">
         <strong>Inter</strong> for interface text and <strong>JetBrains Mono</strong> for code blocks.
-        Panels use a <code>12px</code> radius, and controls use an <code>8px</code> radius.
-        Our editorial voice is plain, specific, peer-to-peer, and welcoming—critiquing code, never people.
+        Panels use a <code>16px</code> radius. The OpenCrow tagline is <strong>See More. Solve Smarter.</strong>
       </p>
     </div>
   </div>
@@ -208,7 +207,7 @@ export const AdvertisePage: React.FC = () => (
       </div>
       <Link
         to="/contact"
-        className="mt-6 inline-block rounded-lg bg-[var(--mainBlue)] px-5 py-2.5 text-xs font-bold text-white"
+        className="mt-6 inline-block rounded-lg oc-btn-gradient px-5 py-2.5 text-xs font-bold text-white"
       >
         Contact Ad Sales →
       </Link>
@@ -269,7 +268,7 @@ export const ContactPage: React.FC = () => {
             />
             <button
               type="submit"
-              className="rounded-lg bg-[var(--mainBlue)] px-5 py-2.5 text-xs font-bold text-white"
+              className="rounded-lg oc-btn-gradient px-5 py-2.5 text-xs font-bold text-white"
             >
               Send Message
             </button>
@@ -319,7 +318,7 @@ export const ReportBugPage: React.FC = () => {
             />
             <button
               type="submit"
-              className="rounded-lg bg-[#D10B4B] px-5 py-2.5 text-xs font-bold text-white"
+              className="rounded-lg oc-btn-gradient px-5 py-2.5 text-xs font-bold text-white"
             >
               Submit Bug Report
             </button>

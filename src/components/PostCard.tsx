@@ -19,10 +19,10 @@ interface PostCardProps {
 }
 
 const KIND_BADGE: Record<PostItem['kind'], { label: string; cls: string }> = {
-  article: { label: 'ARTICLE', cls: 'bg-[var(--oc-accent-soft)] text-[#38BDF8] border-[#0086DC]/30' },
-  blog: { label: 'BLOG', cls: 'bg-[#67F5DC]/15 text-[#0B8B79]  border-[#67F5DC]/30' },
-  news: { label: 'NEWS', cls: 'bg-[#D10B4B]/15 text-[#F43F5E] border-[#D10B4B]/30' },
-  video: { label: 'OPENCROW TV', cls: 'bg-purple-500/15 text-purple-400 border-purple-500/30' },
+  article: { label: 'ARTICLE', cls: 'bg-[var(--oc-accent-soft)] text-[var(--oc-accent)] border-[var(--borderColor)]' },
+  blog: { label: 'BLOG', cls: 'bg-[var(--elevatedBg)] text-[var(--bodyText)] border-[var(--borderColor)]' },
+  news: { label: 'NEWS', cls: 'bg-[var(--oc-icon-bg)] text-[var(--oc-accent-on-pink)] border-[var(--borderColor)]' },
+  video: { label: 'OPENCROW TV', cls: 'bg-[var(--oc-burgundy)] text-white border-transparent' },
 };
 
 export const PostCard: React.FC<PostCardProps> = ({ post, compact = false }) => {
@@ -34,7 +34,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, compact = false }) => 
   if (!author) return null;
 
   return (
-    <article className="cc-card group relative p-4 sm:p-5 transition-all duration-200 hover:border-[var(--oc-accent)]/60 hover:shadow-lg hover:shadow-[#0086DC]/5">
+    <article className="cc-card oc-resource-card group relative p-4 hover:border-[var(--oc-accent)] sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         <div className="min-w-0 flex-1">
           {/* Author + Meta Row */}
@@ -125,7 +125,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, compact = false }) => 
                 onClick={() => toggleLike(post.id)}
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                   isLiked
-                    ? 'bg-[#D10B4B]/15 text-[#F43F5E]'
+                    ? 'bg-[var(--oc-accent-soft)] text-[var(--oc-accent)]'
                     : 'cc-muted hover:bg-[var(--oc-hover)] '
                 }`}
               >
@@ -152,11 +152,11 @@ export const PostCard: React.FC<PostCardProps> = ({ post, compact = false }) => 
         {(post.kind === 'video' || (post.featured && !compact)) && (
           <Link
             to={`/article/${post.slug}`}
-            className={`relative flex h-28 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br ${post.coverGradient} border border-[#1E3159] sm:h-32 sm:w-44`}
+            className="oc-media-stage relative flex h-28 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--borderColor)] sm:h-32 sm:w-44"
           >
             {post.kind === 'video' ? (
               <>
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#D10B4B] text-white shadow-lg transition group-hover:scale-110">
+                <div className="flex h-11 w-11 items-center justify-center rounded-full oc-btn-gradient text-white shadow-lg transition group-hover:scale-110">
                   <Play className="h-5 w-5 fill-current pl-0.5" />
                 </div>
                 {post.videoDuration && (

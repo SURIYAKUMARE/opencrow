@@ -63,7 +63,7 @@ export function HackathonProgramEditor({ event, busy, onSave }: {
       <label className={programLabel + ' sm:col-span-2'}>Event title<input className={programField} name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required={step === 0} /></label>
       <label className={programLabel + ' sm:col-span-2'}>Overview and rules<textarea className={programField} name="description" defaultValue={event?.description} rows={4} maxLength={4000} required={step === 0} /></label>
       <label className={programLabel}>Format<select className={programField} name="format" defaultValue={event?.format ?? 'Online'}><option>Online</option><option>In person</option><option>Hybrid</option></select></label>
-      <label className={programLabel}>Theme<select className={programField} value={theme} onChange={(e) => setTheme(e.target.value as typeof theme)}>{themes.map((item) => <option key={item}>{item}</option>)}</select></label>
+      <label className={programLabel}>Theme<select className={programField} value={theme} onChange={(e) => setTheme(e.target.value as typeof theme)}>{themes.map((item) => <option key={item} value={item}>{item === 'Indigo' ? 'Graphite' : item}</option>)}</select></label>
       <label className={programLabel + ' sm:col-span-2'}>Banner image HTTPS URL (optional)<input className={programField} value={banner} maxLength={2000} onChange={(e) => setBanner(e.target.value)} type={step === 0 ? 'url' : 'text'} /></label>
       <div className="sm:col-span-2"><ProgramBanner key={banner} title={title || 'Event preview'} banner={/^https:\/\//i.test(banner) ? banner : ''} theme={theme} /></div>
     </fieldset>

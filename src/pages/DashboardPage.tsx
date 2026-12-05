@@ -1,9 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, ArrowUpRight, Bookmark, BookOpen, CalendarDays, ClipboardList, Code2, Database, GraduationCap, MessageSquare, Trophy,
+  ArrowRight, ArrowUpRight, Bookmark, BookOpen, CalendarDays, ClipboardList, Code2, Database, GraduationCap, MessageSquare, Play, Trophy,
 } from 'lucide-react';
-import { HeroNeuralBrain } from '../components/AiVisuals';
 import { usePortal } from '../context/PortalContext';
 import { CHALLENGES, LEARNING_PATHS } from '../data/community';
 import { catalogResources } from '../data/library';
@@ -12,13 +11,13 @@ import { sessionDate } from '../data/community-events';
 import { usePracticeActivity } from '../data/practice-activity';
 
 const CONTENT_KINDS = [
-  { kind: 'article', section: 'projects', label: 'Projects & guides', to: '/articles', color: 'var(--chart-blue)' },
-  { kind: 'blog', section: 'blogs', label: 'Engineering blogs', to: '/blogs', color: 'var(--chart-indigo)' },
-  { kind: 'news', section: 'news', label: 'AI news', to: '/news', color: 'var(--chart-teal)' },
-  { kind: 'video', section: 'videos', label: 'Videos', to: '/videos', color: 'var(--chart-amber)' },
+  { kind: 'article', section: 'projects', label: 'Projects & guides', to: '/articles', color: 'var(--chart-crimson)' },
+  { kind: 'blog', section: 'blogs', label: 'Engineering blogs', to: '/blogs', color: 'var(--chart-ink)' },
+  { kind: 'news', section: 'news', label: 'AI news', to: '/news', color: 'var(--chart-rose)' },
+  { kind: 'video', section: 'videos', label: 'Videos', to: '/videos', color: 'var(--chart-burgundy)' },
 ] as const;
 
-const CATEGORY_COLORS = ['var(--chart-blue)', 'var(--chart-teal)', 'var(--chart-indigo)', 'var(--chart-amber)', 'var(--chart-slate)'];
+const CATEGORY_COLORS = ['var(--chart-crimson)', 'var(--chart-ink)', 'var(--chart-pink)', 'var(--chart-burgundy)', 'var(--chart-gray)'];
 const PRACTICE_LINKS = [
   { title: 'MCQ practice', detail: 'Quizzes by topic', to: '/challenges', icon: ClipboardList },
   { title: 'Coding practice', detail: 'JavaScript exercises', to: '/practice/coding', icon: Code2 },
@@ -49,10 +48,10 @@ export const DashboardPage: React.FC = () => {
   ];
   const openThreads = threads.filter((thread) => thread.status === 'Open').length;
   const stats = [
-    { label: 'AI projects', value: projectLinks.length, detail: 'Community builds and official tutorials', to: '/articles', icon: Code2, tone: 'blue' },
-    { label: 'Learning tracks', value: LEARNING_PATHS.length, detail: 'Guided learning paths', to: '/learn', icon: GraduationCap, tone: 'teal' },
-    { label: 'Workshops & events', value: upcoming.length, detail: 'Upcoming and open schedules', to: '/events', icon: CalendarDays, tone: 'amber' },
-    { label: 'Practice solved', value: completed, detail: 'Exercises with a perfect score in your saved activity', to: '/practice/activity', icon: Trophy, tone: 'indigo' },
+    { label: 'AI projects', value: projectLinks.length, detail: 'Community builds and official tutorials', to: '/articles', icon: Code2 },
+    { label: 'Learning tracks', value: LEARNING_PATHS.length, detail: 'Guided learning paths', to: '/learn', icon: GraduationCap },
+    { label: 'Workshops & events', value: upcoming.length, detail: 'Upcoming and open schedules', to: '/events', icon: CalendarDays },
+    { label: 'Practice solved', value: completed, detail: 'Exercises with a perfect score in your saved activity', to: '/practice/activity', icon: Trophy },
   ];
   const leaders = Object.values(authors).filter((author) => author.points > 0)
     .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name)).slice(0, 3);
@@ -65,7 +64,7 @@ export const DashboardPage: React.FC = () => {
       ...item,
       count: posts.filter((post) => post.kind === item.kind).length + catalogResources(item.section, catalog, hiddenCatalogIds).length,
     })),
-    { label: 'Ebooks', to: '/ebooks', color: 'var(--chart-indigo)', count: books.length },
+    { label: 'Ebooks', to: '/ebooks', color: 'var(--chart-pink)', count: books.length },
   ];
   const barMax = Math.max(1, ...library.map((item) => item.count));
 
@@ -73,20 +72,24 @@ export const DashboardPage: React.FC = () => {
     <div className="oc-workspace-page oc-member-dashboard">
       <div className="oc-member-main">
         <section className="oc-member-welcome" aria-labelledby="member-welcome">
-          <div className="oc-member-hero-art" aria-hidden="true"><HeroNeuralBrain /></div>
           <div className="oc-member-welcome-copy">
-            <p className="oc-member-date">{date}</p>
-            <h1 id="member-welcome">Welcome back, {user?.name}</h1>
+            <p className="oc-member-date"><CalendarDays size={18} aria-hidden="true" />{date}</p>
+            <h1 id="member-welcome">Welcome back,<br />{user?.name}</h1>
             <p>Explore AI resources and see what’s happening in OpenCrow.</p>
+            <div className="oc-member-hero-actions">
+              <a className="oc-dashboard-primary" href="#practice-shortcuts"><Play size={17} aria-hidden="true" /> Continue practicing <ArrowRight size={17} aria-hidden="true" /></a>
+              <a className="oc-dashboard-secondary" href="#library-heading"><BookOpen size={18} aria-hidden="true" /> Explore resources</a>
+            </div>
           </div>
-          <div className="oc-member-stats" aria-label="Workspace at a glance">
-            {stats.map(({ label, value, detail, to, icon: Icon, tone }) => (
-              <Link className="oc-member-stat" key={label} to={to} title={detail}>
-                <span>{label}</span>
-                <strong>{value.toLocaleString()}<Icon className={'oc-metric-icon oc-tone-' + tone} size={31} aria-hidden="true" /></strong>
-              </Link>
-            ))}
-          </div>
+          <img className="oc-member-hero-art" src="/opencrow-crow-hero.webp" width={1080} height={720} alt="" />
+        </section>
+        <section className="oc-member-stats" aria-label="Workspace at a glance">
+          {stats.map(({ label, value, detail, to, icon: Icon }) => (
+            <Link className="oc-member-stat" key={label} to={to} title={detail}>
+              <Icon className="oc-metric-icon" size={40} aria-hidden="true" />
+              <span><span>{label}</span><strong>{value.toLocaleString()}</strong></span>
+            </Link>
+          ))}
         </section>
 
         <section className="oc-next-practice" aria-labelledby="practice-shortcuts">
