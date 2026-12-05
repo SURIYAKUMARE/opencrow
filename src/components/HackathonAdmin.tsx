@@ -1,29 +1,27 @@
 import { useState } from 'react';
-import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { usePortal } from '../context/PortalContext';
 import { eventDate, eventPhase } from '../data/hackathons';
-import type { Hackathon } from '../types/hackathon';
 import { RepositoryReport } from './RepositoryReport';
+import { HackathonProgramEditor } from './HackathonProgramEditor';
+import { HackathonControlCenter, downloadTeams } from './HackathonControlCenter';
 
 const fieldClass = 'oc-field w-full px-3 py-2 text-sm';
 const labelClass = 'grid gap-1 text-sm font-semibold';
 
-function localDateTime(value?: string) {
-  if (!value) return '';
-  const date = new Date(value);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-}
-
 export function HackathonAdmin() {
-  const { hackathons, hackathonAction, showToast } = usePortal();
+  const { hackathons, hackathonAction } = usePortal();
   const [selected, setSelected] = useState('');
   const [busy, setBusy] = useState(false);
   const [formReset, setFormReset] = useState(0);
+  const [teamQuery, setTeamQuery] = useState('');
+  const [teamFilter, setTeamFilter] = useState('all');
   const event = hackathons.find((item) => item.id === selected);
   const phase = event && eventPhase(event);
   const entries = event?.entries ?? [];
   const submissions = entries.filter((team) => team.submission);
+  const visibleTeams = entries.filter((team) => [team.name, ...team.members].some((name) => name.toLowerCase().includes(teamQuery.trim().toLowerCase())) &&
+    (teamFilter === 'all' || (teamFilter === 'submitted' && team.submission) || (teamFilter === 'missing' && !team.submission) || (teamFilter === 'finalists' && team.finalist)));
 
   async function run(operation: string, values: object, message: string) {
     if (busy) return false;
@@ -32,20 +30,10 @@ export function HackathonAdmin() {
     finally { setBusy(false); }
   }
 
-  async function save(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const values = Object.fromEntries(new FormData(e.currentTarget));
-    const registrationEnds = new Date(String(values.registrationEnds));
-    const submissionEnds = new Date(String(values.submissionEnds));
-    if (!Number.isFinite(+registrationEnds) || !Number.isFinite(+submissionEnds)) {
-      showToast('Enter both deadlines.');
-      return;
-    }
-    const saved = await run('save', {
-      ...values, registrationEnds: registrationEnds.toISOString(), submissionEnds: submissionEnds.toISOString(),
-      published: values.published === 'on', teamLimit: Number(values.teamLimit),
-    }, 'Hackathon saved');
-    if (saved && !event) setFormReset((key) => key + 1);
+  async function save(values: object) {
+    const saved = await run('save', values, 'Hackathon saved');
+    if (saved) setFormReset((key) => key + 1);
+    return saved;
   }
 
   return (
@@ -62,27 +50,46 @@ export function HackathonAdmin() {
           </label>
           {event?.resultsPublished ? (
             <p className="mt-4 text-sm cc-muted">Results published. <Link className="oc-text-link" to={'/hackathons/' + event.id}>View leaderboard</Link></p>
-          ) : <form className="mt-4 grid gap-3 sm:grid-cols-2" key={event?.id ?? formReset} onSubmit={(e) => void save(e)}>
-            <label className={labelClass + ' sm:col-span-2'}>Event title<input className={fieldClass} name="title" defaultValue={event?.title} maxLength={120} required /></label>
-            <label className={labelClass + ' sm:col-span-2'}>Overview and rules<textarea className={fieldClass} name="description" defaultValue={event?.description} maxLength={4000} rows={4} required /></label>
-            <label className={labelClass}>Format
-              <select className={fieldClass} name="format" defaultValue={event?.format ?? 'Online'}><option>Online</option><option>In person</option><option>Hybrid</option></select>
-            </label>
-            <label className={labelClass}>Maximum team size<input className={fieldClass} type="number" min={1} max={10} name="teamLimit" defaultValue={event?.teamLimit ?? 4} required /></label>
-            <label className={labelClass}>Registration deadline (local time)<input className={fieldClass} type="datetime-local" name="registrationEnds" defaultValue={localDateTime(event?.registrationEnds)} required /></label>
-            <label className={labelClass}>Submission deadline (local time)<input className={fieldClass} type="datetime-local" name="submissionEnds" defaultValue={localDateTime(event?.submissionEnds)} required /></label>
-            <label className="flex items-center gap-2 py-2 text-sm sm:col-span-2"><input type="checkbox" name="published" defaultChecked={event?.published} /> Publish for signed-in members</label>
-            <button className="oc-dashboard-primary justify-self-start" disabled={busy}>Save hackathon</button>
-          </form>}
+          ) : <HackathonProgramEditor key={(event?.id ?? 'new') + ':' + formReset} event={event} busy={busy} onSave={save} />}
         </div>
         {event && <div>
           <h3 className="font-semibold">{event.title}</h3>
           <p className="mt-1 text-sm cc-muted">{event.teamCount} teams · {event.participantCount} participants · {submissions.length} submissions</p>
           <Link className="oc-text-link mt-2" to={'/hackathons/' + event.id}>{event.published ? 'View event' : 'Preview draft'}</Link>
+          {event.published && <HackathonControlCenter key={event.id} event={event} busy={busy} run={run} />}
+          {entries.length > 0 && <div className="mt-4 flex flex-wrap items-end gap-2">
+            <label className={labelClass}>Search teams<input className={fieldClass} type="search" value={teamQuery} onChange={(e) => setTeamQuery(e.target.value)} /></label>
+            <label className={labelClass}>Team status<select className={fieldClass} value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)}>
+              <option value="all">All teams</option><option value="submitted">Submitted</option><option value="missing">Missing submission</option><option value="finalists">Finalists</option>
+            </select></label>
+            <button type="button" className="oc-secondary-button" disabled={!visibleTeams.length} onClick={() => downloadTeams(visibleTeams)}>Export CSV</button>
+          </div>}
           {entries.length === 0 && <p className="mt-3 text-sm cc-muted">No registrations yet.</p>}
-          {entries.map((team) => <div className="mt-3 rounded-lg border border-[var(--borderColor)] p-3" key={team.id}>
+          {entries.length > 0 && !visibleTeams.length && <p className="mt-3 text-sm cc-muted">No teams match these filters.</p>}
+          {visibleTeams.map((team) => <div className="mt-3 rounded-lg border border-[var(--borderColor)] p-3" key={team.id}>
             <h4 className="font-semibold">{team.name}</h4>
             <p className="text-sm cc-muted">{team.members.join(', ')}</p>
+            {team.answers?.some((person) => person.values.length > 0) && <details className="mt-2 text-sm"><summary>Registration answers</summary>
+              {team.answers.map((person, index) => <div className="mt-2" key={index}><strong>{person.name}</strong>
+                {person.values.map(({ label, answer }) => <p className="break-words" key={label}>{label} · {answer}</p>)}
+              </div>)}
+            </details>}
+            {event.program?.milestones.map((milestone) => {
+              const checked = team.checkpoints?.[milestone.id];
+              if (!checked) return null;
+              return <form className="mt-3 grid gap-2 rounded-lg border border-[var(--borderColor)] p-3" key={milestone.id} onSubmit={(e) => {
+                e.preventDefault();
+                const data = new FormData(e.currentTarget);
+                void run('checkpoint-review', { teamId: team.id, milestoneId: milestone.id, status: data.get('status'), feedback: data.get('feedback') }, 'Checkpoint reviewed');
+              }}>
+                <a className="oc-text-link" href={checked.url} target="_blank" rel="noreferrer">{milestone.title} · {checked.status}</a>
+                {!event.resultsPublished && <>
+                  <label className={labelClass}>Outcome<select className={fieldClass} name="status" defaultValue={checked.status === 'Needs changes' ? 'Needs changes' : 'Accepted'}><option>Accepted</option><option>Needs changes</option></select></label>
+                  <label className={labelClass}>Checkpoint feedback<textarea className={fieldClass} name="feedback" maxLength={1000} defaultValue={checked.feedback} /></label>
+                  <button className="oc-secondary-button justify-self-start" disabled={busy}>Save checkpoint review</button>
+                </>}
+              </form>;
+            })}
             {team.submission ? <div className="mt-2 space-y-2">
               <a className="oc-text-link" href={team.submission.url} target="_blank" rel="noreferrer">{team.submission.title}</a>
               <p className="whitespace-pre-wrap break-words text-sm">{team.submission.summary}</p>
@@ -102,6 +109,10 @@ export function HackathonAdmin() {
                 <button className="oc-secondary-button justify-self-start" disabled={busy}>Save score</button>
               </form>}
               {event.resultsPublished && <p className="text-sm">Final score · {team.submission.score}/100</p>}
+              {!event.resultsPublished && <button type="button" className="oc-secondary-button" disabled={busy}
+                onClick={() => void run('finalist', { teamId: team.id, finalist: !team.finalist }, 'Finalist status updated')}>
+                {team.finalist ? 'Remove finalist status' : 'Mark as finalist'}
+              </button>}
             </div> : <p className="mt-2 text-sm cc-muted">No submission</p>}
           </div>)}
           {(phase === 'Registration open' || phase === 'Submissions open') && <p className="mt-4 text-sm cc-muted">Judging opens after {eventDate(event.submissionEnds)}.</p>}

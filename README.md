@@ -24,6 +24,10 @@ Under **Admin dashboard → Programs → Hackathons**, organizers create and pub
 
 Under **Admin dashboard → Programs**, select **Workshops & events** to add or edit a draft or published listing. Dated sessions without an external link accept OpenCrow RSVPs. The admin can see the RSVP roster. Organizer-linked sessions send visitors to the original source for registration. Choose **Hackathons** in the same Programs section to manage competitions.
 
+The hackathon editor has three steps for branding, registration and deadlines, and event links. Captains can share private invite codes or list their teams for join requests. Organizers can search teams, download a CSV, and review checkpoint artifact links. Announcements appear inside the event for the selected registered teams. Registration answers and checkpoint feedback are visible only to their intended audience.
+
+Members of submitting teams can publish a participation certificate after results go live. Its verification link displays the member’s name and the event title publicly until the member revokes it.
+
 ### Repository evaluation
 
 Enter a public GitHub repository alongside the project link, or use it as the project link. OpenCrow checks the default branch at submission time and records its commit. It reports repository structure, common dependencies, a recent commit sample, and possible secret patterns found in a small file sample. Only counts are saved for secret-pattern matches. The judge sees exact source-file overlap with other checked teams in the event. Overlap and commit history are review signals and do not prove plagiarism.

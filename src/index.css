@@ -783,6 +783,14 @@ a.oc-metric:hover, .oc-resource-card:focus-within, .oc-hack-card:focus-within { 
 .oc-session-actions { padding: 12px 19px; border-top: 1px solid var(--borderColor); background: var(--elevatedBg); }
 .oc-hack-summary > div { padding: 12px 14px; border-radius: 12px; background: var(--elevatedBg); }
 .oc-hack-card { border-top: 3px solid var(--chart-indigo); }
+.oc-program-steps { display: flex; flex-wrap: wrap; gap: 7px; }
+.oc-program-steps li { padding: 7px 10px; border-radius: 8px; color: var(--mutedText); background: var(--elevatedBg); font-size: .82rem; }
+.oc-program-steps [aria-current="step"] { color: var(--oc-accent); background: var(--oc-accent-soft); font-weight: 700; }
+.oc-program-banner, .oc-program-hero { position: relative; isolation: isolate; overflow: hidden; }
+.oc-program-banner { display: flex; min-height: 108px; align-items: end; padding: 16px; border-radius: 12px; color: white; background: #252449; }
+.oc-program-banner img, .oc-program-hero > img { position: absolute; z-index: -1; inset: 0 0 0 auto; width: 65%; height: 100%; object-fit: cover; opacity: .38; mask-image: linear-gradient(90deg, transparent, black 60%); }
+:is(.oc-program-banner, .oc-program-hero)[data-theme="Crimson"] { background: linear-gradient(115deg, #361427, #6b2650); }
+:is(.oc-program-banner, .oc-program-hero)[data-theme="Forest"] { background: linear-gradient(115deg, #112c2c, #236252); }
 
 @media (max-width: 760px) {
   .oc-topbar .oc-search-trigger > :is(span, kbd) { display: none; }

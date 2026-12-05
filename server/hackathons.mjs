@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { githubRepository, strongestOverlap } from './repository-evaluation.mjs';
+import { cleanProgram, programUpdates, registrationAnswers, writeProgramAction } from './hackathon-program.mjs';
 
 function visibleEvaluation(teams, team, resultsPublished, admin) {
   const evaluation = team.submission.evaluation;
@@ -31,18 +32,31 @@ function evaluationRequest(event, team, full) {
 export function hackathonSnapshot(store, account) {
   const admin = account.role === 'admin';
   const names = new Map(store.accounts.map(({ id, name }) => [id, name]));
-  return store.hackathons.filter((event) => admin || event.published).map(({ teams, ...event }) => {
+  return store.hackathons.filter((event) => admin || event.published).map(({ teams, updates, certificates = [], joinRequests = [], ...event }) => {
     const myTeam = teams.find((team) => team.members.includes(account.id));
+    const request = joinRequests.find((item) => item.accountId === account.id);
     const results = event.resultsPublished ? teams.filter((team) => team.submission?.score != null).map((team) => ({
       id: team.id, name: team.name, title: team.submission.title, score: team.submission.score,
     })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)) : [];
     return {
-      ...event, teamCount: teams.length, participantCount: teams.reduce((sum, team) => sum + team.members.length, 0), results,
+      ...event, updates: programUpdates({ updates }, myTeam, account),
+      certificateCode: certificates.find((certificate) => certificate.accountId === account.id)?.code,
+      ...(event.published && {
+        recruitingTeams: teams.filter((team) => team.recruiting && team.members.length < event.teamLimit)
+          .map((team) => ({ id: team.id, name: team.name, size: team.members.length })),
+        ...(request && !myTeam && { joinRequest: { status: request.status, teamName: teams.find((team) => team.id === request.teamId)?.name } }),
+      }),
+      teamCount: teams.length, participantCount: teams.reduce((sum, team) => sum + team.members.length, 0), results,
       ...(myTeam ? {
         myTeam: {
           id: myTeam.id, name: myTeam.name, captain: myTeam.captainId === account.id,
           members: myTeam.members.map((id) => names.get(id) ?? 'Member'),
-          ...(myTeam.captainId === account.id && { inviteCode: myTeam.inviteCode }),
+          checkpoints: myTeam.checkpoints ?? {}, finalist: Boolean(myTeam.finalist),
+          ...(myTeam.captainId === account.id && {
+            inviteCode: myTeam.inviteCode, recruiting: Boolean(myTeam.recruiting),
+            requests: joinRequests.filter((item) => item.teamId === myTeam.id && item.status === 'Pending')
+              .map((item) => ({ id: item.id, name: names.get(item.accountId) ?? 'Member' })),
+          }),
           submission: myTeam.submission && {
             title: myTeam.submission.title, summary: myTeam.submission.summary, url: myTeam.submission.url,
             repository: myTeam.submission.repository, evaluation: visibleEvaluation(teams, myTeam, event.resultsPublished, false),
@@ -52,6 +66,8 @@ export function hackathonSnapshot(store, account) {
       } : {}),
       ...(admin && { entries: teams.map((team) => ({
         id: team.id, name: team.name, members: team.members.map((id) => names.get(id) ?? 'Member'),
+        answers: team.members.map((id) => ({ name: names.get(id) ?? 'Member', values: team.registration?.[id] ?? [] })),
+        checkpoints: team.checkpoints ?? {}, finalist: Boolean(team.finalist),
         submission: team.submission && {
           title: team.submission.title, summary: team.submission.summary, url: team.submission.url, repository: team.submission.repository,
           score: team.submission.score, feedback: team.submission.feedback, evaluation: visibleEvaluation(teams, team, event.resultsPublished, true),
@@ -61,9 +77,18 @@ export function hackathonSnapshot(store, account) {
   });
 }
 
+export function findCertificate(store, code) {
+  if (!/^[a-f0-9]{48}$/.test(code)) return null;
+  for (const event of store.hackathons) {
+    const certificate = event.published && event.resultsPublished && event.certificates?.find((entry) => entry.code === code);
+    if (certificate) return { name: certificate.name, event: event.title, issuedAt: certificate.issuedAt };
+  }
+  return null;
+}
+
 export function writeHackathon(store, account, input, { fail, field, httpsUrl }) {
   const { operation } = input;
-  const isOrganizerAction = ['save', 'score', 'publish-results', 'evaluate'].includes(operation);
+  const isOrganizerAction = ['save', 'score', 'publish-results', 'evaluate', 'broadcast', 'finalist', 'checkpoint-review'].includes(operation);
   if (isOrganizerAction && account.role !== 'admin') fail(403, 'Only administrators can organize hackathons.');
   if (operation === 'save') {
     const existing = input.id && store.hackathons.find((event) => event.id === input.id);
@@ -83,6 +108,14 @@ export function writeHackathon(store, account, input, { fail, field, httpsUrl })
       format: input.format, teamLimit: input.teamLimit, published: input.published,
       registrationEnds: new Date(registrationEnds).toISOString(), submissionEnds: new Date(submissionEnds).toISOString(),
     };
+    const program = cleanProgram(input.program, existing?.program, submissionEnds, { fail, field, httpsUrl });
+    if (program) {
+      if (program.milestones.some((item) => Date.parse(item.due) > submissionEnds)) fail(400, 'A checkpoint is later than the final deadline.');
+      if (existing?.teams.some((team) => Object.keys(team.checkpoints ?? {}).some((id) => !program.milestones.some((item) => item.id === id)))) {
+        fail(409, 'Keep checkpoints that already have submissions.');
+      }
+      record.program = program;
+    }
     if (existing) Object.assign(existing, record);
     else store.hackathons.unshift({ ...record, id: randomUUID(), teams: [], resultsPublished: false });
     return null;
@@ -90,23 +123,70 @@ export function writeHackathon(store, account, input, { fail, field, httpsUrl })
 
   const event = store.hackathons.find((record) => record.id === input.id);
   if (!event || !event.published) fail(404, 'Hackathon not found.');
-  if (event.resultsPublished) fail(409, 'This hackathon is closed.');
-  const now = Date.now();
   const myTeam = event.teams.find((team) => team.members.includes(account.id));
+  if (operation === 'certificate-issue' || operation === 'certificate-revoke') {
+    if (!event.resultsPublished || !myTeam?.submission) fail(409, 'Certificates are available to submitting teams once results are published.');
+    const certificates = event.certificates ??= [];
+    if (operation === 'certificate-revoke') event.certificates = certificates.filter((item) => item.accountId !== account.id);
+    else if (!certificates.some((item) => item.accountId === account.id)) {
+      certificates.push({ accountId: account.id, name: account.name, code: randomBytes(24).toString('hex'), issuedAt: new Date().toISOString() });
+    }
+    return null;
+  }
+  if (event.resultsPublished && operation !== 'broadcast') fail(409, 'This hackathon is closed.');
+  const now = Date.now();
+  if (['broadcast', 'finalist', 'checkpoint-submit', 'checkpoint-review'].includes(operation)) {
+    return writeProgramAction(event, myTeam, account, input, { fail, field, httpsUrl });
+  }
+  if (['team-recruiting', 'team-request', 'team-decision'].includes(operation)) {
+    if (now >= Date.parse(event.registrationEnds)) fail(409, 'Registration is closed.');
+    const requests = event.joinRequests ??= [];
+    if (operation === 'team-request') {
+      if (myTeam || requests.some((item) => item.accountId === account.id && item.status === 'Pending')) fail(409, 'You already have a team or an open request.');
+      const team = event.teams.find((item) => item.id === input.teamId);
+      if (!team?.recruiting || team.members.length >= event.teamLimit) fail(409, 'This team is not accepting requests.');
+      event.joinRequests = requests.filter((item) => item.accountId !== account.id);
+      event.joinRequests.push({ id: randomUUID(), accountId: account.id, teamId: team.id, status: 'Pending', answers: registrationAnswers(event.program, input.answers, { fail, field }) });
+    } else {
+      if (myTeam?.captainId !== account.id) fail(403, 'Only the captain can manage team requests.');
+      if (operation === 'team-recruiting') {
+        if (typeof input.recruiting !== 'boolean') fail(400, 'Choose a recruiting status.');
+        myTeam.recruiting = input.recruiting;
+      } else {
+        if (!['Accept', 'Decline'].includes(input.decision)) fail(400, 'Choose a response.');
+        const request = requests.find((item) => item.id === input.requestId && item.teamId === myTeam.id && item.status === 'Pending');
+        if (!request) fail(404, 'Team request not found.');
+        if (input.decision === 'Decline') request.status = 'Declined';
+        else {
+          if (myTeam.members.length >= event.teamLimit) fail(409, 'This team is full.');
+          if (!store.accounts.some((item) => item.id === request.accountId && !item.disabled) || event.teams.some((item) => item.members.includes(request.accountId))) {
+            fail(409, 'This participant is no longer available.');
+          }
+          myTeam.members.push(request.accountId);
+          (myTeam.registration ??= {})[request.accountId] = request.answers;
+          event.joinRequests = requests.filter((item) => item.accountId !== request.accountId);
+        }
+      }
+    }
+    return null;
+  }
   if (operation === 'create-team' || operation === 'join-team') {
     if (now >= Date.parse(event.registrationEnds)) fail(409, 'Registration is closed.');
     if (myTeam) fail(409, 'You already belong to a team in this hackathon.');
+    const answers = registrationAnswers(event.program, input.answers, { fail, field });
     if (operation === 'join-team') {
       const code = field(input, 'inviteCode', 16).toLowerCase();
       const team = event.teams.find((entry) => entry.inviteCode === code);
       if (!team) fail(404, 'Invite code not found.');
       if (team.members.length >= event.teamLimit) fail(409, 'This team is full.');
       team.members.push(account.id);
+      (team.registration ??= {})[account.id] = answers;
     } else {
       const name = field(input, 'name', 80);
       if (event.teams.some((team) => team.name.toLowerCase() === name.toLowerCase())) fail(409, 'That team name is already in use.');
-      event.teams.push({ id: randomUUID(), name, captainId: account.id, members: [account.id], inviteCode: randomBytes(8).toString('hex') });
+      event.teams.push({ id: randomUUID(), name, captainId: account.id, members: [account.id], inviteCode: randomBytes(8).toString('hex'), registration: { [account.id]: answers } });
     }
+    if (event.joinRequests) event.joinRequests = event.joinRequests.filter((item) => item.accountId !== account.id);
     return null;
   }
   if (operation === 'submit') {

@@ -10,6 +10,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { LandingPage } from './pages/LandingPage';
 import { AdminPage } from './pages/AdminPage';
 import { HackathonsPage } from './pages/HackathonsPage';
+import { CertificatePage } from './pages/CertificatePage';
 import { EventsPage } from './pages/EventsPage';
 import { CommunitiesPage, KnowledgePage } from './pages/KnowledgePages';
 import { ArticleDetailPage } from './pages/ArticleDetailPage';
@@ -128,6 +129,7 @@ function PortalRoutes() {
       <ScrollToTop />
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/verify/:code" element={<CertificatePage />} />
         <Route element={<WorkspaceLayout onOpenSearch={openSearch} />}>
           <Route path="/dashboard" element={<DashboardRoute role="user" />} />
           <Route path="/admin" element={<DashboardRoute role="admin" />} />

@@ -35,9 +35,25 @@ export type Hackathon = {
   submissionEnds: string;
   published: boolean;
   resultsPublished: boolean;
+  certificateCode?: string;
   teamCount: number;
   participantCount: number;
-  myTeam?: { id: string; name: string; captain: boolean; members: string[]; inviteCode?: string; submission?: ProjectSubmission };
-  entries?: { id: string; name: string; members: string[]; submission?: ProjectSubmission }[];
+  program?: HackathonProgram;
+  updates?: { id: string; audience: string; title: string; body: string; sentAt: string; recipients?: number }[];
+  recruitingTeams?: { id: string; name: string; size: number }[];
+  joinRequest?: { status: 'Pending' | 'Declined'; teamName?: string };
+  myTeam?: { id: string; name: string; captain: boolean; members: string[]; inviteCode?: string; submission?: ProjectSubmission; checkpoints?: Record<string, Checkpoint>; finalist?: boolean;
+    recruiting?: boolean; requests?: { id: string; name: string }[] };
+  entries?: { id: string; name: string; members: string[]; submission?: ProjectSubmission; checkpoints?: Record<string, Checkpoint>; finalist?: boolean;
+    answers?: { name: string; values: { label: string; answer: string }[] }[] }[];
   results: { id: string; name: string; title: string; score: number }[];
+};
+
+type Checkpoint = { url: string; submittedAt: string; status: 'Submitted' | 'Accepted' | 'Needs changes'; feedback?: string };
+export type HackathonProgram = {
+  theme: 'Indigo' | 'Crimson' | 'Forest';
+  banner: string;
+  links: { title: string; url: string; kind: 'Resource' | 'Webinar' | 'Community' | 'Sponsor' }[];
+  questions: string[];
+  milestones: { id: string; title: string; due: string }[];
 };

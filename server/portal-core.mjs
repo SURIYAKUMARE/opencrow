@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { createAccount, loadWorkspaceStore, updateWorkspaceStore } from './store.mjs';
-import { hackathonSnapshot, writeHackathon } from './hackathons.mjs';
+import { findCertificate, hackathonSnapshot, writeHackathon } from './hackathons.mjs';
 import { evaluateRepository } from './repository-evaluation.mjs';
 import { communityEventSnapshot, writeCommunityEvent } from './community-events.mjs';
 
@@ -17,7 +17,7 @@ const accountRoles = new Set(['admin', 'user']);
 
 export const ALLOWED_API_ACTIONS = new Set([
   'workspace', 'sign-in', 'sign-out', 'post', 'thread',
-  'comment', 'reply', 'idea', 'idea-vote', 'like', 'bookmark', 'inquiry', 'admin', 'hackathon', 'community-event',
+  'comment', 'reply', 'idea', 'idea-vote', 'like', 'bookmark', 'inquiry', 'admin', 'hackathon', 'community-event', 'certificate-verify',
 ]);
 
 function fail(status, message) {
@@ -352,6 +352,12 @@ export async function handlePortalRequest({ method, action, getHeader, readBodyT
     }
 
     const previousKey = sessionKey(getHeader('cookie'));
+    if (method === 'POST' && action === 'certificate-verify') {
+      const code = field(input, 'code', 48);
+      const certificate = findCertificate(await loadWorkspaceStore(), code);
+      if (!certificate) fail(404, 'Certificate not found.');
+      return { status: 200, headers: buildResponseHeaders(), body: certificate };
+    }
     if (method === 'POST' && action === 'sign-in') {
       const username = field(input, 'username', 80).toLowerCase();
       const password = typeof input.password === 'string' ? input.password : '';
