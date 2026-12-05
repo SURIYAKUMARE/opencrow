@@ -340,7 +340,7 @@ export const ChallengesPage: React.FC = () => {
 
       <div className="grid gap-5 md:grid-cols-3">
         {CHALLENGES.map((ch) => (
-          <div key={ch.id} className="cc-card flex flex-col justify-between p-5">
+          <div key={ch.id} id={ch.id} className="cc-card scroll-mt-24 flex flex-col justify-between p-5">
             <div>
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-[var(--oc-accent)]">{ch.technology}</span>

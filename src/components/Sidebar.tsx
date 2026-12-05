@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   Award, Bookmark, BookOpen, Box, CalendarDays, Code2, Compass, GraduationCap, LayoutGrid, Newspaper,
-  ChevronDown, FileText, Globe, LifeBuoy, MessageSquare, Radio, Sparkles, Trophy, Users, Video, X,
+  BriefcaseBusiness, ChevronDown, ClipboardList, Database, FileText, Globe, LifeBuoy, MessageSquare, Radio, Sparkles, Trophy, Users, Video, X,
 } from 'lucide-react';
 import { dashboardPath, usePortal } from '../context/PortalContext';
 
@@ -16,9 +16,18 @@ export const WORKSPACE_NAV = [
   {
     label: 'Workspace',
     links: [
-      { label: 'AI projects', to: '/articles', icon: Code2 },
       { label: 'Workshops & events', to: '/events', icon: CalendarDays },
       { label: 'Hackathons', to: '/hackathons', icon: Trophy },
+    ],
+  },
+  {
+    label: 'Practice',
+    links: [
+      { label: 'MCQ practice', to: '/challenges', icon: ClipboardList },
+      { label: 'Coding practice', to: '/practice/coding', icon: Code2 },
+      { label: 'Projects', to: '/articles', icon: Box },
+      { label: 'Company preparation', to: '/interview-questions', icon: BriefcaseBusiness },
+      { label: 'SQL practice', to: '/practice/sql', icon: Database },
     ],
   },
   {
@@ -26,13 +35,13 @@ export const WORKSPACE_NAV = [
     links: [
       { label: 'Learning tracks', to: '/learn', icon: GraduationCap },
       { label: 'Tools & models', to: '/technologies', icon: Box },
-      { label: 'Skill challenges', to: '/challenges', icon: Trophy },
       { label: 'Certifications', to: '/certification', icon: Award },
     ],
   },
   {
     label: 'Library',
     links: [
+      { label: 'Study notes', to: '/notes', icon: FileText },
       { label: 'Ebooks', to: '/ebooks', icon: BookOpen },
       { label: 'Videos', to: '/videos', icon: Video },
       { label: 'AI knowledge & ethics', to: '/ai-knowledge', icon: Globe },
@@ -53,8 +62,8 @@ export const WORKSPACE_NAV = [
   {
     label: 'Careers',
     links: [
+      { label: 'Resume builder', to: '/resume', icon: FileText },
       { label: 'AI jobs', to: '/jobs', icon: Compass },
-      { label: 'Interview practice', to: '/interview-questions', icon: FileText },
     ],
   },
 ];

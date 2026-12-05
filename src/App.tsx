@@ -11,6 +11,7 @@ import { LandingPage } from './pages/LandingPage';
 import { AdminPage } from './pages/AdminPage';
 import { HackathonsPage } from './pages/HackathonsPage';
 import { CertificatePage } from './pages/CertificatePage';
+import { PracticeEditor, ResumeBuilderPage, StudyNotesPage } from './pages/PracticePages';
 import { EventsPage } from './pages/EventsPage';
 import { CommunitiesPage, KnowledgePage } from './pages/KnowledgePages';
 import { ArticleDetailPage } from './pages/ArticleDetailPage';
@@ -63,8 +64,11 @@ const ScrollToTop: React.FC = () => {
 
 function WorkspaceLayout({ onOpenSearch }: { onOpenSearch: () => void }) {
   const { user, loadingWorkspace } = usePortal();
+  const { pathname } = useLocation();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [dashboardMenuOpen, setDashboardMenuOpen] = useState(false);
+  const memberDashboard = user?.role === 'user' && pathname === '/dashboard';
 
   if (loadingWorkspace) {
     return <main id="main-content" tabIndex={-1} className="oc-workspace-page cc-muted" role="status">Loading workspace…</main>;
@@ -73,21 +77,24 @@ function WorkspaceLayout({ onOpenSearch }: { onOpenSearch: () => void }) {
 
   function toggleNavigation() {
     if (window.matchMedia('(min-width: 1024px)').matches) {
-      setSidebarCollapsed((collapsed) => !collapsed);
+      if (memberDashboard) setDashboardMenuOpen((open) => !open);
+      else setSidebarCollapsed((collapsed) => !collapsed);
     } else {
       setMobileSidebarOpen(true);
     }
   }
 
   return (
-    <div className="oc-workspace-shell flex min-h-screen">
+    <div className={'oc-workspace-shell flex min-h-screen' + (memberDashboard ? ' oc-member-shell' : '')
+      + (memberDashboard && !dashboardMenuOpen ? ' oc-member-menu-closed' : '')}>
       <Sidebar
         mobileOpen={mobileSidebarOpen}
-        collapsed={sidebarCollapsed}
+        collapsed={!memberDashboard && sidebarCollapsed}
         onCloseMobile={() => setMobileSidebarOpen(false)}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Header onToggleNavigation={toggleNavigation} sidebarCollapsed={sidebarCollapsed} onOpenSearch={onOpenSearch} />
+        <Header onToggleNavigation={toggleNavigation} sidebarCollapsed={memberDashboard ? !dashboardMenuOpen : sidebarCollapsed}
+          onOpenSearch={onOpenSearch} memberDashboard={memberDashboard} />
         <main id="main-content" tabIndex={-1} className="flex-1"><Outlet /></main>
         <Footer />
       </div>
@@ -190,6 +197,10 @@ function PortalRoutes() {
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/certification" element={<CertificationPage />} />
           <Route path="/challenges" element={<ChallengesPage />} />
+          <Route path="/practice/coding" element={<PracticeEditor key="code" mode="code" />} />
+          <Route path="/practice/sql" element={<PracticeEditor key="sql" mode="sql" />} />
+          <Route path="/notes" element={<StudyNotesPage />} />
+          <Route path="/resume" element={<ResumeBuilderPage />} />
           <Route path="/stories" element={<StoriesPage />} />
           <Route path="/chapters" element={<ChaptersPage />} />
           <Route path="/mvp" element={<MvpPage />} />

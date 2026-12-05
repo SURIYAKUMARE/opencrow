@@ -224,7 +224,12 @@ export const InterviewQuestionsPage: React.FC = () => {
 
   return (
     <div className="oc-workspace-page">
-      <PageHeading title="Interview practice" description="Practice common machine learning concepts with explanations and links to the documentation." />
+      <PageHeading title="Company preparation" description="Prepare for technical screening and review common AI interview questions." />
+      <div className="mb-5 grid gap-3 sm:grid-cols-3" aria-label="Interview preparation plan">
+        <Link className="oc-metric" to="/practice/coding"><strong>Coding screen</strong><small>Practice writing functions and checking edge cases.</small></Link>
+        <Link className="oc-metric" to="/practice/sql"><strong>Data interview</strong><small>Practice joins, filtering, and grouped results.</small></Link>
+        <Link className="oc-metric" to="/resume"><strong>Project discussion</strong><small>Summarize your role, technical choices, and outcomes.</small></Link>
+      </div>
       {!INTERVIEW_QUESTIONS.length && <EmptyState icon={HelpCircle} title="No interview questions yet"><Link className="oc-secondary-button" to="/forums">Browse discussions</Link></EmptyState>}
 
       <div className="mb-5 flex flex-wrap gap-2">
@@ -232,6 +237,7 @@ export const InterviewQuestionsPage: React.FC = () => {
           <button
             key={t}
             type="button"
+            aria-pressed={techFilter === t}
             onClick={() => setTechFilter(t)}
             className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
               techFilter === t ? 'bg-[var(--mainBlue)] text-white' : 'cc-card cc-muted'

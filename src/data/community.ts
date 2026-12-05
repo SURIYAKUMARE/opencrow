@@ -33,6 +33,28 @@ export const INTERVIEW_QUESTIONS: InterviewQuestion[] = [
 export const CERTIFICATIONS: CertificationExam[] = [];
 export const CHALLENGES: SkillChallenge[] = [
   {
+    id: 'programming-fundamentals',
+    title: 'Programming fundamentals',
+    technology: 'JavaScript',
+    difficulty: 'Easy',
+    questions: [
+      { question: 'Which collection is designed to keep each value at most once?', options: ['Array', 'Set', 'String'], correctIndex: 1, explanation: 'A Set keeps one copy of each distinct value.' },
+      { question: 'What does a loop over every item in a list of length n usually take?', options: ['Constant time', 'Quadratic time', 'Linear time'], correctIndex: 2, explanation: 'A single pass performs work proportional to the length of the list.' },
+      { question: 'Which array operation returns a new list containing only matching items?', options: ['filter', 'map', 'join'], correctIndex: 0, explanation: 'filter keeps the items for which the predicate returns a truthy value.' },
+    ],
+  },
+  {
+    id: 'sql-fundamentals',
+    title: 'SQL fundamentals',
+    technology: 'SQL',
+    difficulty: 'Easy',
+    questions: [
+      { question: 'Which clause determines the order of returned rows?', options: ['WHERE', 'ORDER BY', 'GROUP BY'], correctIndex: 1, explanation: 'ORDER BY defines how the result rows are sorted.' },
+      { question: 'Which join preserves every row from the left-hand table?', options: ['LEFT JOIN', 'INNER JOIN', 'CROSS JOIN'], correctIndex: 0, explanation: 'A left join preserves unmatched rows and supplies NULL for columns from the right.' },
+      { question: 'Which clause filters grouped results after aggregation?', options: ['FROM', 'WHERE', 'HAVING'], correctIndex: 2, explanation: 'HAVING evaluates conditions against the grouped rows.' },
+    ],
+  },
+  {
     id: 'model-evaluation-basics',
     title: 'Model evaluation basics',
     technology: 'Machine learning',
