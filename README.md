@@ -26,7 +26,9 @@ Under **Admin dashboard → Programs**, select **Workshops & events** to add or 
 
 The hackathon editor has three steps for branding, registration and deadlines, and event links. Captains can share private invite codes or list their teams for join requests. Organizers can search teams, download a CSV, and review checkpoint artifact links. Announcements appear inside the event for the selected registered teams. Registration answers and checkpoint feedback are visible only to their intended audience.
 
-Members of submitting teams can publish a participation certificate after results go live. Its verification link displays the member’s name and the event title publicly until the member revokes it.
+Members of submitting teams can publish a participation certificate after results go live. Its verification link and locally generated QR code display the member’s name and the event title publicly until the member revokes the link.
+
+Set `RESEND_API_KEY` and `OPENCROW_EMAIL_FROM` (a verified sender) in the server environment to enable hackathon emails. Registration confirmations are sent automatically to participants whose OpenCrow username is an email address. In a published event’s **Email notifications** panel, administrators can send unsent confirmations, missing-submission reminders before the deadline, and notices to shortlisted finalists. Delivery status counts messages accepted by the provider. For audiences over 100, send the next batch from the same panel.
 
 ### Repository evaluation
 

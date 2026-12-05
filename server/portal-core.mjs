@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import { createAccount, loadWorkspaceStore, updateWorkspaceStore } from './store.mjs';
 import { findCertificate, hackathonSnapshot, writeHackathon } from './hackathons.mjs';
 import { evaluateRepository } from './repository-evaluation.mjs';
+import { deliverHackathonEmail, finishHackathonEmail } from './hackathon-mail.mjs';
 import { communityEventSnapshot, writeCommunityEvent } from './community-events.mjs';
 
 const derive = promisify(scrypt);
@@ -425,6 +426,17 @@ export async function handlePortalRequest({ method, action, getHeader, readBodyT
       return { workspace: snapshot(store, sessionAccount(store, previousKey)), result };
     });
     let responseBody = body;
+    if (action === 'hackathon' && body.result?.mail) {
+      const target = body.result.mail;
+      const outcome = await deliverHackathonEmail(target);
+      responseBody = await updateWorkspaceStore((store) => {
+        finishHackathonEmail(store, target, outcome);
+        return { workspace: snapshot(store, sessionAccount(store, previousKey)), result: null };
+      });
+      if (input.operation === 'send-email' && outcome !== 'accepted') {
+        fail(502, outcome === 'rejected' ? 'The email provider rejected this batch. Check the sender configuration.' : 'Delivery could not be confirmed. Retry the batch from this event.');
+      }
+    }
     if (action === 'hackathon' && body.result?.evaluation) {
       const target = body.result.evaluation;
       const evaluation = await evaluateRepository(target);

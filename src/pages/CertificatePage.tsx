@@ -1,8 +1,29 @@
 import { useEffect, useState } from 'react';
 import { Award } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
+import { toDataURL } from 'qrcode';
 
 type Certificate = { name: string; event: string; issuedAt: string };
+
+function VerificationQr({ code }: { code: string }) {
+  const [image, setImage] = useState('');
+  const [failed, setFailed] = useState(false);
+  const url = new URL('/verify/' + code, window.location.origin).href;
+  useEffect(() => {
+    let active = true;
+    toDataURL(url, { width: 192, margin: 4, errorCorrectionLevel: 'M' })
+      .then((value) => { if (active) setImage(value); })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [url]);
+  return <figure className="mt-5 inline-grid justify-items-center gap-2">
+    {image && <img src={image} alt="QR code for this OpenCrow certificate verification page" width={192} height={192} />}
+    <figcaption className="max-w-sm break-all text-sm cc-muted">
+      {image ? 'Scan to verify this certificate' : failed ? 'Verify this certificate at' : 'Preparing verification QR code'}
+      <a className="mt-1 block underline" href={url}>{url}</a>
+    </figcaption>
+  </figure>;
+}
 
 export function CertificatePage() {
   const { code } = useParams();
@@ -31,6 +52,7 @@ export function CertificatePage() {
         <p className="mt-4 text-xl font-semibold">{result.name}</p>
         <p className="mt-1">{result.event}</p>
         <p className="mt-2 text-sm cc-muted">Issued by OpenCrow on {new Intl.DateTimeFormat(undefined, { dateStyle: 'long' }).format(new Date(result.issuedAt))}</p>
+        {code && <VerificationQr key={code} code={code} />}
       </> : <p role="status">{unavailable ? 'Verification is temporarily unavailable.' : result === null ? 'Certificate not found or no longer public.' : 'Verifying certificate…'}</p>}
       <div className="mt-5 flex justify-center gap-2 print:hidden">
         {result && <button type="button" className="oc-dashboard-primary" onClick={() => window.print()}>Print certificate</button>}

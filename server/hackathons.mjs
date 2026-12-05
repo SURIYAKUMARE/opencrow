@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { githubRepository, strongestOverlap } from './repository-evaluation.mjs';
 import { cleanProgram, programUpdates, registrationAnswers, writeProgramAction } from './hackathon-program.mjs';
+import { mailSummary, reserveHackathonEmail } from './hackathon-mail.mjs';
 
 function visibleEvaluation(teams, team, resultsPublished, admin) {
   const evaluation = team.submission.evaluation;
@@ -32,7 +33,7 @@ function evaluationRequest(event, team, full) {
 export function hackathonSnapshot(store, account) {
   const admin = account.role === 'admin';
   const names = new Map(store.accounts.map(({ id, name }) => [id, name]));
-  return store.hackathons.filter((event) => admin || event.published).map(({ teams, updates, certificates = [], joinRequests = [], ...event }) => {
+  return store.hackathons.filter((event) => admin || event.published).map(({ teams, updates, mail, certificates = [], joinRequests = [], ...event }) => {
     const myTeam = teams.find((team) => team.members.includes(account.id));
     const request = joinRequests.find((item) => item.accountId === account.id);
     const results = event.resultsPublished ? teams.filter((team) => team.submission?.score != null).map((team) => ({
@@ -40,6 +41,7 @@ export function hackathonSnapshot(store, account) {
     })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)) : [];
     return {
       ...event, updates: programUpdates({ updates }, myTeam, account),
+      ...(admin && { emailStatus: mailSummary(store, { ...event, teams, mail }) }),
       certificateCode: certificates.find((certificate) => certificate.accountId === account.id)?.code,
       ...(event.published && {
         recruitingTeams: teams.filter((team) => team.recruiting && team.members.length < event.teamLimit)
@@ -88,7 +90,7 @@ export function findCertificate(store, code) {
 
 export function writeHackathon(store, account, input, { fail, field, httpsUrl }) {
   const { operation } = input;
-  const isOrganizerAction = ['save', 'score', 'publish-results', 'evaluate', 'broadcast', 'finalist', 'checkpoint-review'].includes(operation);
+  const isOrganizerAction = ['save', 'score', 'publish-results', 'evaluate', 'broadcast', 'finalist', 'checkpoint-review', 'send-email'].includes(operation);
   if (isOrganizerAction && account.role !== 'admin') fail(403, 'Only administrators can organize hackathons.');
   if (operation === 'save') {
     const existing = input.id && store.hackathons.find((event) => event.id === input.id);
@@ -123,6 +125,7 @@ export function writeHackathon(store, account, input, { fail, field, httpsUrl })
 
   const event = store.hackathons.find((record) => record.id === input.id);
   if (!event || !event.published) fail(404, 'Hackathon not found.');
+  if (operation === 'send-email') return { mail: reserveHackathonEmail(store, event, input.kind, { fail }) };
   const myTeam = event.teams.find((team) => team.members.includes(account.id));
   if (operation === 'certificate-issue' || operation === 'certificate-revoke') {
     if (!event.resultsPublished || !myTeam?.submission) fail(409, 'Certificates are available to submitting teams once results are published.');
@@ -165,6 +168,8 @@ export function writeHackathon(store, account, input, { fail, field, httpsUrl })
           myTeam.members.push(request.accountId);
           (myTeam.registration ??= {})[request.accountId] = request.answers;
           event.joinRequests = requests.filter((item) => item.accountId !== request.accountId);
+          const mail = reserveHackathonEmail(store, event, 'registration', { fail, automaticId: request.accountId });
+          return mail ? { mail } : null;
         }
       }
     }
@@ -187,7 +192,8 @@ export function writeHackathon(store, account, input, { fail, field, httpsUrl })
       event.teams.push({ id: randomUUID(), name, captainId: account.id, members: [account.id], inviteCode: randomBytes(8).toString('hex'), registration: { [account.id]: answers } });
     }
     if (event.joinRequests) event.joinRequests = event.joinRequests.filter((item) => item.accountId !== account.id);
-    return null;
+    const mail = reserveHackathonEmail(store, event, 'registration', { fail, automaticId: account.id });
+    return mail ? { mail } : null;
   }
   if (operation === 'submit') {
     if (now >= Date.parse(event.submissionEnds)) fail(409, 'Submissions are closed.');

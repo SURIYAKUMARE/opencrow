@@ -36,6 +36,10 @@ export type Hackathon = {
   published: boolean;
   resultsPublished: boolean;
   certificateCode?: string;
+  emailStatus?: {
+    configured: boolean;
+    groups: Record<'registration' | 'missing' | 'finalist', { sent: number; remaining: number; status: 'idle' | 'sending' | 'uncertain' }>;
+  };
   teamCount: number;
   participantCount: number;
   program?: HackathonProgram;
