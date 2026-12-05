@@ -78,8 +78,14 @@ export const WORKSPACE_NAV = [
 export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, collapsed, onCloseMobile }) => {
   const { theme, user } = usePortal();
   const dialog = useRef<HTMLDialogElement>(null);
-  const groups = WORKSPACE_NAV.map((group) => group.label === 'Workspace' && user ? {
-    ...group, links: [...group.links, { label: 'Saved resources', to: '/saved', icon: Bookmark }],
+  const homePath = dashboardPath(user?.role);
+  const groups = WORKSPACE_NAV.map((group) => group.label === 'Workspace' ? {
+    ...group,
+    links: [
+      { label: user ? 'Dashboard' : 'Home', to: homePath, icon: LayoutGrid },
+      ...group.links,
+      ...(user ? [{ label: 'Saved resources', to: '/saved', icon: Bookmark }] : []),
+    ],
   } : group);
   const { pathname } = useLocation();
   const activeGroup = groups.find((group) => group.links.some(({ to }) => pathname === to || pathname.startsWith(to + '/')))?.label;
@@ -125,7 +131,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, collapsed, onClose
             {filter && <button type="button" aria-label="Clear navigation filter" onClick={() => setFilter('')}><X size={15} aria-hidden="true" /></button>}
           </div>
         )}
-        {!collapsed && !matchingGroups.length && <p className="oc-rail-empty" role="status">No pages match your search.</p>}
+        {(mobile || !collapsed) && !matchingGroups.length && <p className="oc-rail-empty" role="status">No pages match your search.</p>}
         {(mobile || !collapsed ? matchingGroups : groups).map((group) => {
           const primary = group.label === 'Workspace';
           const compact = !mobile && collapsed;
@@ -139,14 +145,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, collapsed, onClose
                 <span><GroupIcon size={17} aria-hidden="true" />{group.label}</span><ChevronDown size={15} aria-hidden="true" />
               </button>}
             <div id={panelId} hidden={!linksVisible}>
-            {primary && (!query || compact) && (
-              <NavLink className="oc-rail-link" to={dashboardPath(user?.role)} end onClick={onCloseMobile}
-                aria-label={user ? 'Dashboard' : 'Home'} title={user ? 'Dashboard' : 'Home'}>
-                <LayoutGrid size={17} aria-hidden="true" /> <span className="oc-rail-label">{user ? 'Dashboard' : 'Home'}</span>
-              </NavLink>
-            )}
             {group.links.map(({ label, to, icon: Icon }) => (
-              <NavLink className="oc-rail-link" key={to} to={to} onClick={onCloseMobile} aria-label={label} title={label}>
+              <NavLink className="oc-rail-link" key={to} to={to} end={to === homePath}
+                onClick={onCloseMobile} aria-label={label} title={label}>
                 <Icon size={17} aria-hidden="true" /> <span className="oc-rail-label">{label}</span>
               </NavLink>
             ))}
