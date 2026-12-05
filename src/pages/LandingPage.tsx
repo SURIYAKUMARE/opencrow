@@ -44,8 +44,8 @@ export function LandingPage() {
               <a className="oc-home-hero-secondary" href="#home-partners">Meet our partners <ArrowDown size={16} aria-hidden="true" /></a>
             </div>
           </div>
-          <img className="oc-home-hero-art" src="/opencrow-crow-hero.webp"
-            alt="" width={1080} height={720} fetchPriority="high" />
+          <img className="oc-home-hero-art" src="/opencrow-landing-ai.jpg"
+            alt="" width={1600} height={900} fetchPriority="high" />
         </section>
 
         <section id="home-partners" className="oc-home-partners" aria-labelledby="home-partners-heading">

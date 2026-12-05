@@ -294,9 +294,10 @@ html { scrollbar-color: color-mix(in srgb, var(--oc-accent) 34%, var(--oc-divide
 .oc-sign-in-layout { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); }
 .oc-sign-in-art {
   background-color: var(--oc-black);
-  background-image: url('/opencrow-crow-hero.webp');
+  background-image: url('/opencrow-landing-ai.jpg');
   background-position: center;
-  background-size: cover;
+  background-repeat: no-repeat;
+  background-size: contain;
 }
 .oc-sign-in-brand {
   display: block;
@@ -379,7 +380,7 @@ html { scrollbar-color: color-mix(in srgb, var(--oc-accent) 34%, var(--oc-divide
 @media (max-width: 680px) {
   .oc-sign-in { max-width: 29rem; }
   .oc-sign-in-layout { grid-template-columns: minmax(0, 1fr); }
-  .oc-sign-in-art { display: none; }
+  .oc-sign-in-art { height: min(34vw, 142px); }
 }
 @media (max-width: 480px) {
   .oc-sign-in-content { padding-top: 32px; padding-bottom: 24px; }
