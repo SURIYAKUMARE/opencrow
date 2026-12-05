@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, CheckCircle2, CircleX, Download, Play, RotateCcw } from 'lucide-react';
 import { PageHeading } from '../components/PageHeading';
 import { CODING_EXERCISES, SQL_EXERCISES, STUDY_NOTES } from '../data/practice';
+import { ALGOTUTOR_NOTES, ALGOTUTOR_NOTES_PORTAL } from '../data/algotutor';
 import { PRACTICE_MODES, usePracticeActivity } from '../data/practice-activity';
 import type { PracticeMode } from '../data/practice-activity';
 import { usePortal } from '../context/PortalContext';
@@ -214,6 +215,7 @@ export function StudyNotesPage() {
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
   const notes = STUDY_NOTES.filter((note) => [note.title, note.subject, ...note.points].join(' ').toLowerCase().includes(query));
+  const imported = ALGOTUTOR_NOTES.filter((note) => [note.title, note.subject, 'AlgoTutor'].join(' ').toLowerCase().includes(query));
   return (
     <div className="oc-workspace-page">
       <PageHeading title="Study notes" description="Review programming, SQL, AI evaluation, and interview fundamentals.">
@@ -232,8 +234,25 @@ export function StudyNotesPage() {
             </ul>
           </article>
         ))}
-        {!notes.length && <p className="cc-muted">No notes match your search.</p>}
+          {!notes.length && !imported.length && <p className="cc-muted">No notes match your search.</p>}
       </div>
+        {imported.length > 0 && (
+          <section className="mt-7" aria-labelledby="algotutor-notes">
+            <h2 className="cc-heading mb-3 text-xl font-bold" id="algotutor-notes">AlgoTutor notes</h2>
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {imported.map((note) => (
+                <li key={note.id} className="oc-panel flex flex-col items-start gap-3 p-5">
+                  <span className="oc-category-tag">{note.subject}</span>
+                  <h3 className="cc-heading font-semibold">{note.title}</h3>
+                  <a className="oc-secondary-button mt-auto" href={note.pdf ?? ALGOTUTOR_NOTES_PORTAL}
+                    target="_blank" rel="noreferrer">
+                    {note.pdf ? 'Open PDF' : 'Open AlgoTutor notes'} <ArrowUpRight size={15} aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
     </div>
   );
 }

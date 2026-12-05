@@ -1,3 +1,5 @@
+import { ALGOTUTOR_PROJECTS } from './algotutor';
+
 export interface SourceResource {
   id: string;
   title: string;
@@ -251,7 +253,7 @@ export const COMMUNITY_SOURCES: SourceResource[] = [
 
 export const CATALOG_SECTIONS = {
   books: { label: 'Ebooks', path: '/ebooks', resources: BOOKS },
-  projects: { label: 'Projects', path: '/articles', resources: PROJECTS },
+  projects: { label: 'Projects', path: '/articles', resources: [...PROJECTS, ...ALGOTUTOR_PROJECTS] },
   datasets: { label: 'Datasets', path: '/articles', resources: DATASETS },
   videos: { label: 'Videos', path: '/videos', resources: VIDEOS },
   blogs: { label: 'Engineering blogs', path: '/blogs', resources: ENGINEERING_BLOGS },
