@@ -9,9 +9,6 @@ import type { ActivityResult, LearningPathChange, LearningPathStep, TechnologyAc
 import type { LearningCertificateChange, LearningCertificateState } from '../types/certificate';
 
 export type AccountRole = 'user' | 'admin' | 'superadmin';
-type AuthEntryMode = 'password' | 'register';
-type SignInOtpPurpose = 'sign-in' | 'register';
-type AuthOtpRequest = { purpose: SignInOtpPurpose | 'reset-password'; email: string; name?: string; password?: string };
 
 export function isAdministrator(role?: AccountRole) {
   return role === 'admin' || role === 'superadmin';
@@ -84,7 +81,6 @@ interface Workspace {
   users: ManagedUser[];
   hackathons: Hackathon[];
   communityEvents: CommunityEvent[];
-  emailAuthEnabled?: boolean;
   practiceCompilerEnabled?: boolean;
 }
 
@@ -106,9 +102,6 @@ interface PortalContextValue extends Workspace {
   setThemeMode: (mode: 'dark' | 'light') => void;
   loadingWorkspace: boolean;
   signIn: (username: string, password: string) => Promise<UserSession>;
-  sendAuthOtp: (input: AuthOtpRequest) => Promise<{ message: string; cooldownSeconds: number }>;
-  verifyAuthOtp: (input: { purpose: SignInOtpPurpose; email: string; code: string }) => Promise<UserSession>;
-  resetPassword: (input: { email: string; code: string; password: string }) => Promise<{ ok: boolean }>;
   signOut: () => Promise<boolean>;
   updateProfile: (profile: ProfileDetails) => Promise<ProfileDetails>;
   changePassword: (input: { currentPassword: string; newPassword: string }) => Promise<{ ok: boolean }>;
@@ -126,8 +119,6 @@ interface PortalContextValue extends Workspace {
   completeTechnologyActivity: (change: TechnologyActivityChange) => Promise<ActivityResult>;
   updateLearningCertificate: (change: LearningCertificateChange) => Promise<boolean>;
   submitInquiry: (input: Pick<Inquiry, 'category' | 'subject' | 'message' | 'email'>) => Promise<boolean>;
-  authModalMode: AuthEntryMode | null;
-  setAuthModalOpen: (open: boolean, mode?: AuthEntryMode) => void;
   contributeModalOpen: boolean;
   setContributeModalOpen: (open: boolean) => void;
   contributeDefaultType: Contribution;
@@ -147,7 +138,6 @@ const EMPTY_WORKSPACE: Workspace = {
   catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null, users: [], hackathons: [], communityEvents: [],
   technologyPath: [], technologyActivity: {},
   learningCertificates: { eligible: false, currentCode: null, issued: [] },
-  emailAuthEnabled: false,
 };
 
 async function request<T>(action: string, input?: object, signal?: AbortSignal): Promise<T> {
@@ -181,7 +171,6 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   });
   const [workspace, setWorkspace] = useState(EMPTY_WORKSPACE);
   const [loadingWorkspace, setLoadingWorkspace] = useState(true);
-  const [authModalMode, setAuthModalMode] = useState<AuthEntryMode | null>(null);
   const [contributeModalOpen, setContributeModalOpen] = useState(false);
   const [contributeDefaultType, setContributeDefaultType] = useState<Contribution>('article');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -217,31 +206,8 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const updated = await request<Workspace>('sign-in', { username, password });
       if (!updated.user) throw new Error('Sign-in failed.');
       setWorkspace(updated);
-      setAuthModalOpen(false);
       return updated.user;
     });
-  }
-
-  function setAuthModalOpen(open: boolean, mode: AuthEntryMode = 'password') {
-    setAuthModalMode(open ? mode : null);
-  }
-
-  function sendAuthOtp(input: AuthOtpRequest) {
-    return enqueue(() => request<{ ok: boolean; message: string; cooldownSeconds: number }>('auth-otp-send', input));
-  }
-
-  function verifyAuthOtp(input: { purpose: SignInOtpPurpose; email: string; code: string }) {
-    return enqueue(async () => {
-      const updated = await request<Workspace>('auth-otp-verify', input);
-      if (!updated.user) throw new Error('Verification failed.');
-      setWorkspace(updated);
-      setAuthModalOpen(false);
-      return updated.user;
-    });
-  }
-
-  function resetPassword(input: { email: string; code: string; password: string }) {
-    return enqueue(() => request<{ ok: boolean }>('auth-otp-verify', { ...input, purpose: 'reset-password' }));
   }
 
   async function signOut() {
@@ -263,9 +229,8 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return result;
       } catch (error) {
         if (error instanceof Error && 'status' in error && error.status === 401) {
-          setWorkspace((current) => ({ ...EMPTY_WORKSPACE, emailAuthEnabled: current.emailAuthEnabled }));
+          setWorkspace(EMPTY_WORKSPACE);
           setContributeModalOpen(false);
-          setAuthModalOpen(true);
         }
         throw error;
       }
@@ -273,10 +238,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }
 
   async function perform(action: string, input: object, confirmation?: string) {
-    if (!workspace.user) {
-      setAuthModalOpen(true);
-      return false;
-    }
+    if (!workspace.user) return false;
     try {
       await mutate(action, input);
       if (confirmation) showToast(confirmation);
@@ -297,10 +259,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }
 
   function openContribute(type: Contribution = 'article') {
-    if (!workspace.user) {
-      setAuthModalOpen(true);
-      return;
-    }
+    if (!workspace.user) return;
     setContributeDefaultType(isAdministrator(workspace.user.role) ? type : 'forum');
     setContributeModalOpen(true);
   }
@@ -309,7 +268,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     <PortalContext.Provider value={{
       ...workspace, technologyPath: workspace.technologyPath ?? [], technologyActivity: workspace.technologyActivity ?? {},
       learningCertificates: workspace.learningCertificates ?? EMPTY_WORKSPACE.learningCertificates,
-      theme, setThemeMode, loadingWorkspace, signIn, sendAuthOtp, verifyAuthOtp, resetPassword, signOut,
+      theme, setThemeMode, loadingWorkspace, signIn, signOut,
       updateProfile: (profile) => mutate<ProfileDetails>('profile', profile),
       changePassword: (input) => mutate<{ ok: boolean }>('password-change', input),
       deleteAccount: (input) => mutate<{ ok: boolean }>('account-delete', input),
@@ -331,7 +290,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       eventAction: (operation, fields, confirmation) => perform('community-event', { ...fields, operation }, confirmation),
       createUser,
       updateUserAccess: (id, change) => perform('admin', { id, ...change, operation: 'user-access' }, 'Account access updated'),
-      authModalMode, setAuthModalOpen, contributeModalOpen, setContributeModalOpen,
+      contributeModalOpen, setContributeModalOpen,
       contributeDefaultType, openContribute, toastMessage, showToast,
     }}>
       {children}

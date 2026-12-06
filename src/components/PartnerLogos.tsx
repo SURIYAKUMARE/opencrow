@@ -10,26 +10,6 @@ const partnerLogos = [
   { file: 'eval8-ai.png', name: 'Eval8 AI', website: 'https://www.eval8.ai/', width: 170, height: 170 },
 ];
 
-export function PartnerLogoStrip() {
-  return (
-    <div className="oc-partner-strip" aria-hidden="true">
-      <div className="oc-partner-strip-window">
-        <div className="oc-partner-strip-track">
-          {[false, true].map((repeat) => (
-            <div className="oc-partner-strip-group" key={String(repeat)} data-repeat={repeat}>
-              {partnerLogos.map(({ file, width, height }) => (
-                <div className="oc-partner-strip-tile" key={file}>
-                  <img src={'/hero-logos/' + file} alt="" width={width} height={height} decoding="async" />
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function PartnerLogos() {
   return (
     <ul className="oc-partner-logos">

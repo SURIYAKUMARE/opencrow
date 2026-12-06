@@ -15,7 +15,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarCollapsed, onOpenSearch, memberDashboard }) => {
-  const { theme, setThemeMode, user, signOut, setAuthModalOpen, openContribute, bookmarkedIds } = usePortal();
+  const { theme, setThemeMode, user, signOut, openContribute, bookmarkedIds } = usePortal();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [accountOpen, setAccountOpen] = useState(false);
@@ -116,9 +116,9 @@ export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarColla
             )}
           </div>
         ) : (
-          <button className="oc-secondary-button oc-header-signin" type="button" onClick={() => setAuthModalOpen(true)}>
+          <Link className="oc-secondary-button oc-header-signin" to="/">
             <User size={17} aria-hidden="true" /> Sign in
-          </button>
+          </Link>
         )}
       </div>
     </header>
