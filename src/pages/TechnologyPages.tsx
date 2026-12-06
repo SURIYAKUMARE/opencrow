@@ -4,6 +4,7 @@ import { EmptyState } from '../components/EmptyState';
 import { PageHeading } from '../components/PageHeading';
 import { PostCard } from '../components/PostCard';
 import { learningPathHref, SaveTechnologyHub } from '../components/LearningPath';
+import { TechnologyLesson } from '../components/TechnologyLesson';
 import { usePortal } from '../context/PortalContext';
 import { TECHNOLOGIES } from '../data/content';
 import { TECHNOLOGY_GUIDES } from '../data/technology-guides';
@@ -187,6 +188,7 @@ function TechnologyHub({ topic, search }: { topic: TechnologyItem; search: strin
         <Link to={directoryPath + search} className="oc-secondary-button"><ArrowLeft size={16} aria-hidden="true" /> All technologies</Link>
         <SaveTechnologyHub key={topic.slug} slug={topic.slug} name={topic.name} />
         <Link className="oc-secondary-button" to={learningPathHref(user?.role)}>My learning path</Link>
+        <Link className="oc-secondary-button" to={{ search, hash: '#technology-lesson' }}>Learning materials</Link>
       </PageHeading>
 
       <section className="oc-panel mb-5" aria-labelledby="technology-start">
@@ -201,8 +203,7 @@ function TechnologyHub({ topic, search }: { topic: TechnologyItem; search: strin
             <div><dt>Trade-off</dt><dd>{guide.tradeoff}</dd></div>
           </dl>
           <div className="oc-tech-exercise">
-            <h3 className="cc-heading font-semibold">Try this project</h3>
-            <p className="mt-2 text-sm cc-muted">{guide.exercise}</p>
+            <h3 className="cc-heading font-semibold">Documentation and practice links</h3>
             <div className="mt-4 flex flex-wrap gap-2">
               {guide.docs.map(({ href, label }) => <a key={href} className="oc-secondary-button" href={href} target="_blank" rel="noopener noreferrer">
                 {label}<ArrowUpRight size={16} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
@@ -215,6 +216,8 @@ function TechnologyHub({ topic, search }: { topic: TechnologyItem; search: strin
           </ul>
         </div>
       </section>
+
+      <TechnologyLesson key={topic.slug} slug={topic.slug} exercise={guide.exercise} pathHref={learningPathHref(user?.role)} />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section className="min-w-0 space-y-4" aria-labelledby="technology-resources">

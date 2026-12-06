@@ -1,8 +1,11 @@
 import technologies from '../src/data/technologies.json' with { type: 'json' };
+import lessons from '../src/data/technology-lessons.json' with { type: 'json' };
+import answers from './technology-lesson-answers.json' with { type: 'json' };
 
 const knownHubs = new Set(technologies.map(({ slug }) => slug));
+const activityTypes = ['reading', 'video', 'quiz', 'task'];
 
-export function readLearningPath(preferences) {
+function readSavedSteps(preferences) {
   const stored = preferences?.technologyPath;
   if (!Array.isArray(stored)) return [];
   const steps = new Map();
@@ -14,9 +17,48 @@ export function readLearningPath(preferences) {
   return [...steps.values()];
 }
 
+export function readTechnologyActivity(preferences) {
+  return Object.fromEntries(Object.entries(preferences?.technologyActivity ?? {}).flatMap(([slug, state]) => {
+    if (!knownHubs.has(slug) || !state || typeof state !== 'object') return [];
+    const flags = activityTypes.filter((activity) => state[activity] === true).map((activity) => [activity, true]);
+    return flags.length ? [[slug, Object.fromEntries(flags)]] : [];
+  }));
+}
+
+export function readLearningPath(preferences, activity = readTechnologyActivity(preferences)) {
+  return readSavedSteps(preferences).map(({ slug, completed: manuallyCompleted }) => {
+    const activitiesDone = Object.keys(activity[slug] ?? {}).length;
+    return { slug, manuallyCompleted, activitiesDone, completed: manuallyCompleted || activitiesDone === activityTypes.length };
+  });
+}
+
+export function writeTechnologyActivity(preferences, input, fail) {
+  const { slug, activity } = input;
+  if (!knownHubs.has(slug) || !Object.hasOwn(lessons, slug) || !activityTypes.includes(activity)) {
+    fail(400, 'Choose a valid technology activity.');
+  }
+  let feedback = [];
+  if (activity === 'quiz' || activity === 'task') {
+    const questions = activity === 'quiz' ? lessons[slug].quiz : [lessons[slug].task];
+    const grading = activity === 'quiz' ? answers[slug].quiz : [answers[slug].task];
+    if (!Array.isArray(input.answers) || input.answers.length !== questions.length || questions.some(({ options }, i) =>
+      !Number.isInteger(input.answers[i]) || input.answers[i] < 0 || input.answers[i] >= options.length)) {
+      fail(400, 'Answer each question before submitting.');
+    }
+    feedback = grading.map(({ option, explanation }, i) => ({ correct: option === input.answers[i], explanation }));
+  }
+  const passed = feedback.every(({ correct }) => correct);
+  if (passed) {
+    const saved = readTechnologyActivity(preferences);
+    saved[slug] = { ...saved[slug], [activity]: true };
+    preferences.technologyActivity = saved;
+  }
+  return { passed, feedback };
+}
+
 export function writeLearningPath(preferences, { operation, slug, completed, relativeTo, placement }, fail) {
   if (!knownHubs.has(slug)) fail(400, 'Choose a technology hub from the directory.');
-  const steps = readLearningPath(preferences);
+  const steps = readSavedSteps(preferences);
   const existing = steps.find((step) => step.slug === slug);
   switch (operation) {
     case 'save':

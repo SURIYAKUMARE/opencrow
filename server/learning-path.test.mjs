@@ -3,6 +3,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import technologies from '../src/data/technologies.json' with { type: 'json' };
+import lessons from '../src/data/technology-lessons.json' with { type: 'json' };
+import answers from './technology-lesson-answers.json' with { type: 'json' };
 
 const directory = mkdtempSync(join(tmpdir(), 'opencrow-learning-path-'));
 process.env.OPENCROW_DATA_DIR = directory;
@@ -32,6 +35,10 @@ async function signIn(username, password) {
   return response.headers['Set-Cookie'].split(';')[0];
 }
 
+const step = (slug, manuallyCompleted = false, activitiesDone = 0) => ({
+  slug, manuallyCompleted, activitiesDone, completed: manuallyCompleted || activitiesDone === 4,
+});
+
 test('learning paths validate updates and persist in account order across sessions', async () => {
   const member = await signIn('learner@example.test', 'temporary-learning-test');
   const admin = await signIn('admin@example.test', 'temporary-admin-test');
@@ -52,12 +59,54 @@ test('learning paths validate updates and persist in account order across sessio
   assert.equal((await write(move)).status, 200);
   assert.equal((await write(move)).status, 200);
   const newSession = await signIn('learner@example.test', 'temporary-learning-test');
-  assert.deepEqual(await path(newSession), [
-    { slug: sql, completed: false }, { slug: rag, completed: true }, { slug: python, completed: false },
-  ]);
+  assert.deepEqual(await path(newSession), [step(sql), step(rag, true), step(python)]);
   assert.deepEqual(await path(admin), []);
   assert.deepEqual(await path(), []);
   assert.equal((await write({ operation: 'remove', slug: rag })).status, 200);
   assert.equal((await write({ operation: 'remove', slug: rag })).status, 200);
-  assert.deepEqual(await path(newSession), [{ slug: sql, completed: false }, { slug: python, completed: false }]);
+  assert.deepEqual(await path(newSession), [step(sql), step(python)]);
+});
+
+test('every technology has reading, a distinct video, and graded quiz and task content', () => {
+  const slugs = technologies.map(({ slug }) => slug).sort();
+  assert.deepEqual(Object.keys(lessons).sort(), slugs);
+  assert.deepEqual(Object.keys(answers).sort(), slugs);
+  assert.equal(new Set(Object.values(lessons).map(({ video }) => video.id)).size, slugs.length);
+  for (const slug of slugs) {
+    const lesson = lessons[slug];
+    assert.ok(lesson.reading && lesson.takeaway && lesson.video.title);
+    assert.match(lesson.video.id, /^[A-Za-z0-9_-]{11}$/);
+    assert.equal(lesson.quiz.length, 2);
+    const key = [...answers[slug].quiz, answers[slug].task];
+    [...lesson.quiz, lesson.task].forEach(({ question, options }, index) => {
+      assert.ok(question && options.length >= 3 && new Set(options).size === options.length);
+      assert.ok(options[key[index].option] && key[index].explanation);
+    });
+  }
+});
+
+test('graded activity updates dashboard progress automatically and remains private to the learner', async () => {
+  const learner = await signIn('learner@example.test', 'temporary-learning-test');
+  const admin = await signIn('admin@example.test', 'temporary-admin-test');
+  const slug = 'python-ai';
+  const update = (body, cookie = learner) => request('technology-activity', { slug, ...body }, cookie);
+  assert.equal((await request('technology-activity', { slug, activity: 'reading' })).status, 401);
+  assert.equal((await update({ activity: 'quiz', answers: [0] })).status, 400);
+  const wrong = await update({ activity: 'quiz', answers: [2, 2] });
+  assert.equal(wrong.body.result.passed, false);
+  assert.equal(wrong.body.workspace.technologyActivity[slug], undefined);
+  assert.equal((await update({ activity: 'reading' })).body.workspace.technologyActivity[slug].reading, true);
+  assert.equal((await update({ activity: 'video' })).body.workspace.technologyActivity[slug].video, true);
+  await request('learning-path', { slug, operation: 'remove' }, learner);
+  const saved = await request('learning-path', { slug, operation: 'save' }, learner);
+  assert.deepEqual(saved.body.workspace.technologyPath.find((item) => item.slug === slug), step(slug, false, 2));
+  assert.equal((await update({ activity: 'quiz', answers: answers[slug].quiz.map(({ option }) => option) })).body.result.passed, true);
+  const finished = await update({ activity: 'task', answers: [answers[slug].task.option] });
+  assert.deepEqual(finished.body.workspace.technologyPath.find((item) => item.slug === slug), step(slug, false, 4));
+  const retry = await update({ activity: 'task', answers: [2] });
+  assert.equal(retry.body.result.passed, false);
+  assert.equal(retry.body.workspace.technologyActivity[slug].task, true);
+  const refreshed = await request('workspace', undefined, learner);
+  assert.deepEqual(refreshed.body.technologyPath.find((item) => item.slug === slug), step(slug, false, 4));
+  assert.deepEqual((await request('workspace', undefined, admin)).body.technologyActivity, {});
 });

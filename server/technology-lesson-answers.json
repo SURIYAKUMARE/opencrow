@@ -1,0 +1,258 @@
+{
+  "ai-agents-mcp": {
+    "quiz": [
+      {
+        "option": 0,
+        "explanation": "Validate tool input separately from authorizing a caller."
+      },
+      {
+        "option": 1,
+        "explanation": "Authorization belongs at the service boundary."
+      }
+    ],
+    "task": {
+      "option": 2,
+      "explanation": "The lookup meets the need without granting unrelated write access."
+    }
+  },
+  "llms-foundation-models": {
+    "quiz": [
+      {
+        "option": 1,
+        "explanation": "Schema validation checks structure and types."
+      },
+      {
+        "option": 0,
+        "explanation": "Reviewed examples give you a reference for checking extracted values."
+      }
+    ],
+    "task": {
+      "option": 2,
+      "explanation": "Valid structure and factual accuracy are independent."
+    }
+  },
+  "rag-vector-search": {
+    "quiz": [
+      {
+        "option": 0,
+        "explanation": "Keyword matches capture exact identifiers."
+      },
+      {
+        "option": 1,
+        "explanation": "Passage IDs connect the answer to the evidence."
+      }
+    ],
+    "task": {
+      "option": 2,
+      "explanation": "This measures both kinds of retrieval on the same examples."
+    }
+  },
+  "langgraph-crewai": {
+    "quiz": [
+      {
+        "option": 1,
+        "explanation": "A checkpoint records enough state to resume."
+      },
+      {
+        "option": 0,
+        "explanation": "Review high-impact publishing before performing the action."
+      }
+    ],
+    "task": {
+      "option": 2,
+      "explanation": "Durable approval state lets the workflow resume safely."
+    }
+  },
+  "pytorch-deep-learning": {
+    "quiz": [
+      {
+        "option": 0,
+        "explanation": "Only training examples should be used for weight updates."
+      },
+      {
+        "option": 1,
+        "explanation": "A model may learn patterns specific to the training examples."
+      }
+    ],
+    "task": {
+      "option": 2,
+      "explanation": "The gap points to generalization or split problems worth investigating."
+    }
+  },
+  "azure-ai-foundry": {
+    "quiz": [
+      {
+        "option": 1,
+        "explanation": "Changing inputs makes it harder to attribute differences to the model."
+      },
+      {
+        "option": 0,
+        "explanation": "Access rules belong to the platform\u2019s identity controls."
+      }
+    ],
+    "task": {
+      "option": 2,
+      "explanation": "A controlled comparison helps you decide whether the deployment should change."
+    }
+  },
+  "openai-anthropic-apis": {
+    "quiz": [
+      {
+        "option": 0,
+        "explanation": "Server-side storage keeps the key out of the client."
+      },
+      {
+        "option": 1,
+        "explanation": "Bounded backoff avoids amplifying the rate limit."
+      }
+    ],
+    "task": {
+      "option": 0,
+      "explanation": "This preserves the user experience without exposing credentials or overloading the provider."
+    }
+  },
+  "prompt-eval-engineering": {
+    "quiz": [
+      {
+        "option": 1,
+        "explanation": "A trace connects the operations that belong to a request."
+      },
+      {
+        "option": 0,
+        "explanation": "Repeatable evaluation makes changes comparable."
+      }
+    ],
+    "task": {
+      "option": 2,
+      "explanation": "Check the evidence pipeline before changing model behavior."
+    }
+  },
+  "mlops-model-serving": {
+    "quiz": [
+      {
+        "option": 0,
+        "explanation": "It describes the initial wait for a streamed answer."
+      },
+      {
+        "option": 1,
+        "explanation": "User concurrency is a major driver of serving behavior."
+      }
+    ],
+    "task": {
+      "option": 0,
+      "explanation": "The right setting depends on the application\u2019s latency and throughput targets."
+    }
+  },
+  "computer-vision": {
+    "quiz": [
+      {
+        "option": 0,
+        "explanation": "A box locates a region in the image."
+      },
+      {
+        "option": 1,
+        "explanation": "Misses are false negatives."
+      }
+    ],
+    "task": {
+      "option": 2,
+      "explanation": "Representative test examples make the failure measurable."
+    }
+  },
+  "local-edge-llms": {
+    "quiz": [
+      {
+        "option": 0,
+        "explanation": "The device must have enough resources to load and run the model."
+      },
+      {
+        "option": 1,
+        "explanation": "Offline readiness must be tested without network inference."
+      }
+    ],
+    "task": {
+      "option": 2,
+      "explanation": "A measured comparison shows the quality cost of reducing resource use."
+    }
+  },
+  "voice-multimodal-ai": {
+    "quiz": [
+      {
+        "option": 0,
+        "explanation": "The browser requires capture permission."
+      },
+      {
+        "option": 1,
+        "explanation": "A text mode gives users an alternative to speaking or listening."
+      }
+    ],
+    "task": {
+      "option": 1,
+      "explanation": "The text mode keeps the workflow available."
+    }
+  },
+  "ai-security-red-teaming": {
+    "quiz": [
+      {
+        "option": 0,
+        "explanation": "Enforce access permissions independently of generated text."
+      },
+      {
+        "option": 1,
+        "explanation": "Publication has external effects that merit review."
+      }
+    ],
+    "task": {
+      "option": 1,
+      "explanation": "Authorization is required before retrieval results are returned."
+    }
+  },
+  "python-ai": {
+    "quiz": [
+      {
+        "option": 0,
+        "explanation": "A request model defines the allowed fields and their types."
+      },
+      {
+        "option": 1,
+        "explanation": "A stub isolates the API behavior and returns predictable output."
+      }
+    ],
+    "task": {
+      "option": 0,
+      "explanation": "Rejecting malformed data early avoids unnecessary model calls."
+    }
+  },
+  "typescript-ai-ui": {
+    "quiz": [
+      {
+        "option": 0,
+        "explanation": "Streaming provides pieces of the response as they arrive."
+      },
+      {
+        "option": 1,
+        "explanation": "Users should be able to cancel or recover from a stalled response."
+      }
+    ],
+    "task": {
+      "option": 2,
+      "explanation": "The state should make it clear that the message ended early."
+    }
+  },
+  "sql-vector-dbs": {
+    "quiz": [
+      {
+        "option": 0,
+        "explanation": "An embedding represents an item as a list of numeric dimensions."
+      },
+      {
+        "option": 1,
+        "explanation": "Approximate indexes can miss some exact nearest neighbors in return for efficiency."
+      }
+    ],
+    "task": {
+      "option": 0,
+      "explanation": "Exact results on identical inputs give a recall baseline."
+    }
+  }
+}

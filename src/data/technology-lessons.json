@@ -1,0 +1,562 @@
+{
+  "ai-agents-mcp": {
+    "title": "MCP tools and permission boundaries",
+    "reading": "MCP connects AI clients to tools and resources through a shared protocol. A tool schema describes the inputs it accepts. The application still decides who may call the tool and when an action needs approval.",
+    "takeaway": "Read-only access first keeps a prototype easier to review.",
+    "video": {
+      "id": "CQywdSdi5iA",
+      "title": "The Model Context Protocol (MCP)"
+    },
+    "quiz": [
+      {
+        "question": "What does a tool schema describe?",
+        "options": [
+          "The tool\u2019s expected inputs",
+          "The user\u2019s access rights",
+          "The model\u2019s training data"
+        ]
+      },
+      {
+        "question": "Where should a tool\u2019s permission check live?",
+        "options": [
+          "In the tool description only",
+          "In the application or service that executes it",
+          "In the assistant\u2019s display name"
+        ]
+      }
+    ],
+    "task": {
+      "question": "Your campus assistant needs to show event schedules. Choose the first tool to ship.",
+      "options": [
+        "An unrestricted database editor",
+        "A tool that emails all attendees",
+        "A read-only event lookup with a fixed schema"
+      ]
+    }
+  },
+  "llms-foundation-models": {
+    "title": "Structured outputs and validation",
+    "reading": "Language models produce likely continuations based on context. Constraining the output to a schema makes it easier for software to consume, but formatting alone cannot verify the values. Compare outputs with reviewed examples when evaluating reliability.",
+    "takeaway": "Separate the output-format check from the factual accuracy check.",
+    "video": {
+      "id": "LPZh9BOjkQs",
+      "title": "Large Language Models explained briefly"
+    },
+    "quiz": [
+      {
+        "question": "What does a schema help validate?",
+        "options": [
+          "Whether every value is true",
+          "The shape and types of the output",
+          "The user\u2019s identity"
+        ]
+      },
+      {
+        "question": "How can you test extraction quality?",
+        "options": [
+          "Compare against hand-labeled examples",
+          "Increase the response length",
+          "Count punctuation marks"
+        ]
+      }
+    ],
+    "task": {
+      "question": "A model extracts an event date and returns valid JSON, but the source text lists a different date. What should the pipeline do?",
+      "options": [
+        "Accept it because the JSON is valid",
+        "Increase the model\u2019s maximum output tokens",
+        "Flag the value for verification against the source"
+      ]
+    }
+  },
+  "rag-vector-search": {
+    "title": "Keyword, vector, and hybrid retrieval",
+    "reading": "Keyword retrieval scores matching terms, while embedding-based retrieval compares meaning. Hybrid search combines both rankings before the model writes an answer. Evaluate retrieval with labeled source passages and keep citations tied to the returned documents.",
+    "takeaway": "Check that the right source was retrieved before judging the generated answer.",
+    "video": {
+      "id": "AurP_IjYcvw",
+      "title": "Search Algorithms Explained in 12 Levels"
+    },
+    "quiz": [
+      {
+        "question": "Which approach helps match exact product codes?",
+        "options": [
+          "Keyword retrieval",
+          "Text-to-speech",
+          "Response caching"
+        ]
+      },
+      {
+        "question": "Why keep source passage IDs?",
+        "options": [
+          "To lower the embedding dimension",
+          "To generate traceable citations",
+          "To remove ranking"
+        ]
+      }
+    ],
+    "task": {
+      "question": "Your FAQ bot misses both exact course codes and questions phrased as synonyms. Which experiment addresses both?",
+      "options": [
+        "Use keyword results only",
+        "Index fewer documents without testing",
+        "Combine keyword and vector rankings and compare with a labeled baseline"
+      ]
+    }
+  },
+  "langgraph-crewai": {
+    "title": "State and checkpoints in AI workflows",
+    "reading": "State holds information passed between workflow steps, such as a draft or an approval decision. A checkpoint lets work resume from a known point. Keep side effects explicit so repeating a step does not duplicate an action.",
+    "takeaway": "Record approval decisions in durable workflow state.",
+    "video": {
+      "id": "5h-JBkySK34",
+      "title": "LangGraph: Intro"
+    },
+    "quiz": [
+      {
+        "question": "What is a checkpoint for?",
+        "options": [
+          "Renaming task labels",
+          "Restoring workflow state",
+          "Choosing a model\u2019s training data"
+        ]
+      },
+      {
+        "question": "Which step benefits from human approval?",
+        "options": [
+          "Sending a public announcement",
+          "Formatting a heading",
+          "Reading a local example"
+        ]
+      }
+    ],
+    "task": {
+      "question": "An approval step is interrupted by a restart. How should the workflow resume?",
+      "options": [
+        "Start over and publish immediately",
+        "Ask the model to guess whether approval happened",
+        "Reload the checkpoint and wait if approval is still missing"
+      ]
+    }
+  },
+  "pytorch-deep-learning": {
+    "title": "Training and validation",
+    "reading": "A training split updates model weights. A validation split measures how well the model generalizes as you tune it. A measured baseline gives every training decision a comparison point.",
+    "takeaway": "Use a separate validation split and compare with a simple baseline.",
+    "video": {
+      "id": "IC0_FRiX-sw",
+      "title": "Introduction to PyTorch"
+    },
+    "quiz": [
+      {
+        "question": "Which split updates model weights?",
+        "options": [
+          "Training",
+          "Validation",
+          "A held-out test set"
+        ]
+      },
+      {
+        "question": "What can a large training\u2013validation gap suggest?",
+        "options": [
+          "The evaluation has no value",
+          "Overfitting",
+          "The model cannot read images"
+        ]
+      }
+    ],
+    "task": {
+      "question": "Your classifier has 99% training accuracy but only 62% validation accuracy. What should you check first?",
+      "options": [
+        "Increase epochs without measuring again",
+        "Report training accuracy alone",
+        "Inspect overfitting and how the data was split"
+      ]
+    }
+  },
+  "azure-ai-foundry": {
+    "title": "Evaluating a managed AI application",
+    "reading": "In a managed platform, deployment configuration, access permissions, and model evaluation are separate responsibilities. Use a small repeatable dataset before changing the deployed model, then compare outcomes under the same conditions.",
+    "takeaway": "Use the same evaluation set across configurations.",
+    "video": {
+      "id": "brIRi9lUSuM",
+      "title": "Introduction to Azure AI Foundry"
+    },
+    "quiz": [
+      {
+        "question": "What keeps two model evaluations comparable?",
+        "options": [
+          "Changing the dataset each time",
+          "Using the same reviewed examples and scoring rules",
+          "Dropping every failed response"
+        ]
+      },
+      {
+        "question": "Where do you restrict project access?",
+        "options": [
+          "In cloud identity and access settings",
+          "In the style sheet",
+          "In the benchmark title"
+        ]
+      }
+    ],
+    "task": {
+      "question": "You are asked to swap the model behind a campus FAQ service. What should happen before switching production traffic?",
+      "options": [
+        "Delete the previous results",
+        "Change every prompt at once",
+        "Run a baseline and evaluate the candidate on the same dataset"
+      ]
+    }
+  },
+  "openai-anthropic-apis": {
+    "title": "Hosted model APIs and failure handling",
+    "reading": "Keep provider keys on the server. Set a timeout, validate returned data, and handle errors by category. Rate limits call for bounded backoff and retries only when the operation is safe to repeat.",
+    "takeaway": "Store credentials server-side and handle transient failures deliberately.",
+    "video": {
+      "id": "hNr5EebepYs",
+      "title": "Build Hour: Responses API"
+    },
+    "quiz": [
+      {
+        "question": "Where should a provider API key live?",
+        "options": [
+          "On the server",
+          "In a public JavaScript bundle",
+          "In a browser query string"
+        ]
+      },
+      {
+        "question": "What is a useful response to a transient rate limit?",
+        "options": [
+          "Retry continuously",
+          "Respect the retry delay and use bounded retries",
+          "Switch to an unlisted endpoint"
+        ]
+      }
+    ],
+    "task": {
+      "question": "Your summary request gets an HTTP 429 while the user is waiting. How should the adapter respond?",
+      "options": [
+        "Catch the response, honor any retry delay, and explain the limit if it persists",
+        "Expose the API key so the user can retry",
+        "Silently append another copy of the same request"
+      ]
+    }
+  },
+  "prompt-eval-engineering": {
+    "title": "Regression tests and traces",
+    "reading": "Evaluate behavior with a repeatable set of cases and a rubric. A trace shows the sequence of operations in one request, which helps distinguish a retrieval failure from a generation failure. Keep raw personal data out of logs.",
+    "takeaway": "Use a trace to locate the failing step and a rubric to judge the outcome.",
+    "video": {
+      "id": "rsImGXJnzi0",
+      "title": "Practical Introduction to OpenTelemetry Tracing"
+    },
+    "quiz": [
+      {
+        "question": "What shows operations for one request?",
+        "options": [
+          "A CSS class",
+          "A trace",
+          "A password hash"
+        ]
+      },
+      {
+        "question": "Which artifact catches behavior regressions?",
+        "options": [
+          "A fixed evaluation set and rubric",
+          "A random change to the dashboard",
+          "The latest response only"
+        ]
+      }
+    ],
+    "task": {
+      "question": "A support answer cites the wrong source. Where should you look first?",
+      "options": [
+        "Change the logo",
+        "Disable request tracing",
+        "Inspect which passages were retrieved and passed to the model"
+      ]
+    }
+  },
+  "mlops-model-serving": {
+    "title": "Latency and throughput under load",
+    "reading": "Throughput counts the work served over time. Time to first token measures how long a user waits before a streaming response begins. Batching can increase throughput, while concurrency and memory pressure can change latency.",
+    "takeaway": "Compare both throughput and latency at realistic concurrency.",
+    "video": {
+      "id": "OuBxnfPA15g",
+      "title": "How to Self-Host an LLM with vLLM"
+    },
+    "quiz": [
+      {
+        "question": "What does time to first token measure?",
+        "options": [
+          "How soon the first generated token arrives",
+          "How many GPUs are registered",
+          "How large the training dataset is"
+        ]
+      },
+      {
+        "question": "What should a load test vary?",
+        "options": [
+          "Only the color of logs",
+          "Concurrent requests under a realistic workload",
+          "The file extension of the report"
+        ]
+      }
+    ],
+    "task": {
+      "question": "Batching raises throughput but worsens user wait times. How should you choose a setting?",
+      "options": [
+        "Measure against the latency goal as well as throughput",
+        "Choose the largest batch automatically",
+        "Ignore memory use during load tests"
+      ]
+    }
+  },
+  "computer-vision": {
+    "title": "Detection errors and test coverage",
+    "reading": "Object detectors predict both a label and a region. False positives are detections without the target, and misses occur when a target goes undetected. Representative test images should cover conditions your model will face.",
+    "takeaway": "Review errors across lighting, distance, and camera angle.",
+    "video": {
+      "id": "gewDYLnz_Pw",
+      "title": "Object Detection Inference Pipeline Using Torchvision"
+    },
+    "quiz": [
+      {
+        "question": "What does a bounding box describe?",
+        "options": [
+          "The location of a predicted object",
+          "The image\u2019s license",
+          "The model\u2019s training schedule"
+        ]
+      },
+      {
+        "question": "What is a missed detection?",
+        "options": [
+          "A predicted object that is absent",
+          "A real target with no corresponding prediction",
+          "A correctly labeled object"
+        ]
+      }
+    ],
+    "task": {
+      "question": "A detector works indoors but often misses objects outside at dusk. What sample should you add to evaluation?",
+      "options": [
+        "More indoor photos from the same camera angle",
+        "Synthetic labels with no images",
+        "Labeled outdoor photos at different light levels"
+      ]
+    }
+  },
+  "local-edge-llms": {
+    "title": "On-device model trade-offs",
+    "reading": "On-device inference keeps model execution local and can support offline use. Device memory, runtime support, and available compute constrain the models you can run. Profile real target devices before choosing a model format.",
+    "takeaway": "Measure resource use and quality on hardware that users actually have.",
+    "video": {
+      "id": "Wp5PaRpudlk",
+      "title": "Introduction to ONNX Runtime"
+    },
+    "quiz": [
+      {
+        "question": "What should guide model size for an edge device?",
+        "options": [
+          "The available memory and compute",
+          "The file icon",
+          "The application\u2019s marketing title"
+        ]
+      },
+      {
+        "question": "Which result matters for an offline workflow?",
+        "options": [
+          "Whether the provider dashboard loads",
+          "Whether the task succeeds without a network model call",
+          "Whether the download link is shorter"
+        ]
+      }
+    ],
+    "task": {
+      "question": "A model consumes most available memory and makes the app sluggish. What should you compare?",
+      "options": [
+        "A larger model with no benchmark",
+        "Only different splash screens",
+        "A smaller model\u2019s memory, latency, and quality on the same device"
+      ]
+    }
+  },
+  "voice-multimodal-ai": {
+    "title": "Browser audio and accessible fallback",
+    "reading": "A browser voice app needs user permission to capture audio. WebRTC can transport media, while transcription turns speech into text. Add an editable transcript or text input for noisy settings and users who cannot use a microphone.",
+    "takeaway": "Ask for capture permission when needed and provide text input.",
+    "video": {
+      "id": "WmR9IMUD_CY",
+      "title": "WebRTC in 100 Seconds"
+    },
+    "quiz": [
+      {
+        "question": "What must a browser request before microphone capture?",
+        "options": [
+          "User permission",
+          "A database index",
+          "A larger language model"
+        ]
+      },
+      {
+        "question": "Why provide a transcript or text input?",
+        "options": [
+          "To hide delays",
+          "To improve accessibility and support noisy settings",
+          "To replace network encryption"
+        ]
+      }
+    ],
+    "task": {
+      "question": "A user denies microphone permission. What should the app do?",
+      "options": [
+        "Retry the permission prompt repeatedly",
+        "Offer a text input and a clear way to enable audio later",
+        "Block access to all features"
+      ]
+    }
+  },
+  "ai-security-red-teaming": {
+    "title": "Designing safe application boundaries",
+    "reading": "Treat user content and retrieved documents as data. Application logic should authorize tool actions and constrain access to sensitive information. Use an approval step before actions with lasting external effects.",
+    "takeaway": "Keep policy enforcement in the application rather than relying on the model\u2019s response.",
+    "video": {
+      "id": "iC_YSI474Rk",
+      "title": "Generative AI & Security: OWASP Top 10 for LLMs"
+    },
+    "quiz": [
+      {
+        "question": "Where should access to protected data be enforced?",
+        "options": [
+          "In application authorization and data-access controls",
+          "Only in a user-facing instruction",
+          "In the app\u2019s color scheme"
+        ]
+      },
+      {
+        "question": "Which action is a good candidate for human approval?",
+        "options": [
+          "Formatting a local draft",
+          "Publishing a message to a public channel",
+          "Counting paragraphs in a note"
+        ]
+      }
+    ],
+    "task": {
+      "question": "A document assistant serves members from different teams. What must the service check before returning a document?",
+      "options": [
+        "Whether the titles have the same length",
+        "Whether the requesting account is authorized to read it",
+        "Whether the model can summarize it"
+      ]
+    }
+  },
+  "python-ai": {
+    "title": "Typed request handling in FastAPI",
+    "reading": "FastAPI can validate request bodies against typed models. Separate validation from your model client so both can be tested with predictable inputs. Asynchronous HTTP calls are useful for waiting on network I/O.",
+    "takeaway": "Test the API with invalid inputs and a stub model before connecting a provider.",
+    "video": {
+      "id": "tLKKmouUams",
+      "title": "FastAPI Course for Beginners"
+    },
+    "quiz": [
+      {
+        "question": "What should validate a structured request?",
+        "options": [
+          "A typed request model",
+          "The browser tab title",
+          "The final generated answer"
+        ]
+      },
+      {
+        "question": "Why use a stub model in an API test?",
+        "options": [
+          "To publish private prompts",
+          "To get repeatable responses without a provider call",
+          "To skip input validation"
+        ]
+      }
+    ],
+    "task": {
+      "question": "Your endpoint receives an invalid payload. What should happen?",
+      "options": [
+        "Reject the bad input before calling the model",
+        "Pass it through and hope the model cleans it",
+        "Return a success with missing fields"
+      ]
+    }
+  },
+  "typescript-ai-ui": {
+    "title": "Responsive streaming interfaces",
+    "reading": "Streaming lets an interface display partial output before the request finishes. Track request state so users can stop, retry, and understand errors. Keep the final result and status messages available to assistive technology.",
+    "takeaway": "Design loading, streaming, stopped, and error states before polishing the UI.",
+    "video": {
+      "id": "mojZpktAiYQ",
+      "title": "A Complete Guide to Vercel\u2019s AI SDK"
+    },
+    "quiz": [
+      {
+        "question": "What does streaming let the UI show?",
+        "options": [
+          "A partial response before generation completes",
+          "The provider\u2019s API key",
+          "The entire model\u2019s training set"
+        ]
+      },
+      {
+        "question": "What makes a streaming UI easier to control?",
+        "options": [
+          "A disabled page for every request",
+          "Stop and retry controls with clear status",
+          "An infinite spinner after errors"
+        ]
+      }
+    ],
+    "task": {
+      "question": "A user stops generation mid-message. What should the interface do?",
+      "options": [
+        "Keep appending content from the canceled request",
+        "Clear the entire conversation",
+        "Stop the stream and label the partial response as stopped"
+      ]
+    }
+  },
+  "sql-vector-dbs": {
+    "title": "Exact and approximate vector search",
+    "reading": "A vector column stores embeddings. A nearest-neighbor query ranks items by distance. Exact search gives a baseline, while approximate indexes can trade some recall for faster lookups. Metadata filters help narrow the results to relevant records.",
+    "takeaway": "Use exact top-k results as a reference when measuring approximate recall.",
+    "video": {
+      "id": "_9WPh490T-A",
+      "title": "RAG with PostgreSQL and pgvector"
+    },
+    "quiz": [
+      {
+        "question": "What does a vector column store?",
+        "options": [
+          "Numeric embedding values",
+          "Only traditional SQL table names",
+          "An entire query execution plan"
+        ]
+      },
+      {
+        "question": "What can speed up nearest-neighbor search at a potential recall cost?",
+        "options": [
+          "A larger text label",
+          "An approximate vector index",
+          "Changing the name of a column"
+        ]
+      }
+    ],
+    "task": {
+      "question": "An approximate index is fast, but useful results are missing. What comparison measures the trade-off?",
+      "options": [
+        "Compare with an exact top-k query using the same filter",
+        "Compare only table sizes",
+        "Remove the ground-truth examples"
+      ]
+    }
+  }
+}

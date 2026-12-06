@@ -5,6 +5,7 @@ import { dashboardPath, isAdministrator, usePortal } from '../context/PortalCont
 import type { AccountRole } from '../context/PortalContext';
 import { TECHNOLOGIES } from '../data/content';
 import type { LearningPathChange } from '../types/learning-path';
+import { LEARNING_ACTIVITIES } from '../types/learning-path';
 
 const hubNames = new Map(TECHNOLOGIES.map(({ slug, name }) => [slug, name]));
 
@@ -60,13 +61,14 @@ export function LearningPath({ id = 'learning-path' }: { id?: string }) {
     {technologyPath.length > 0 && <>
       <div className="oc-learning-path-progress">
         <progress aria-label="Technology learning path progress" value={completed} max={technologyPath.length} />
-        {nextStep && <Link className="oc-secondary-button" to={'/technologies/' + nextStep.slug}>
+        {nextStep && <Link className="oc-secondary-button" to={'/technologies/' + nextStep.slug + '#technology-lesson'}>
           Continue learning <ArrowRight size={16} aria-hidden="true" />
         </Link>}
       </div>
       <ol className="oc-learning-path-steps" aria-label="Learning path steps" aria-busy={busy}>
         {technologyPath.map((step, index) => {
-          const { slug, completed: done } = step;
+          const { slug, completed: done, activitiesDone = 0, manuallyCompleted = done } = step;
+          const autoCompleted = activitiesDone === LEARNING_ACTIVITIES.length;
           const name = hubNames.get(slug) ?? slug;
           const previous = technologyPath[index - 1];
           const following = technologyPath[index + 1];
@@ -75,15 +77,17 @@ export function LearningPath({ id = 'learning-path' }: { id?: string }) {
               <span className="oc-learning-step-number" aria-hidden="true">{index + 1}</span>
               <div className="min-w-0">
                 <Link className="oc-text-link break-words" to={'/technologies/' + slug}>{name}</Link>
-                <span className="block text-sm cc-muted">{done ? 'Completed' : 'To do'}</span>
+                <span className="block text-sm cc-muted">
+                  {autoCompleted ? 'Completed' : manuallyCompleted ? 'Marked complete' : 'In progress'} · {activitiesDone}/{LEARNING_ACTIVITIES.length} activities
+                </span>
               </div>
             </div>
             <div className="oc-learning-step-actions">
-              <button className="oc-secondary-button" type="button" disabled={busy}
-                aria-label={(done ? 'Mark incomplete: ' : 'Mark complete: ') + name}
-                onClick={() => change({ operation: 'complete', slug, completed: !done })}>
-                <Check size={16} aria-hidden="true" />{done ? 'Mark incomplete' : 'Mark complete'}
-              </button>
+              {!autoCompleted && <button className="oc-secondary-button" type="button" disabled={busy}
+                aria-label={(manuallyCompleted ? 'Mark incomplete: ' : 'Mark complete: ') + name}
+                onClick={() => change({ operation: 'complete', slug, completed: !manuallyCompleted })}>
+                <Check size={16} aria-hidden="true" />{manuallyCompleted ? 'Mark incomplete' : 'Mark complete'}
+              </button>}
               <button className="oc-secondary-button" type="button" disabled={busy || !previous} aria-label={'Move up: ' + name} title="Move up"
                 onClick={() => previous && change({ operation: 'move', slug, relativeTo: previous.slug, placement: 'before' })}>
                 <ArrowUp size={17} aria-hidden="true" />
