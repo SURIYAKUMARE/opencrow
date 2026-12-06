@@ -6,6 +6,7 @@ import { catalogResources } from '../data/library';
 import type { CatalogEntry, CatalogSection } from '../data/library';
 import type { PracticeRunIntent } from '../data/practice';
 import type { ActivityResult, LearningPathChange, LearningPathStep, TechnologyActivityChange, TechnologyActivityMap } from '../types/learning-path';
+import type { LearningCertificateChange, LearningCertificateState } from '../types/certificate';
 
 export type AccountRole = 'user' | 'admin' | 'superadmin';
 type AuthEntryMode = 'password' | 'register';
@@ -74,6 +75,7 @@ interface Workspace {
   bookmarkedIds: string[];
   technologyPath: LearningPathStep[];
   technologyActivity: TechnologyActivityMap;
+  learningCertificates: LearningCertificateState;
   inquiries: Inquiry[];
   catalog: CatalogEntry[];
   hiddenCatalogIds: string[];
@@ -122,6 +124,7 @@ interface PortalContextValue extends Workspace {
   toggleBookmark: (id: string) => void;
   updateLearningPath: (change: LearningPathChange) => Promise<boolean>;
   completeTechnologyActivity: (change: TechnologyActivityChange) => Promise<ActivityResult>;
+  updateLearningCertificate: (change: LearningCertificateChange) => Promise<boolean>;
   submitInquiry: (input: Pick<Inquiry, 'category' | 'subject' | 'message' | 'email'>) => Promise<boolean>;
   authModalMode: AuthEntryMode | null;
   setAuthModalOpen: (open: boolean, mode?: AuthEntryMode) => void;
@@ -143,6 +146,7 @@ const EMPTY_WORKSPACE: Workspace = {
   user: null, authors: {}, posts: [], threads: [], ideas: [], likedIds: [], bookmarkedIds: [], inquiries: [],
   catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null, users: [], hackathons: [], communityEvents: [],
   technologyPath: [], technologyActivity: {},
+  learningCertificates: { eligible: false, currentCode: null, issued: [] },
   emailAuthEnabled: false,
 };
 
@@ -304,6 +308,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   return (
     <PortalContext.Provider value={{
       ...workspace, technologyPath: workspace.technologyPath ?? [], technologyActivity: workspace.technologyActivity ?? {},
+      learningCertificates: workspace.learningCertificates ?? EMPTY_WORKSPACE.learningCertificates,
       theme, setThemeMode, loadingWorkspace, signIn, sendAuthOtp, verifyAuthOtp, resetPassword, signOut,
       updateProfile: (profile) => mutate<ProfileDetails>('profile', profile),
       changePassword: (input) => mutate<{ ok: boolean }>('password-change', input),
@@ -319,6 +324,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       toggleBookmark: (id) => { void perform('bookmark', { id }); },
       updateLearningPath: (change) => perform('learning-path', change),
       completeTechnologyActivity: (change) => mutate<ActivityResult>('technology-activity', change),
+      updateLearningCertificate: (change) => perform('learning-certificate', change),
       submitInquiry: (input) => perform('inquiry', input),
       adminAction: (operation, fields) => perform('admin', { ...fields, operation }, 'Changes saved'),
       hackathonAction: (operation, fields, confirmation) => perform('hackathon', { ...fields, operation }, confirmation),

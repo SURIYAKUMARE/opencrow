@@ -32,6 +32,12 @@ export function readLearningPath(preferences, activity = readTechnologyActivity(
   });
 }
 
+export function completedLearningPath(preferences, activity = readTechnologyActivity(preferences)) {
+  const steps = readSavedSteps(preferences);
+  if (!steps.length || !steps.every(({ slug }) => activityTypes.every((type) => activity[slug]?.[type]))) return [];
+  return steps.map(({ slug }) => slug);
+}
+
 export function writeTechnologyActivity(preferences, input, fail) {
   const { slug, activity } = input;
   if (!knownHubs.has(slug) || !Object.hasOwn(lessons, slug) || !activityTypes.includes(activity)) {

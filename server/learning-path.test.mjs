@@ -15,6 +15,7 @@ process.env.OPENCROW_USER_PASSWORD = 'temporary-learning-test';
 process.env.OPENCROW_ADMIN_USERNAME = 'admin@example.test';
 process.env.OPENCROW_ADMIN_PASSWORD = 'temporary-admin-test';
 const { handlePortalRequest } = await import('./portal-core.mjs');
+const { createAccount, updateWorkspaceStore } = await import('./store.mjs');
 after(() => rmSync(directory, { recursive: true, force: true }));
 
 function request(action, body, cookie) {
@@ -109,4 +110,48 @@ test('graded activity updates dashboard progress automatically and remains priva
   const refreshed = await request('workspace', undefined, learner);
   assert.deepEqual(refreshed.body.technologyPath.find((item) => item.slug === slug), step(slug, false, 4));
   assert.deepEqual((await request('workspace', undefined, admin)).body.technologyActivity, {});
+});
+
+test('learning certificates are earned, explicitly published, verifiable, and scoped to the owner', async () => {
+  await updateWorkspaceStore((store) => {
+    store.accounts.push(createAccount('user', 'certificate@example.test', 'Certificate Test', 'temporary-certificate-test'));
+  });
+  const member = await signIn('certificate@example.test', 'temporary-certificate-test');
+  const admin = await signIn('admin@example.test', 'temporary-admin-test');
+  const certificate = (body, cookie = member) => request('learning-certificate', body, cookie);
+  const slug = 'python-ai';
+  const incomplete = 'rag-vector-search';
+  const verify = (code) => request('certificate-verify', { code });
+  assert.equal((await request('learning-certificate', { operation: 'publish' })).status, 401);
+  assert.equal((await certificate({ operation: 'publish' }, admin)).status, 409);
+  await request('learning-path', { operation: 'save', slug: incomplete }, member);
+  await request('learning-path', { operation: 'complete', slug: incomplete, completed: true }, member);
+  assert.equal((await certificate({ operation: 'publish' })).status, 409);
+  await request('learning-path', { operation: 'remove', slug: incomplete }, member);
+  await request('learning-path', { operation: 'save', slug }, member);
+  for (const activity of [
+    { activity: 'reading' }, { activity: 'video' },
+    { activity: 'quiz', answers: answers[slug].quiz.map(({ option }) => option) },
+    { activity: 'task', answers: [answers[slug].task.option] },
+  ]) {
+    assert.equal((await request('technology-activity', { slug, ...activity }, member)).status, 200);
+  }
+  const published = await certificate({ operation: 'publish' });
+  assert.equal(published.status, 200);
+  const [entry] = published.body.workspace.learningCertificates.issued;
+  assert.match(entry.code, /^[a-f0-9]{48}$/);
+  assert.equal(published.body.workspace.learningCertificates.currentCode, entry.code);
+  assert.deepEqual(entry.hubs, ['Python AI Stack']);
+  assert.equal((await certificate({ operation: 'publish' })).body.workspace.learningCertificates.issued.length, 1);
+  assert.equal((await certificate({ operation: 'revoke', code: entry.code }, admin)).status, 404);
+  const verified = await verify(entry.code);
+  assert.deepEqual(verified.body, { kind: 'learning-path', name: entry.name, hubs: entry.hubs, issuedAt: entry.issuedAt });
+
+  await request('learning-path', { operation: 'remove', slug }, member);
+  assert.equal((await verify(entry.code)).status, 200);
+  assert.equal((await certificate({ operation: 'revoke', code: entry.code })).status, 200);
+  assert.equal((await verify(entry.code)).status, 404);
+  await request('learning-path', { operation: 'save', slug }, member);
+  assert.equal((await certificate({ operation: 'publish' })).body.workspace.learningCertificates.currentCode, entry.code);
+  assert.equal((await verify(entry.code)).status, 200);
 });

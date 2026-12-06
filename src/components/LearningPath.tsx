@@ -6,6 +6,7 @@ import type { AccountRole } from '../context/PortalContext';
 import { TECHNOLOGIES } from '../data/content';
 import type { LearningPathChange } from '../types/learning-path';
 import { LEARNING_ACTIVITIES } from '../types/learning-path';
+import { LearningCertificates } from './LearningCertificate';
 
 const hubNames = new Map(TECHNOLOGIES.map(({ slug, name }) => [slug, name]));
 
@@ -105,5 +106,6 @@ export function LearningPath({ id = 'learning-path' }: { id?: string }) {
         })}
       </ol>
     </>}
+    <LearningCertificates />
   </section>;
 }

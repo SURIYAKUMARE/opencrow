@@ -12,6 +12,7 @@ import { deliverHackathonEmail, finishHackathonEmail } from './hackathon-mail.mj
 import { communityEventSnapshot, writeCommunityEvent } from './community-events.mjs';
 import { practiceCompilerConfigured, preparePracticeRun, runPracticeCompiler } from './practice-compiler.mjs';
 import { readLearningPath, readTechnologyActivity, writeLearningPath, writeTechnologyActivity } from './learning-path.mjs';
+import { findLearningCertificate, learningCertificateSnapshot, writeLearningCertificate } from './learning-certificates.mjs';
 
 const derive = promisify(scrypt);
 const sessionDuration = 8 * 60 * 60 * 1000;
@@ -29,7 +30,7 @@ const deletedAuthorName = 'Deleted member';
 export const ALLOWED_API_ACTIONS = new Set([
   'workspace', 'sign-in', 'auth-otp-send', 'auth-otp-verify', 'sign-out', 'post', 'thread',
   'comment', 'reply', 'idea', 'idea-vote', 'like', 'bookmark', 'inquiry', 'admin', 'hackathon', 'community-event', 'certificate-verify',
-  'profile', 'password-change', 'account-delete', 'practice-run', 'learning-path', 'technology-activity',
+  'profile', 'password-change', 'account-delete', 'practice-run', 'learning-path', 'technology-activity', 'learning-certificate',
 ]);
 
 function fail(status, message, headers) {
@@ -70,6 +71,7 @@ const SIGNED_OUT_WORKSPACE = {
   user: null, authors: {}, posts: [], threads: [], ideas: [], likedIds: [], bookmarkedIds: [], inquiries: [],
   catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null, users: [], hackathons: [], communityEvents: [],
   technologyPath: [], technologyActivity: {},
+  learningCertificates: { eligible: false, currentCode: null, issued: [] },
   emailAuthEnabled: false,
 };
 
@@ -120,6 +122,7 @@ function snapshot(store, account) {
     authors, posts, threads, ideas: store.ideas.filter((idea) => !idea.hidden),
     likedIds: preferences.likes ?? [], bookmarkedIds: (preferences.bookmarks ?? []).filter((id) => posts.some((post) => post.id === id)),
     technologyPath: readLearningPath(preferences, technologyActivity), technologyActivity,
+    learningCertificates: learningCertificateSnapshot(preferences, technologyActivity),
     inquiries: isAdmin ? store.inquiries : [],
     settings: store.settings,
     catalog: store.catalog.filter((item) => isAdmin || !store.hiddenCatalogIds.includes(item.id)),
@@ -278,6 +281,7 @@ function findVisibleRecord(records, id) {
 }
 
 function writeAction(action, store, account, input) {
+  if (action === 'learning-certificate') return writeLearningCertificate(store.preferences[account.id] ??= {}, accountProfile(account).name, input, fail);
   if (action === 'learning-path') return writeLearningPath(store.preferences[account.id] ??= {}, input, fail);
   if (action === 'technology-activity') return writeTechnologyActivity(store.preferences[account.id] ??= {}, input, fail);
   if (action === 'profile') {
@@ -548,7 +552,8 @@ export async function handlePortalRequest({
     const previousKey = sessionKey(getHeader('cookie'));
     if (method === 'POST' && action === 'certificate-verify') {
       const code = field(input, 'code', 48);
-      const certificate = findCertificate(await loadWorkspaceStore(), code);
+      const store = await loadWorkspaceStore();
+      const certificate = findCertificate(store, code) ?? findLearningCertificate(store, code);
       if (!certificate) fail(404, 'Certificate not found.');
       return { status: 200, headers: buildResponseHeaders(), body: certificate };
     }

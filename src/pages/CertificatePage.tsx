@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Award } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { toDataURL } from 'qrcode';
+import { LearningCertificateDownload } from '../components/LearningCertificate';
+import type { LearningCertificate } from '../types/certificate';
 
-type Certificate = { name: string; event: string; issuedAt: string };
+type Certificate = LearningCertificate | { kind?: undefined; name: string; event: string; issuedAt: string };
 
 function VerificationQr({ code }: { code: string }) {
   const [image, setImage] = useState('');
@@ -48,13 +50,19 @@ export function CertificatePage() {
     <div className="oc-panel p-7 text-center">
       <Award size={35} className="mx-auto mb-4 text-[var(--oc-accent)]" aria-hidden="true" />
       {result ? <>
-        <h1 className="oc-page-title">Verified certificate of participation</h1>
+        <h1 className="oc-page-title">{result.kind === 'learning-path' ? 'Verified certificate of completion' : 'Verified certificate of participation'}</h1>
         <p className="mt-4 text-xl font-semibold">{result.name}</p>
-        <p className="mt-1">{result.event}</p>
-        <p className="mt-2 text-sm cc-muted">Issued by OpenCrow on {new Intl.DateTimeFormat(undefined, { dateStyle: 'long' }).format(new Date(result.issuedAt))}</p>
+        {result.kind === 'learning-path' ? <>
+          <p className="mt-1">Technology learning path</p>
+          <ul aria-label="Completed technology hubs" className="mt-3 flex flex-wrap justify-center gap-2">
+            {result.hubs.map((hub) => <li className="oc-category-tag" key={hub}>{hub}</li>)}
+          </ul>
+        </> : <p className="mt-1">{result.event}</p>}
+        <p className="mt-2 text-sm cc-muted">Issued by OpenCrow on {new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(result.issuedAt))}</p>
         {code && <VerificationQr key={code} code={code} />}
       </> : <p role="status">{unavailable ? 'Verification is temporarily unavailable.' : result === null ? 'Certificate not found or no longer public.' : 'Verifying certificate…'}</p>}
-      <div className="mt-5 flex justify-center gap-2 print:hidden">
+      <div className="mt-5 flex flex-wrap justify-center gap-2 print:hidden">
+        {code && result?.kind === 'learning-path' && <LearningCertificateDownload certificate={{ ...result, code }} />}
         {result && <button type="button" className="oc-dashboard-primary" onClick={() => window.print()}>Print certificate</button>}
         <Link className="oc-secondary-button" to="/">OpenCrow home</Link>
       </div>

@@ -753,6 +753,10 @@ a.oc-metric:hover, .oc-resource-card:focus-within, .oc-hack-card:focus-within { 
 .oc-learning-step-actions { display: flex; flex-wrap: wrap; gap: 5px; }
 .oc-learning-step-actions .oc-secondary-button { min-width: 44px; min-height: 44px; justify-content: center; }
 .oc-learning-step-actions .oc-secondary-button:disabled { opacity: .55; cursor: not-allowed; }
+.oc-learning-certificates { display: grid; gap: 12px; padding: 16px; border-top: 1px solid var(--borderColor); }
+.oc-learning-certificates-heading { display: flex; align-items: start; gap: 10px; }
+.oc-learning-certificates-heading > svg { flex: none; color: var(--oc-accent); }
+.oc-learning-credential { padding: 13px; border: 1px solid var(--borderColor); border-radius: 10px; background: var(--elevatedBg); }
 #technology-lesson { scroll-margin-top: 76px; }
 .oc-lesson-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
