@@ -1,13 +1,12 @@
 import { PageHeading } from '../components/PageHeading';
 import { EmptyState } from '../components/EmptyState';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   BookOpen,
   Bookmark,
   Radio,
   ArrowUpRight,
-  Box,
   Filter,
   Search,
 } from 'lucide-react';
@@ -147,141 +146,6 @@ export const LiveTvPage: React.FC = () => {
       <h2 className="cc-heading mb-3 font-bold">Recordings</h2>
       {recordings.map((post) => <PostCard key={post.id} post={post} />)}
       <SourceCards resources={videos} action="Watch lesson" />
-    </div>
-  );
-};
-
-export const TechnologiesPage: React.FC = () => {
-  const { slug } = useParams<{ slug?: string }>();
-  const { posts, threads } = usePortal();
-  const [category, setCategory] = useState<string>('All');
-  const [directoryQuery, setDirectoryQuery] = useState('');
-
-  const selectedTech = slug ? TECHNOLOGIES.find((t) => t.slug === slug) : undefined;
-
-  if (selectedTech) {
-    const techPosts = posts.filter((p) => p.techSlug === selectedTech.slug);
-    const techThreads = threads.filter((t) => t.techSlug === selectedTech.slug);
-    return (
-      <div className="oc-workspace-page">
-        <PageHeading title={selectedTech.name} description={selectedTech.description}>
-          <Link to="/technologies" className="oc-secondary-button">All technologies</Link>
-        </PageHeading>
-        <section className="oc-panel mb-5" aria-labelledby="topic-summary">
-          <header className="oc-panel-header">
-            <div>
-              <h2 id="topic-summary">Hub details</h2>
-              <p>{selectedTech.category} · {techPosts.length} resources · {techThreads.length} discussions</p>
-            </div>
-            <Box size={19} aria-hidden="true" />
-          </header>
-          <div className="flex flex-wrap gap-2 px-4 py-3">
-            {selectedTech.featuredTopics.map((topic) => (
-              <span key={topic} className="oc-category-tag">
-                {topic}
-              </span>
-            ))}
-          </div>
-        </section>
-
-        <div className="grid gap-6 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-8">
-            <h2 className="cc-heading text-lg font-bold">
-              Latest {selectedTech.name} Guides & News
-            </h2>
-            {techPosts.length > 0 ? (
-              techPosts.map((p) => <PostCard key={p.id} post={p} />)
-            ) : (
-              <div className="cc-card p-6 text-sm cc-muted">
-                Exploring {selectedTech.name} tutorials? Check out our full feed or contribute the newest guide!
-              </div>
-            )}
-          </div>
-          <div className="space-y-4 lg:col-span-4">
-            <div className="cc-card p-4">
-              <h3 className="cc-heading mb-3 text-xs font-bold uppercase tracking-wider">
-                {selectedTech.name} Forum Q&A
-              </h3>
-              {techThreads.length > 0 ? (
-                techThreads.map((t) => (
-                  <Link
-                    key={t.id}
-                    to={`/forums/${t.id}`}
-                    className="mb-2 block rounded-lg border border-[var(--borderColor)] p-2.5 text-xs hover:border-[var(--oc-accent)]"
-                  >
-                    <div className="font-bold cc-heading">{t.title}</div>
-                    <div className="mt-1 cc-muted">
-                      {t.status} • {t.replies.length} answers
-                    </div>
-                  </Link>
-                ))
-              ) : (
-                <Link to="/forums" className="text-xs font-semibold text-[var(--oc-accent)] hover:underline">
-                  Browse all forum threads →
-                </Link>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const categories = ['All', ...Array.from(new Set(TECHNOLOGIES.map((t) => t.category)))];
-  const term = directoryQuery.trim().toLowerCase();
-  const visible = TECHNOLOGIES.filter((topic) =>
-    (category === 'All' || topic.category === category) &&
-    (!term || [topic.name, topic.description, ...topic.featuredTopics].some((value) => value.toLowerCase().includes(term)))
-  );
-
-  return (
-    <div className="oc-workspace-page">
-      <PageHeading title="Technology directory" description="Find AI models, frameworks, and engineering topics with dedicated guides and discussions." />
-
-      <section className="oc-panel oc-directory" aria-labelledby="directory-heading">
-        <header className="oc-panel-header">
-          <div>
-            <h2 id="directory-heading">Technology hubs</h2>
-            <p role="status">{visible.length} of {TECHNOLOGIES.length} hubs</p>
-          </div>
-          <div className="oc-directory-controls">
-            <label className="oc-directory-search">
-              <Search size={17} aria-hidden="true" />
-              <input type="search" placeholder="Search technologies" aria-label="Search technologies"
-                value={directoryQuery} onChange={(event) => setDirectoryQuery(event.target.value)} />
-            </label>
-            <select value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Technology category">
-              {categories.map((name) => <option key={name} value={name}>{name === 'All' ? 'All categories' : name}</option>)}
-            </select>
-          </div>
-        </header>
-        {visible.length ? (
-          <>
-            <div className="oc-directory-columns" aria-hidden="true"><span>Technology</span><span>Category</span><span>Resources</span><span>Discussions</span></div>
-            <ul className="oc-directory-list">
-              {visible.map((topic) => (
-                <li key={topic.slug}>
-                  <Link to={'/technologies/' + topic.slug} className="oc-directory-row">
-                    <span className="oc-directory-name">
-                      <Box className="oc-list-icon" size={19} aria-hidden="true" />
-                      <span><strong>{topic.name}</strong><small>{topic.description}</small></span>
-                    </span>
-                    <span className="oc-category-tag">{topic.category}</span>
-                    <span className="oc-directory-count">{posts.filter((post) => post.techSlug === topic.slug).length} <small>resources</small></span>
-                    <span className="oc-directory-count">{threads.filter((thread) => thread.techSlug === topic.slug).length} <small>discussions</small></span>
-                    <ArrowUpRight size={16} className="oc-directory-arrow" aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : (
-          <div className="oc-directory-empty">
-            <p>No technologies match your filters.</p>
-            <button type="button" className="oc-secondary-button" onClick={() => { setDirectoryQuery(''); setCategory('All'); }}>Clear filters</button>
-          </div>
-        )}
-      </section>
     </div>
   );
 };

@@ -8,6 +8,7 @@ import type { CatalogEntry, CatalogSection } from './library';
 import type { CommunityEvent } from '../types/community-event';
 import type { Hackathon } from '../types/hackathon';
 import { TECHNOLOGIES } from './content';
+import { TECHNOLOGY_GUIDES } from './technology-guides';
 import type { ForumThread, PostItem } from '../types/portal';
 
 export const SEARCH_GROUPS = {
@@ -89,7 +90,8 @@ const CATALOG: SearchResult[] = [
   })),
   ...TECHNOLOGIES.map((item): SearchResult => ({
     id: item.slug, group: 'technologies', title: item.name, detail: item.description,
-    to: '/technologies/' + item.slug, keywords: [item.category, ...item.featuredTopics],
+    to: '/technologies/' + item.slug, keywords: [item.category, ...item.featuredTopics, TECHNOLOGY_GUIDES[item.slug].useCase,
+      ...(TECHNOLOGY_GUIDES[item.slug].keywords ?? [])],
   })),
   ...INTERVIEW_QUESTIONS.map((item): SearchResult => ({
     id: item.id, group: 'interview', title: item.question, detail: item.technology,

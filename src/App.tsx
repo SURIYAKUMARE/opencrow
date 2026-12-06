@@ -18,12 +18,12 @@ import { CompanyPreparationPage, CompanyQuestionPage, CompanyTrackPage } from '.
 import { EventsPage } from './pages/EventsPage';
 import { CommunitiesPage, KnowledgePage } from './pages/KnowledgePages';
 import { ArticleDetailPage } from './pages/ArticleDetailPage';
+import { TechnologiesPage } from './pages/TechnologyPages';
 import {
   ContentFeedPage,
   LiveTvPage,
   SearchPage,
   SavedResourcesPage,
-  TechnologiesPage,
 } from './pages/ContentHubPages';
 import {
   EbooksPage,
