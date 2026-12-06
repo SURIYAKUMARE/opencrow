@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { metric } from '@vercel/functions';
-import { createAccount, loadWorkspaceStore, updateWorkspaceStore } from './store.mjs';
+import { bootstrapAccountKey, createAccount, loadWorkspaceStore, updateWorkspaceStore } from './store.mjs';
 import { accountRoles, isAdministrator } from './account-roles.mjs';
 import {
   createOtpChallenge, isAuthEmailConfigured, OTP_COOLDOWN_MS, OTP_MAX_ATTEMPTS, sendAuthOtpEmail, verifyOtpCode,
@@ -22,11 +22,13 @@ const ideaStatuses = new Set(['Under Review', 'Planned', 'In Progress', 'Shipped
 const catalogSections = new Set(['books', 'repositories', 'projects', 'datasets', 'videos', 'blogs', 'news', 'events', 'careers', 'credentials', 'reference', 'community']);
 const emailPattern = /^[^\s@,<>]+@[^\s@,<>]+\.[^\s@,<>]+$/;
 const otpPurposes = new Set(['register', 'sign-in', 'reset-password']);
+const deletedAuthorId = 'deleted-member';
+const deletedAuthorName = 'Deleted member';
 
 export const ALLOWED_API_ACTIONS = new Set([
   'workspace', 'sign-in', 'auth-otp-send', 'auth-otp-verify', 'sign-out', 'post', 'thread',
   'comment', 'reply', 'idea', 'idea-vote', 'like', 'bookmark', 'inquiry', 'admin', 'hackathon', 'community-event', 'certificate-verify',
-  'profile', 'practice-run',
+  'profile', 'password-change', 'account-delete', 'practice-run',
 ]);
 
 function fail(status, message) {
@@ -101,6 +103,13 @@ function snapshot(store, account) {
       answersCount: threads.flatMap((thread) => thread.replies).filter((reply) => reply.authorId === id).length,
     }];
   }));
+  if (posts.some((post) => post.authorId === deletedAuthorId)
+    || threads.some((thread) => thread.authorId === deletedAuthorId || thread.replies.some((reply) => reply.authorId === deletedAuthorId))) {
+    authors[deletedAuthorId] = {
+      id: deletedAuthorId, name: deletedAuthorName, handle: '', title: '', location: '', bio: '',
+      avatarInitials: 'DM', avatarColor: '#64748b', points: 0, articlesCount: 0, answersCount: 0, isMvp: false, isDeleted: true,
+    };
+  }
   const preferences = store.preferences[account.id] ?? {};
   const name = authors[account.id].name;
   return {
@@ -332,7 +341,7 @@ function writeAction(action, store, account, input) {
     const post = findVisibleRecord(store.posts, input.id);
     const { name } = accountProfile(account);
     post.comments.push({
-      id, authorName: name, authorInitials: initials(name),
+      id, authorId: account.id, authorName: name, authorInitials: initials(name),
       createdAt: today, body: field(input, 'body', 12000), likes: 0,
     });
     post.commentsCount = post.comments.length;
@@ -349,7 +358,7 @@ function writeAction(action, store, account, input) {
     if (!ideaCategories.has(input.category)) fail(400, 'Choose a valid idea category.');
     store.ideas.unshift({
       id, title: field(input, 'title', 240), description: field(input, 'description', 12000),
-      category: input.category, status: 'Under Review', votes: 0, authorName: accountProfile(account).name, createdAt: today,
+      category: input.category, status: 'Under Review', votes: 0, authorId: account.id, authorName: accountProfile(account).name, createdAt: today,
     });
     return null;
   }
@@ -426,6 +435,92 @@ function createSessionForAccount(store, account, previousKey, ipKey) {
   pruneExpired(store.sessions, now);
   store.sessions[digestOf(token)] = { accountId: account.id, credentialHash: account.hash, expires: now + sessionDuration };
   return { token, workspace: snapshot(store, account) };
+}
+
+function revokeAccountAccess(store, account) {
+  if (store.otpChallenges) {
+    delete store.otpChallenges[otpChallengeKey('sign-in', account.username)];
+    delete store.otpChallenges[otpChallengeKey('reset-password', account.username)];
+  }
+  for (const [key, session] of Object.entries(store.sessions)) {
+    if (session.accountId === account.id) delete store.sessions[key];
+  }
+  delete store.loginAttempts['password-change:' + account.id];
+}
+
+function replaceAccountPassword(store, account, salt, hash) {
+  // Keep a manually changed password across deploys until the provisioning credentials change.
+  if (account.envDigest) account.envDigestSalt ??= account.salt;
+  account.salt = salt;
+  account.hash = hash;
+  revokeAccountAccess(store, account);
+}
+
+async function verifyCurrentPassword(previousKey, password) {
+  const credentials = await updateWorkspaceStore((store) => {
+    const account = sessionAccount(store, previousKey);
+    if (!account) fail(401, 'Sign in to continue.');
+    const now = Date.now();
+    pruneExpired(store.loginAttempts, now);
+    const attempt = store.loginAttempts['password-change:' + account.id] ??= { count: 0, expires: now + attemptWindow };
+    if (attempt.count >= 5) fail(429, 'Too many password verification attempts. Try again later.');
+    attempt.count++;
+    return { id: account.id, salt: account.salt, hash: account.hash };
+  });
+  const currentHash = await derive(password, credentials.salt, 64);
+  if (!timingSafeEqual(currentHash, Buffer.from(credentials.hash, 'hex'))) fail(400, 'Your current password is incorrect.');
+  return credentials;
+}
+
+function deleteOwnAccount(store, account) {
+  const { id, role } = account;
+  const activeOthers = store.accounts.filter((record) => record.id !== id && !record.disabled);
+  if (role === 'superadmin' && !activeOthers.some((record) => record.role === 'superadmin')) {
+    fail(409, 'Make another account a Super Admin before deleting yours.');
+  }
+  if (role === 'admin' && !activeOthers.some((record) => isAdministrator(record.role))) {
+    fail(409, 'Keep at least one active administrator.');
+  }
+
+  if (account.envSlot) {
+    (store.deletedBootstrapAccounts ??= []).push(bootstrapAccountKey(account.envSlot, account.username));
+  }
+  revokeAccountAccess(store, account);
+  store.accounts = store.accounts.filter((record) => record.id !== id);
+  delete store.preferences[id];
+
+  for (const post of store.posts) {
+    if (post.authorId === id) post.authorId = deletedAuthorId;
+    for (const comment of post.comments ?? []) {
+      if (comment.authorId !== id) continue;
+      comment.authorId = deletedAuthorId;
+      comment.authorName = deletedAuthorName;
+      comment.authorInitials = 'DM';
+    }
+  }
+  for (const thread of store.threads) {
+    if (thread.authorId === id) thread.authorId = deletedAuthorId;
+    for (const reply of thread.replies) if (reply.authorId === id) reply.authorId = deletedAuthorId;
+  }
+  for (const idea of store.ideas) {
+    if (idea.authorId !== id) continue;
+    idea.authorId = deletedAuthorId;
+    idea.authorName = deletedAuthorName;
+  }
+  for (const event of store.communityEvents) {
+    event.attendees = event.attendees.filter((attendee) => attendee !== id);
+  }
+  for (const event of store.hackathons) {
+    for (const team of event.teams) {
+      if (!team.members.includes(id)) continue;
+      team.members = team.members.filter((member) => member !== id);
+      if (team.registration) delete team.registration[id];
+      if (team.captainId === id) team.captainId = team.members[0] ?? null;
+      if (!team.members.length) team.recruiting = false;
+    }
+    if (event.joinRequests) event.joinRequests = event.joinRequests.filter((request) => request.accountId !== id);
+    if (event.certificates) event.certificates = event.certificates.filter((certificate) => certificate.accountId !== id);
+  }
 }
 
 export async function handlePortalRequest({
@@ -621,14 +716,7 @@ export async function handlePortalRequest({
           if (challenge.accountId !== account.id || challenge.credentialHash !== account.hash) {
             return { status: 401, error: 'The verification code is invalid or expired. Request a new code.' };
           }
-          // Preserve the provisioning fingerprint until the deployment credentials change.
-          if (account.envDigest) account.envDigestSalt ??= account.salt;
-          account.salt = resetSalt;
-          account.hash = resetHash;
-          delete challenges[otpChallengeKey('sign-in', email)];
-          for (const [key, session] of Object.entries(store.sessions)) {
-            if (session.accountId === account.id) delete store.sessions[key];
-          }
+          replaceAccountPassword(store, account, resetSalt, resetHash);
           return { passwordReset: true };
         }
 
@@ -664,6 +752,43 @@ export async function handlePortalRequest({
       };
     }
     if (!previousKey) fail(401, 'Sign in to continue.');
+
+    if (action === 'password-change') {
+      const currentPassword = validatePassword(input.currentPassword);
+      const newPassword = validatePassword(input.newPassword, 8);
+      if (currentPassword === newPassword) fail(400, 'Choose a password different from your current one.');
+      const credentials = await verifyCurrentPassword(previousKey, currentPassword);
+      const salt = randomBytes(16).toString('hex');
+      const hash = (await derive(newPassword, salt, 64)).toString('hex');
+      const ipKey = digestOf(remoteAddress || 'unknown');
+      const session = await updateWorkspaceStore((store) => {
+        const account = sessionAccount(store, previousKey);
+        if (!account || account.id !== credentials.id || account.hash !== credentials.hash) fail(401, 'Sign in to continue.');
+        replaceAccountPassword(store, account, salt, hash);
+        return createSessionForAccount(store, account, previousKey, ipKey);
+      });
+      return {
+        status: 200,
+        headers: buildResponseHeaders({ 'Set-Cookie': cookieHeaderValue(session.token, sessionDuration / 1000, isHttps) }),
+        body: { workspace: session.workspace, result: { ok: true } },
+      };
+    }
+
+    if (action === 'account-delete') {
+      if (input.confirmation !== 'DELETE') fail(400, 'Type DELETE to confirm account deletion.');
+      const credentials = await verifyCurrentPassword(previousKey, validatePassword(input.currentPassword));
+      const settings = await updateWorkspaceStore((store) => {
+        const account = sessionAccount(store, previousKey);
+        if (!account || account.id !== credentials.id || account.hash !== credentials.hash) fail(401, 'Sign in to continue.');
+        deleteOwnAccount(store, account);
+        return store.settings;
+      });
+      return {
+        status: 200,
+        headers: buildResponseHeaders({ 'Set-Cookie': cookieHeaderValue('', 0, isHttps) }),
+        body: { workspace: signedOutSnapshot(settings), result: { ok: true } },
+      };
+    }
 
     if (action === 'practice-run') {
       const prepared = await updateWorkspaceStore((store) => {

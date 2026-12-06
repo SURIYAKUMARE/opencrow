@@ -106,6 +106,8 @@ interface PortalContextValue extends Workspace {
   resetPassword: (input: { email: string; code: string; password: string }) => Promise<{ ok: boolean }>;
   signOut: () => Promise<boolean>;
   updateProfile: (profile: ProfileDetails) => Promise<ProfileDetails>;
+  changePassword: (input: { currentPassword: string; newPassword: string }) => Promise<{ ok: boolean }>;
+  deleteAccount: (input: { currentPassword: string; confirmation: string }) => Promise<{ ok: boolean }>;
   runPracticeCompiler: (input: { id: string; language: string; source: string; intent: PracticeRunIntent }, signal: AbortSignal) => Promise<CompilerResult>;
   addPost: (input: PostInput) => Promise<PostItem>;
   addThread: (input: ThreadInput) => Promise<ForumThread>;
@@ -294,6 +296,8 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     <PortalContext.Provider value={{
       ...workspace, theme, setThemeMode, loadingWorkspace, signIn, sendAuthOtp, verifyAuthOtp, resetPassword, signOut,
       updateProfile: (profile) => mutate<ProfileDetails>('profile', profile),
+      changePassword: (input) => mutate<{ ok: boolean }>('password-change', input),
+      deleteAccount: (input) => mutate<{ ok: boolean }>('account-delete', input),
       runPracticeCompiler: (input, signal) => request<CompilerResult>('practice-run', input, signal),
       addPost: (input) => mutate<PostItem>('post', input),
       addThread: (input) => mutate<ForumThread>('thread', input),

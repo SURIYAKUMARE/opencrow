@@ -1,6 +1,7 @@
 export type ContentKind = 'article' | 'blog' | 'news' | 'video';
 
 export interface AuthorProfile {
+  isDeleted?: boolean;
   id: string;
   name: string;
   handle: string;

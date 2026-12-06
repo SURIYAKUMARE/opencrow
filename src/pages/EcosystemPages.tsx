@@ -448,7 +448,7 @@ export const MvpPage: React.FC = () => {
 
 export const MembersPage: React.FC = () => {
   const { authors } = usePortal();
-  const members = Object.values(authors).sort((a, b) => b.points - a.points);
+  const members = Object.values(authors).filter((author) => !author.isDeleted).sort((a, b) => b.points - a.points);
   return (
     <div className="oc-workspace-page">
       <PageHeading title="Leaderboard" />

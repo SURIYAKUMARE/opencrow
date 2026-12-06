@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { BlobPreconditionFailedError, get, list, put } from '@vercel/blob';
@@ -8,7 +8,7 @@ const filename = resolve(directory, 'workspace.json');
 const blobPath = 'opencrow/workspace.json';
 
 function emptyStore() {
-  return { accounts: [], posts: [], threads: [], ideas: [], preferences: {}, inquiries: [], sessions: {}, loginAttempts: {}, otpChallenges: {}, catalog: [], hiddenCatalogIds: [], settings: {}, hackathons: [], communityEvents: [] };
+  return { accounts: [], deletedBootstrapAccounts: [], posts: [], threads: [], ideas: [], preferences: {}, inquiries: [], sessions: {}, loginAttempts: {}, otpChallenges: {}, catalog: [], hiddenCatalogIds: [], settings: {}, hackathons: [], communityEvents: [] };
 }
 
 function normalizeStore(value) {
@@ -36,6 +36,10 @@ function accountFingerprint(salt, username, name, password) {
   return createHmac('sha256', salt).update(`${username}\0${name}\0${password}`).digest('hex');
 }
 
+export function bootstrapAccountKey(slot, username) {
+  return slot + ':' + createHash('sha256').update(username).digest('hex');
+}
+
 export function syncEnvAccounts(store) {
   const specs = [
     {
@@ -58,6 +62,7 @@ export function syncEnvAccounts(store) {
     const password = typeof spec.password === 'string' ? spec.password : '';
     const name = typeof spec.name === 'string' && spec.name.trim() ? spec.name.trim() : spec.role;
     if (!username || !password) continue;
+    if (store.deletedBootstrapAccounts?.includes(bootstrapAccountKey(spec.role, username))) continue;
 
     const configured = store.accounts.find((record) => record.envSlot === spec.role);
     const usernameOwner = store.accounts.find((record) => record.username === username);

@@ -14,7 +14,7 @@ process.env.OPENCROW_ADMIN_USERNAME = 'admin@example.test';
 process.env.OPENCROW_ADMIN_PASSWORD = 'admin-test-password';
 
 const { handlePortalRequest } = await import('./portal-core.mjs');
-const { createAccount, updateWorkspaceStore } = await import('./store.mjs');
+const { createAccount, readStore, saveStore, updateWorkspaceStore } = await import('./store.mjs');
 after(() => rmSync(directory, { recursive: true, force: true }));
 
 function request(action, body, cookie) {
@@ -121,4 +121,95 @@ test('administrator-created passwords sign in without being echoed and new membe
   const generated = await request('admin', { ...account, username: 'generated-member@example.test', password: '' }, admin.cookie);
   assert.equal(generated.status, 200);
   assert.equal((await signIn(generated.body.result.username, generated.body.result.password)).user.role, 'user');
+});
+
+test('all roles can change their own password and keep only the newly issued session', async () => {
+  const accounts = [
+    { role: 'user', username: 'member@example.test', password: 'profile-test-password' },
+    { role: 'admin', username: 'admin@example.test', password: 'admin-test-password' },
+    { role: 'superadmin', username: 'password-test-owner@example.test', password: 'owner-test-password' },
+  ];
+  const owner = accounts[2];
+  await updateWorkspaceStore((store) => {
+    store.accounts.push(createAccount(owner.role, owner.username, 'Password test owner', owner.password));
+  });
+  const newPassword = 'new-test-password';
+  const change = (cookie, currentPassword, password = newPassword) => request('password-change', {
+    currentPassword, newPassword: password, username: 'someone-else@example.test', role: 'superadmin',
+  }, cookie);
+
+  assert.equal((await change(undefined, accounts[0].password)).status, 401);
+  for (const { role, username, password } of accounts) {
+    const active = await signIn(username, password);
+    const second = await signIn(username, password);
+    assert.equal((await change(active.cookie, 'incorrect-password')).status, 400);
+    assert.equal((await change(active.cookie, password, password)).status, 400);
+    assert.equal((await change(active.cookie, password, 'short')).status, 400);
+
+    const response = await change(active.cookie, password);
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body.result, { ok: true });
+    assert.equal(response.body.workspace.user.role, role);
+    assert.equal(response.body.workspace.user.id, active.user.id);
+    assert.ok(!JSON.stringify(response.body).includes(newPassword));
+    const rotatedCookie = response.headers['Set-Cookie'].split(';')[0];
+    assert.notEqual(rotatedCookie, active.cookie);
+    assert.equal((await request('workspace', undefined, rotatedCookie)).body.user.id, active.user.id);
+    assert.equal((await request('workspace', undefined, active.cookie)).body.user, null);
+    assert.equal((await request('workspace', undefined, second.cookie)).body.user, null);
+    assert.equal((await request('sign-in', { username, password })).status, 401);
+    assert.equal((await signIn(username, newPassword)).user.role, role);
+  }
+
+  const member = await signIn(accounts[0].username, newPassword);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    assert.equal((await change(member.cookie, 'incorrect-password', 'another-test-password')).status, 400);
+  }
+  assert.equal((await change(member.cookie, newPassword, 'another-test-password')).status, 429);
+});
+
+test('account deletion requires confirmation, removes access, and protects the last administrators', async () => {
+  saveStore({ accounts: [] });
+  const member = await signIn('member@example.test', 'profile-test-password');
+  const memberOtherSession = await signIn('member@example.test', 'profile-test-password');
+  const admin = await signIn('admin@example.test', 'admin-test-password');
+  const remove = (cookie, currentPassword, confirmation = 'DELETE') => request('account-delete', {
+    currentPassword, confirmation, id: admin.user.id,
+  }, cookie);
+  assert.equal((await remove(undefined, 'profile-test-password')).status, 401);
+  assert.equal((await remove(member.cookie, 'profile-test-password', 'cancel')).status, 400);
+  assert.equal((await remove(member.cookie, 'incorrect-password')).status, 400);
+  assert.equal((await remove(admin.cookie, 'admin-test-password')).status, 409);
+
+  await updateWorkspaceStore((store) => {
+    const memberId = member.user.id;
+    store.preferences[memberId] = { bookmarks: ['post'] };
+    store.posts.push({ id: 'post', authorId: memberId, comments: [
+      { id: 'comment', authorId: memberId, authorName: 'Community member', authorInitials: 'CM' },
+    ] });
+    store.communityEvents.push({ id: 'event', attendees: [memberId], published: true });
+  });
+  const deletion = await remove(member.cookie, 'profile-test-password');
+  assert.equal(deletion.status, 200);
+  assert.equal(deletion.body.workspace.user, null);
+  assert.match(deletion.headers['Set-Cookie'], /Max-Age=0/);
+  assert.equal((await request('workspace', undefined, memberOtherSession.cookie)).body.user, null);
+  assert.equal((await request('sign-in', { username: 'member@example.test', password: 'profile-test-password' })).status, 401);
+  assert.equal(readStore().accounts.some((account) => account.id === member.user.id), false);
+  assert.equal(readStore().preferences[member.user.id], undefined);
+  assert.deepEqual(readStore().communityEvents[0].attendees, []);
+  const adminView = (await request('workspace', undefined, admin.cookie)).body;
+  assert.equal(adminView.authors[adminView.posts[0].authorId].name, 'Deleted member');
+  assert.equal(adminView.posts[0].comments[0].authorName, 'Deleted member');
+
+  await updateWorkspaceStore((store) => {
+    store.accounts.push(createAccount('superadmin', 'first-owner@example.test', 'First owner', 'first-owner-password'));
+    store.accounts.push(createAccount('superadmin', 'last-owner@example.test', 'Last owner', 'last-owner-password'));
+  });
+  const owner = await signIn('first-owner@example.test', 'first-owner-password');
+  const lastOwner = await signIn('last-owner@example.test', 'last-owner-password');
+  assert.equal((await remove(admin.cookie, 'admin-test-password')).status, 200);
+  assert.equal((await remove(owner.cookie, 'first-owner-password')).status, 200);
+  assert.equal((await remove(lastOwner.cookie, 'last-owner-password')).status, 409);
+  assert.equal((await request('workspace', undefined, lastOwner.cookie)).body.user.role, 'superadmin');
 });
