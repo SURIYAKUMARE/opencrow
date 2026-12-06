@@ -1,131 +1,67 @@
-import { ArrowRight, Eye, EyeOff, LockKeyhole, Moon, Sun, UserRound } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { ArrowDown, ArrowRight, BookOpen, BriefcaseBusiness, Code2, Moon, Sun, Trophy } from 'lucide-react';
+import { Navigate } from 'react-router-dom';
 import { Footer } from '../components/Footer';
+import { PartnerLogos, PartnerLogoStrip } from '../components/PartnerLogos';
 import { dashboardPath, usePortal } from '../context/PortalContext';
 
+const workspaceFeatures = [
+  { title: 'Practice and track progress', detail: 'Solve multi-language coding and SQL exercises, take topic MCQs, and track your scores.', icon: Code2 },
+  { title: 'Company preparation', detail: 'Work through curated coding, SQL, and AI interview Q&A tracks by company and topic.', icon: BriefcaseBusiness },
+  { title: 'Find learning resources', detail: 'Browse AI books, topic study notes, video lessons, and open GitHub projects.', icon: BookOpen },
+  { title: 'Career & programs', detail: 'Build a clean printable resume, discover AI jobs, and join hackathons & workshops.', icon: Trophy },
+];
+
 export function LandingPage() {
-  const { user, theme, setThemeMode, loadingWorkspace, signIn, settings } = usePortal();
-  const navigate = useNavigate();
-  const usernameField = useRef<HTMLInputElement>(null);
-
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [passwordVisible, setPasswordVisible] = useState(false);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [capsLock, setCapsLock] = useState(false);
-
-  useEffect(() => {
-    if (!loadingWorkspace && !user && (!document.activeElement || document.activeElement === document.body)) {
-      usernameField.current?.focus();
-    }
-  }, [loadingWorkspace, user]);
-
+  const { user, theme, setThemeMode, loadingWorkspace, setAuthModalOpen, settings } = usePortal();
   if (user) return <Navigate to={dashboardPath(user.role)} replace />;
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy || loadingWorkspace) return;
-    setError('');
-    setBusy(true);
-    try {
-      const account = await signIn(username, password);
-      navigate(dashboardPath(account.role), { replace: true });
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Sign-in failed.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
-    <div className="oc-login-page">
-      <button
-        className="oc-icon-button oc-login-theme"
-        type="button"
-        aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-        onClick={() => setThemeMode(theme === 'dark' ? 'light' : 'dark')}
-      >
-        {theme === 'dark' ? <Sun size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}
-      </button>
-
-      <main id="main-content" tabIndex={-1} className="oc-login-main">
-        <section className="oc-login-card" aria-labelledby="sign-in-title">
-          <img
-            className="oc-login-brand"
-            src={theme === 'dark' ? '/opencrow-logo-dark.png' : '/opencrow-logo-light.png'}
-            alt="OpenCrow"
-            width={748}
-            height={256}
-          />
-          <h1 id="sign-in-title">Sign in</h1>
-          <p className="oc-login-subtitle">Enter your username and password to continue.</p>
-          {settings.announcement && <p className="oc-site-announcement">{settings.announcement}</p>}
-
-          <form className="oc-sign-in-form" onSubmit={submit} aria-busy={busy}>
-            <div className="oc-sign-in-field">
-              <label htmlFor="sign-in-username">Username or email</label>
-              <div className="oc-sign-in-input">
-                <UserRound size={18} aria-hidden="true" />
-                <input
-                  id="sign-in-username"
-                  name="username"
-                  ref={usernameField}
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  required
-                  value={username}
-                  placeholder="Your email or username"
-                  aria-describedby={error ? 'sign-in-error' : undefined}
-                  aria-invalid={Boolean(error)}
-                  onChange={(event) => setUsername(event.target.value)}
-                />
-              </div>
+    <div className="oc-landing">
+      <header className="oc-landing-header">
+        <div className="oc-landing-brand">
+          <img src="/hero-logos/rathinam-opencrow.png" alt="Rathinam and OpenCrow" width={1600} height={900} />
+        </div>
+        <button className="oc-icon-button oc-landing-theme" type="button"
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          onClick={() => setThemeMode(theme === 'dark' ? 'light' : 'dark')}>
+          {theme === 'dark' ? <Sun size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}
+        </button>
+      </header>
+      <main id="main-content" tabIndex={-1} className="oc-landing-main oc-workspace-page">
+        <PartnerLogoStrip />
+        {settings.announcement && <p className="oc-site-announcement">{settings.announcement}</p>}
+        <section className="oc-home-hero" aria-labelledby="home-hero-heading">
+          <div className="oc-home-hero-content">
+            <h1 id="home-hero-heading">{settings.headline || <>Learn AI.<br /><span>Build together.</span></>}</h1>
+            <p>{settings.description || 'Learn by building, take part in hackathons, and share what you discover with the OpenCrow community.'}</p>
+            <div className="oc-home-hero-actions">
+              <button className="oc-home-hero-primary" type="button" disabled={loadingWorkspace} onClick={() => setAuthModalOpen(true)}>
+                Sign in <ArrowRight size={18} aria-hidden="true" />
+              </button>
+              <button className="oc-home-hero-secondary" type="button" disabled={loadingWorkspace}
+                onClick={() => setAuthModalOpen(true, 'register')}>Create account</button>
+              <a className="oc-home-hero-secondary" href="#home-partners">Meet our partners <ArrowDown size={16} aria-hidden="true" /></a>
             </div>
+          </div>
+          <img className="oc-home-hero-art" src="/opencrow-landing-crimson.webp"
+            alt="" width={1600} height={900} {...({ fetchpriority: 'high' } as Record<string, string>)} />
+        </section>
 
-            <div className="oc-sign-in-field">
-              <label htmlFor="sign-in-password">Password</label>
-              <div className="oc-sign-in-input">
-                <LockKeyhole size={18} aria-hidden="true" />
-                <input
-                  id="sign-in-password"
-                  name="password"
-                  type={passwordVisible ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  placeholder="Your password"
-                  aria-describedby={[capsLock && 'sign-in-caps', error && 'sign-in-error'].filter(Boolean).join(' ') || undefined}
-                  aria-invalid={Boolean(error)}
-                  onKeyDown={(event) => setCapsLock(event.getModifierState('CapsLock'))}
-                  onKeyUp={(event) => setCapsLock(event.getModifierState('CapsLock'))}
-                  onBlur={() => setCapsLock(false)}
-                  onChange={(event) => setPassword(event.target.value)}
-                />
-                <button
-                  className="oc-sign-in-visibility"
-                  type="button"
-                  aria-label={passwordVisible ? 'Hide password' : 'Show password'}
-                  onClick={() => setPasswordVisible((visible) => !visible)}
-                >
-                  {passwordVisible ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
-                </button>
-              </div>
-              {capsLock && <p id="sign-in-caps" className="oc-sign-in-hint" role="status">Caps Lock is on.</p>}
-            </div>
+        <section className="mt-8" aria-labelledby="home-workspace-heading">
+          <h2 id="home-workspace-heading" className="cc-heading mb-4 text-xl font-bold">Inside OpenCrow</h2>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {workspaceFeatures.map(({ title, detail, icon: Icon }) => <li className="cc-card flex min-w-0 flex-col items-start gap-3 p-5" key={title}>
+              <div className="oc-session-icon"><Icon size={20} aria-hidden="true" /></div>
+              <div><h3 className="cc-heading font-semibold">{title}</h3><p className="cc-muted mt-1 text-sm leading-relaxed">{detail}</p></div>
+            </li>)}
+          </ul>
+        </section>
 
-            {error && <p id="sign-in-error" className="oc-sign-in-error" role="alert">{error}</p>}
-
-            <button className="oc-sign-in-submit" type="submit" disabled={busy || loadingWorkspace}>
-              {busy ? 'Signing in…' : 'Sign in'} <ArrowRight size={18} aria-hidden="true" />
-            </button>
-          </form>
+        <section id="home-partners" className="oc-home-partners" aria-labelledby="home-partners-heading">
+          <h2 id="home-partners-heading">Ecosystem partners</h2>
+          <PartnerLogos />
         </section>
       </main>
-
       <Footer showLinks={false} />
     </div>
   );

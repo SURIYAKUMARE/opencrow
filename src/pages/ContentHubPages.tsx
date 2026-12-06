@@ -233,7 +233,7 @@ export function SearchPage() {
 }
 
 export function SavedResourcesPage() {
-  const { user, posts, bookmarkedIds, technologyPath } = usePortal();
+  const { user, posts, bookmarkedIds, setAuthModalOpen, technologyPath } = usePortal();
   const saved = posts.filter((post) => bookmarkedIds.includes(post.id));
 
   return (
@@ -243,7 +243,7 @@ export function SavedResourcesPage() {
       </PageHeading>
       {!user ? (
         <EmptyState icon={Bookmark} title="Sign in to view saved resources">
-          <Link to="/" className="oc-secondary-button">Sign in</Link>
+          <button type="button" className="oc-secondary-button" onClick={() => setAuthModalOpen(true)}>Sign in</button>
         </EmptyState>
       ) : saved.length ? (
         <div className="space-y-4">{saved.map((post) => <PostCard key={post.id} post={post} />)}</div>

@@ -309,69 +309,130 @@ html { scrollbar-color: color-mix(in srgb, var(--oc-accent) 34%, var(--oc-divide
 .oc-media-stage { background: var(--oc-hero-bg); color: white; }
 .oc-dialog { max-height: calc(100dvh - 2rem); overflow-y: auto; box-shadow: var(--oc-shadow); }
 
-.oc-login-page {
+.oc-sign-in {
   --signin-accent-hover: var(--oc-primary-hover);
   --signin-focus: var(--oc-accent);
-  --signin-border: color-mix(in srgb, var(--mutedText) 45%, var(--surfaceBg));
+  --signin-border: color-mix(in srgb, var(--mutedText) 55%, var(--surfaceBg));
   --signin-field: var(--surfaceBg);
   --signin-hover: var(--oc-accent-soft);
   --signin-error-bg: var(--oc-accent-soft);
   --signin-error-ink: var(--oc-danger);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
-  background: var(--oc-app-bg);
-}
-.oc-login-theme {
-  position: absolute;
-  top: clamp(14px, 3vw, 24px);
-  right: clamp(14px, 3vw, 24px);
-}
-.oc-login-main {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  padding: clamp(64px, 8vw, 88px) 16px 32px;
-}
-.oc-login-card {
-  width: min(100%, 25.5rem);
-  padding: clamp(24px, 5vw, 34px);
-  border: 1px solid var(--borderColor);
-  border-radius: 20px;
-  background: var(--cardBg);
-  box-shadow: var(--oc-card-shadow);
+  position: fixed;
+  inset: 0;
+  width: min(55rem, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
   color: var(--bodyText);
+  background: var(--cardBg);
+  border: 1px solid var(--borderColor);
+  border-radius: 26px;
+  box-shadow: 0 26px 84px #100b2390;
 }
-.oc-login-brand {
+.oc-sign-in::backdrop { background: #080808ad; backdrop-filter: blur(8px); }
+.oc-sign-in-layout { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); }
+.oc-sign-in-art {
+  background-color: var(--oc-black);
+  background-image: url('/opencrow-landing-crimson.webp');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+.oc-sign-in-brand {
   display: block;
-  width: clamp(132px, 44%, 168px);
+  width: clamp(138px, 42%, 180px);
   height: auto;
-  margin: 0 0 18px;
+  margin: 0 0 20px;
 }
-.oc-login-card h1 {
+.oc-sign-in-content {
+  position: relative;
+  padding: 38px clamp(20px, 5vw, 42px) 38px;
+  background: var(--cardBg);
+}
+.oc-sign-in-content h2 {
   color: var(--headingColor);
-  font-size: 1.65rem;
-  font-weight: 760;
-  letter-spacing: -.04em;
-  line-height: 1.15;
+  font-size: clamp(1.55rem, 4vw, 2.1rem);
+  font-weight: 750;
+  letter-spacing: -.048em;
+  line-height: 1.12;
+  text-align: left;
 }
-.oc-login-subtitle {
-  margin-top: 6px;
+.oc-sign-in-content > p { margin-top: 9px; color: var(--mutedText); font-size: .9rem; line-height: 1.55; }
+.oc-sign-in-close,
+.oc-sign-in-visibility {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
   color: var(--mutedText);
-  font-size: .9rem;
-  line-height: 1.5;
+  border-radius: 8px;
 }
+.oc-sign-in-close {
+  position: absolute;
+  inset: 12px 12px auto auto;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--signin-border);
+  background: var(--surfaceBg);
+}
+.oc-sign-in-close:not(:disabled):hover,
+.oc-sign-in-visibility:hover { color: var(--signin-focus); background: var(--signin-hover); }
 .oc-sign-in-form { display: grid; gap: 14px; margin-top: 20px; }
+.oc-sign-in-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 18px;
+  padding: 4px;
+  border: 1px solid var(--signin-border);
+  border-radius: 13px;
+  background: var(--signin-field);
+}
+.oc-sign-in-tab {
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  color: var(--mutedText);
+  font-size: .82rem;
+  font-weight: 650;
+  transition: background-color .15s, color .15s;
+}
+.oc-sign-in-tab:hover:not(:disabled) { color: var(--headingColor); background: var(--signin-hover); }
+.oc-sign-in-tab.is-active { background: var(--oc-primary-fill); color: #fff; }
+.oc-sign-in-status,
+.oc-sign-in-notice {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: .84rem;
+  line-height: 1.45;
+  background: var(--signin-hover);
+  color: var(--headingColor);
+}
+.oc-sign-in-notice code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; }
+.oc-sign-in-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+.oc-sign-in-link {
+  color: var(--oc-accent);
+  font-size: .84rem;
+  font-weight: 650;
+}
+.oc-sign-in-link:hover:not(:disabled) { text-decoration: underline; }
+.oc-sign-in-link:disabled { color: var(--mutedText); cursor: not-allowed; }
 .oc-sign-in-field label { display: block; margin-bottom: 6px; color: var(--headingColor); font-size: .875rem; font-weight: 650; }
 .oc-sign-in-input {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 48px;
+  min-height: 51px;
   padding: 0 7px 0 12px;
   border: 1px solid var(--signin-border);
-  border-radius: 12px;
+  border-radius: 13px;
   background: var(--signin-field);
   color: var(--mutedText);
 }
@@ -381,18 +442,8 @@ html { scrollbar-color: color-mix(in srgb, var(--oc-accent) 34%, var(--oc-divide
 }
 .oc-sign-in-input > svg { flex: none; }
 .oc-sign-in-input input { min-width: 0; width: 100%; align-self: stretch; outline: none; background: transparent; color: var(--headingColor); font-size: 1rem; }
-.oc-sign-in-input input::placeholder { color: var(--mutedText); opacity: 1; }
-.oc-sign-in-visibility {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 35px;
-  height: 35px;
-  border-radius: 8px;
-  color: var(--mutedText);
-}
-.oc-sign-in-visibility:hover { color: var(--signin-focus); background: var(--signin-hover); }
-.oc-login-card :is(button, a):focus-visible { outline: 2px solid var(--signin-focus); outline-offset: 3px; }
+.oc-sign-in-visibility { width: 35px; height: 35px; }
+.oc-sign-in :is(button, a):focus-visible { outline: 2px solid var(--signin-focus); outline-offset: 3px; }
 .oc-sign-in-error { padding: 8px 10px; border-radius: 8px; background: var(--signin-error-bg); color: var(--signin-error-ink); font-size: .86rem; }
 .oc-sign-in-hint { margin-top: 7px; color: var(--oc-warning); font-size: .8rem; }
 .oc-sign-in-submit {
@@ -400,9 +451,9 @@ html { scrollbar-color: color-mix(in srgb, var(--oc-accent) 34%, var(--oc-divide
   align-items: center;
   justify-content: center;
   gap: 9px;
-  min-height: 48px;
-  margin-top: 4px;
-  border-radius: 12px;
+  min-height: 51px;
+  margin-top: 3px;
+  border-radius: 13px;
   background: var(--oc-primary-fill);
   color: #fff;
   font-size: .94rem;
@@ -410,7 +461,18 @@ html { scrollbar-color: color-mix(in srgb, var(--oc-accent) 34%, var(--oc-divide
   box-shadow: var(--oc-shadow);
 }
 .oc-sign-in-submit:not(:disabled):hover { background: var(--signin-accent-hover); }
-.oc-sign-in-submit:disabled { cursor: wait; opacity: .7; }
+.oc-sign-in-submit:disabled,
+.oc-sign-in-close:disabled { cursor: wait; opacity: .7; }
+@media (max-width: 680px) {
+  .oc-sign-in { max-width: 29rem; }
+  .oc-sign-in-layout { grid-template-columns: minmax(0, 1fr); }
+  .oc-sign-in-art { height: min(34vw, 142px); }
+}
+@media (max-width: 480px) {
+  .oc-sign-in-content { padding-top: 32px; padding-bottom: 24px; }
+  .oc-sign-in-brand { margin-bottom: 16px; }
+  .oc-sign-in-form { margin-top: 20px; }
+}
 .oc-site-announcement {
   margin-bottom: 12px;
   padding: .8rem 1rem;
@@ -419,10 +481,163 @@ html { scrollbar-color: color-mix(in srgb, var(--oc-accent) 34%, var(--oc-divide
   color: var(--headingColor);
   overflow-wrap: anywhere;
 }
-.oc-login-card .oc-site-announcement {
-  margin: 16px 0 0;
-}
 
+/* Public landing page */
+.oc-landing {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  background: var(--oc-app-bg);
+}
+.oc-landing-header {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding: clamp(18px, 3vw, 36px) 1rem clamp(14px, 2vw, 24px);
+}
+.oc-landing-theme { position: absolute; right: clamp(15px, 4vw, 54px); }
+.oc-landing-brand {
+  width: min(100%, clamp(290px, 40vw, 560px));
+  overflow: hidden;
+  border-radius: 12px;
+}
+.oc-landing-brand img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1600 / 480;
+  object-fit: cover;
+}
+.oc-workspace-page.oc-landing-main { flex: 1; max-width: 1360px; padding-top: 8px; padding-bottom: 38px; }
+.oc-partner-strip {
+  margin-bottom: clamp(12px, 1.5vw, 20px);
+  padding: 7px clamp(6px, 1vw, 13px);
+  border: 1px solid var(--borderColor);
+  border-radius: 16px;
+  background: var(--surfaceBg);
+}
+.oc-partner-strip-window {
+  min-width: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent);
+}
+.oc-partner-strip-track {
+  display: flex;
+  width: max-content;
+  animation: oc-partner-strip-scroll 34s linear infinite;
+}
+@media (hover: hover) and (pointer: fine) {
+  .oc-partner-strip-window:hover .oc-partner-strip-track { animation-play-state: paused; }
+}
+.oc-partner-strip-group {
+  --logo-gap: clamp(8px, 1.4vw, 16px);
+  display: flex;
+  flex: none;
+  gap: var(--logo-gap);
+  padding-inline-end: var(--logo-gap);
+}
+.oc-partner-strip-tile {
+  flex: none;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  width: clamp(104px, 14vw, 174px);
+  height: clamp(52px, 6vw, 70px);
+  padding: 5px 8px;
+  border: 1px solid #ece7eb;
+  border-radius: 9px;
+  background: #fff;
+}
+.oc-partner-strip-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+@keyframes oc-partner-strip-scroll {
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oc-partner-strip-track { animation: none; }
+  .oc-partner-strip-window { overflow-x: auto; mask-image: none; }
+  .oc-partner-strip-group[data-repeat="true"] { display: none; }
+}
+.oc-home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  overflow: hidden;
+  padding: clamp(10px, 1.55vw, 20px);
+  border: 1px solid var(--borderColor);
+  border-radius: 28px;
+  background: var(--cardBg);
+  box-shadow: var(--oc-shadow);
+  color: var(--headingColor);
+}
+.oc-home-hero-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--borderColor);
+  border-radius: 18px;
+}
+.oc-home-hero-content { padding: clamp(14px, 3.4vw, 47px); }
+.oc-home-hero h1 {
+  margin: 0;
+  font-size: clamp(2.3rem, 4.6vw, 4.6rem);
+  line-height: 1.01;
+  letter-spacing: -.07em;
+  font-weight: 750;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.oc-home-hero h1 span { color: var(--oc-accent); }
+.oc-home-hero p {
+  max-width: 27rem;
+  margin: 20px 0 0;
+  font-size: clamp(.95rem, 1.4vw, 1.1rem);
+  line-height: 1.65;
+  color: var(--mutedText);
+}
+.oc-home-hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin-top: 24px; }
+.oc-home-hero-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 49px;
+  padding: 9px 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: .875rem;
+  font-weight: 700;
+}
+.oc-home-hero-actions button:disabled { cursor: wait; opacity: .7; }
+.oc-home-hero-primary { background: var(--oc-primary-fill); color: #fff; box-shadow: var(--oc-shadow); }
+.oc-home-hero-primary:not(:disabled):hover { background: var(--oc-primary-hover); }
+.oc-home-hero-secondary { color: var(--oc-accent); }
+.oc-home-hero-secondary:hover { background: var(--oc-accent-soft); }
+.oc-home-partners {
+  scroll-margin-top: 18px;
+  margin-top: clamp(26px, 3.8vw, 48px);
+  padding: clamp(18px, 3.1vw, 36px);
+  border: 1px solid var(--borderColor);
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 50% 0%, #c2185b12, transparent 75%), var(--surfaceBg);
+  box-shadow: var(--oc-card-shadow);
+}
+.oc-home-partners h2 {
+  margin: 0 0 clamp(16px, 2vw, 27px);
+  color: var(--headingColor);
+  font-size: clamp(1.65rem, 3.5vw, 2.55rem);
+  font-weight: 750;
+  letter-spacing: -.04em;
+  line-height: 1.1;
+  text-align: center;
+}
 .oc-partner-logos {
   --partner-gap: clamp(8px, 1.5vw, 18px);
   --partner-width: calc((100% - 3 * var(--partner-gap)) / 4);
@@ -469,6 +684,13 @@ html { scrollbar-color: color-mix(in srgb, var(--oc-accent) 34%, var(--oc-divide
   text-align: center;
 }
 .oc-partner-link svg { flex: none; color: var(--oc-accent); }
+@media (max-width: 760px) {
+  .oc-home-hero { grid-template-columns: minmax(0, 1fr); }
+  .oc-home-hero-content { padding: 20px 12px 24px; text-align: center; }
+  .oc-home-hero h1 { font-size: clamp(2.45rem, 8.5vw, 3.9rem); }
+  .oc-home-hero p { margin: 13px auto 0; }
+  .oc-home-hero-actions { justify-content: center; margin-top: 17px; }
+}
 @media (max-width: 620px) {
   .oc-partner-logos {
     --partner-gap: 12px;
@@ -484,6 +706,7 @@ html { scrollbar-color: color-mix(in srgb, var(--oc-accent) 34%, var(--oc-divide
     height: clamp(104px, 31vw, 148px);
     padding: 4px;
   }
+  .oc-landing-brand { width: min(58vw, 290px); }
 }
 .oc-secondary-button {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 6px 11px;

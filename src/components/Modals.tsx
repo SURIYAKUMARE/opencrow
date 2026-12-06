@@ -2,12 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, X } from 'lucide-react';
 import { isAdministrator, usePortal } from '../context/PortalContext';
+import { SignInDialog } from './SignInDialog';
 import { TECHNOLOGIES } from '../data/content';
 import { ContentKind } from '../types/portal';
 
 export const Modals: React.FC = () => {
   const {
     user,
+    authModalMode,
     contributeModalOpen,
     setContributeModalOpen,
     contributeDefaultType,
@@ -74,6 +76,8 @@ export const Modals: React.FC = () => {
 
   return (
     <>
+      {authModalMode && <SignInDialog initialMode={authModalMode} />}
+
       {/* Contribute Modal */}
       {contributeModalOpen && user && (
         <dialog ref={contributionDialog} className="oc-contribution-dialog" aria-labelledby="contribution-title"
