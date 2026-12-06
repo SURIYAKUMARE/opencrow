@@ -81,9 +81,26 @@ function PracticeSession({ mode, initialId, initialLanguage, question, backTo, t
   const [running, setRunning] = useState<PracticeRunIntent | null>(null);
   const [hasRun, setHasRun] = useState(false);
   const attempted = hasRun || best.some((attempt) => attempt.mode === mode && attempt.exercise === id);
+  const [retryAt, setRetryAt] = useState(0);
+  const [retrySeconds, setRetrySeconds] = useState(0);
+  const usesRemoteRunner = remoteCompiler || Boolean(companyCoding);
   const runDisabled = Boolean(running) || !source.trim() || (remoteCompiler && !practiceCompilerEnabled);
+  const sampleDisabled = runDisabled || (remoteCompiler && retrySeconds > 0);
+  const submitDisabled = runDisabled || (usesRemoteRunner && retrySeconds > 0);
   const active = useRef<{ worker: Worker; timeout: number } | null>(null);
   const remoteRun = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (!retryAt) return;
+    const update = () => {
+      const remaining = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
+      setRetrySeconds(remaining);
+      if (!remaining) setRetryAt(0);
+    };
+    update();
+    const timer = window.setInterval(update, 250);
+    return () => window.clearInterval(timer);
+  }, [retryAt]);
 
   useEffect(() => () => {
     remoteRun.current?.abort();
@@ -114,6 +131,10 @@ function PracticeSession({ mode, initialId, initialLanguage, question, backTo, t
   function showResult(next: PracticeResult, intent: PracticeRunIntent) {
     setRunning(null);
     setResult({ ...next, intent });
+    if (next.retryAfter && Number.isFinite(next.retryAfter) && next.retryAfter > 0) {
+      setRetryAt(Date.now() + next.retryAfter * 1000);
+      setRetrySeconds(Math.ceil(next.retryAfter));
+    }
     if (next.checks?.length) setHasRun(true);
     if (intent === 'full' && next.checks?.length) recordAttempt({
       mode, exercise: id, title: exercise.title,
@@ -122,7 +143,7 @@ function PracticeSession({ mode, initialId, initialLanguage, question, backTo, t
   }
 
   function run(intent: PracticeRunIntent) {
-    if (active.current || remoteRun.current || runDisabled) return;
+    if (active.current || remoteRun.current || (intent === 'sample' ? sampleDisabled : submitDisabled)) return;
     setResult(null);
     setRunning(intent);
     if (remoteCompiler || (companyCoding && intent === 'full')) {
@@ -131,7 +152,10 @@ function PracticeSession({ mode, initialId, initialLanguage, question, backTo, t
       void runPracticeCompiler({ id, language, source, intent }, controller.signal)
         .then((next) => { if (!controller.signal.aborted) showResult(next, intent); })
         .catch((error: unknown) => {
-          if (!controller.signal.aborted) showResult({ error: error instanceof Error ? error.message : 'The compiler could not run your code.' }, intent);
+          if (controller.signal.aborted) return;
+          const retryAfter = error instanceof Error && 'retryAfter' in error && typeof error.retryAfter === 'number'
+            ? error.retryAfter : undefined;
+          showResult({ retryAfter, error: error instanceof Error ? error.message : 'The compiler could not run your code.' }, intent);
         })
         .finally(() => { remoteRun.current = null; });
       return;
@@ -260,7 +284,12 @@ function PracticeSession({ mode, initialId, initialLanguage, question, backTo, t
           )}
           <label className="cc-heading block font-semibold" htmlFor="practice-source">{mode === 'code' ? COMPILERS[language].label + ' solution' : 'SQL query'}</label>
           <textarea id="practice-source" className="oc-practice-field mt-2 min-h-60 font-mono" spellCheck={false} autoCapitalize="off" maxLength={10000}
-            disabled={Boolean(running)} value={source} aria-describedby="practice-draft-status" onChange={(event) => changeSource(event.target.value)} />
+            disabled={Boolean(running)} value={source} aria-describedby="practice-draft-status" onChange={(event) => changeSource(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.repeat || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              run(mode === 'sql' || event.shiftKey ? 'full' : 'sample');
+            }} />
           <p id="practice-draft-status" className="cc-muted mt-2 text-sm" role="status">
             {!storageAvailable ? 'Browser storage is unavailable. Copy your draft before leaving.'
               : currentDraft ? 'Draft saved in this browser.' : 'Edits save automatically in this browser.'}
@@ -270,10 +299,12 @@ function PracticeSession({ mode, initialId, initialLanguage, question, backTo, t
           </p>}
           <div className="mt-3 flex flex-wrap gap-2">
             {mode === 'code' ? <>
-              <button className="oc-secondary-button" type="button" disabled={runDisabled} onClick={() => run('sample')}>
+              <button className="oc-secondary-button" type="button" disabled={sampleDisabled} onClick={() => run('sample')}
+                aria-keyshortcuts="Control+Enter Meta+Enter" title="Run sample tests (Ctrl or Command + Enter in the editor)">
                 <Play size={16} aria-hidden="true" />{running === 'sample' ? 'Running samples…' : 'Run'}
               </button>
-              <button className="oc-dashboard-primary" type="submit" disabled={runDisabled}>
+              <button className="oc-dashboard-primary" type="submit" disabled={submitDisabled}
+                aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter" title="Run the full suite (Ctrl or Command + Shift + Enter in the editor)">
                 <Send size={16} aria-hidden="true" />{running === 'full' ? 'Submitting…' : 'Submit'}
               </button>
             </> : (
@@ -281,6 +312,9 @@ function PracticeSession({ mode, initialId, initialLanguage, question, backTo, t
             )}
             <button className="oc-secondary-button" type="button" disabled={Boolean(running)} onClick={() => changeSource(exercise.starter)}><RotateCcw size={16} aria-hidden="true" /> Reset editor</button>
           </div>
+          {usesRemoteRunner && retrySeconds > 0 && <p className="cc-muted mt-3 text-sm">
+            Compiler available to retry in <span role="timer">{retrySeconds}s</span>. You can keep editing while you wait.
+          </p>}
           <div className="mt-4" aria-live="polite" aria-busy={Boolean(running)}>
             {result?.error && <p className="text-sm text-[var(--oc-danger)]">{result.error}</p>}
             {result?.checks && (

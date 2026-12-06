@@ -21,30 +21,32 @@ const jdoodleLanguages = new Map([
   ['java', { language: 'java', versionIndex: '5' }],
 ]);
 
-function compilerConnection() {
+function compilerConnections() {
+  const connections = [];
   const oneCompilerKey = process.env.OPENCROW_ONECOMPILER_API_KEY?.trim();
-  if (oneCompilerKey) return { oneCompilerKey };
+  if (oneCompilerKey) connections.push({ oneCompilerKey });
 
   const clientId = process.env.OPENCROW_JDOODLE_CLIENT_ID?.trim();
   const clientSecret = process.env.OPENCROW_JDOODLE_CLIENT_SECRET?.trim();
-  if (clientId && clientSecret) return { jdoodleCredentials: { clientId, clientSecret } };
+  if (clientId && clientSecret) connections.push({ jdoodleCredentials: { clientId, clientSecret } });
 
   const rapidKey = process.env.OPENCROW_JUDGE0_RAPIDAPI_KEY?.trim();
   if (rapidKey) {
-    return { endpoint: 'https://' + rapidHost, authHeaders: { 'X-RapidAPI-Host': rapidHost, 'X-RapidAPI-Key': rapidKey } };
+    connections.push({ endpoint: 'https://' + rapidHost, authHeaders: { 'X-RapidAPI-Host': rapidHost, 'X-RapidAPI-Key': rapidKey } });
+    return connections;
   }
   try {
     const url = new URL(process.env.OPENCROW_JUDGE0_URL);
     if (url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash) {
       const token = process.env.OPENCROW_JUDGE0_TOKEN?.trim();
-      return { endpoint: url.href.replace(/\/$/, ''), authHeaders: token ? { 'X-Auth-Token': token } : {} };
+      connections.push({ endpoint: url.href.replace(/\/$/, ''), authHeaders: token ? { 'X-Auth-Token': token } : {} });
     }
   } catch { /* Compiler has not been configured. */ }
-  return null;
+  return connections;
 }
 
 export function practiceCompilerConfigured() {
-  return Boolean(compilerConnection());
+  return compilerConnections().length > 0;
 }
 
 export function preparePracticeRun(input, { fail, field }) {
@@ -57,11 +59,11 @@ export function preparePracticeRun(input, { fail, field }) {
     fail(400, 'Choose sample tests or the full test suite.');
   }
   const source = field(input, 'source', 10000);
-  const connection = localJavaScript ? {} : compilerConnection();
+  const [connection, ...fallbacks] = localJavaScript ? [{}] : compilerConnections();
   if (!connection) fail(503, 'The compiler service is not configured.');
   const intent = input.intent ?? 'full';
   const tests = companyExercise && intent === 'full' ? [...exercise.tests, ...privateCompanyTests[exercise.id]] : exercise.tests;
-  return { ...connection, exercise: { ...exercise, tests }, languageId, source, language: input.language, intent, localJavaScript, privateTests: Boolean(companyExercise) };
+  return { ...connection, fallbacks, exercise: { ...exercise, tests }, languageId, source, language: input.language, intent, localJavaScript, privateTests: Boolean(companyExercise) };
 }
 
 function encode(value) {
@@ -72,10 +74,20 @@ function decode(value) {
   return typeof value === 'string' ? Buffer.from(value, 'base64').toString('utf8') : '';
 }
 
-export async function runPracticeCompiler({
-  endpoint, authHeaders, exercise, languageId, language, source, jdoodleCredentials, oneCompilerKey, intent, localJavaScript, privateTests,
-}, fetchImpl = fetch) {
+export async function runPracticeCompiler({ endpoint, authHeaders, jdoodleCredentials, oneCompilerKey, fallbacks = [], ...job }, fetchImpl = fetch) {
+  let limit;
   const signal = AbortSignal.timeout(18000);
+  for (const connection of [{ endpoint, authHeaders, jdoodleCredentials, oneCompilerKey }, ...fallbacks]) {
+    const { quotaExceeded, ...result } = await executePracticeCompiler({ ...job, ...connection }, fetchImpl, signal);
+    if (!quotaExceeded) return result.checks ? result : limit ?? result;
+    limit ??= result;
+  }
+  return limit;
+}
+
+async function executePracticeCompiler({
+  endpoint, authHeaders, exercise, languageId, language, source, jdoodleCredentials, oneCompilerKey, intent, localJavaScript, privateTests,
+}, fetchImpl, signal) {
   const headers = { 'Content-Type': 'application/json', ...authHeaders };
 
   async function providerRequest(query, submissions) {
@@ -113,7 +125,12 @@ export async function runPracticeCompiler({
       const payload = await response.json().catch(() => null);
       const results = Array.isArray(payload) ? payload : [payload];
       if (response.status === 429 || results.some((item) => item?.error?.startsWith?.('E002:'))) {
-        return { error: 'The compiler has reached its usage limit. Try again later.' };
+        const retryHeader = response.headers.get('Retry-After')?.trim();
+        const retryAfter = /^\d+$/.test(retryHeader ?? '') ? Number(retryHeader)
+          : Math.ceil((Date.parse(retryHeader ?? '') - Date.now()) / 1000);
+        return Number.isSafeInteger(retryAfter) && retryAfter > 0 && retryAfter <= 3600
+          ? { error: 'The compiler has reached its usage limit.', retryAfter, quotaExceeded: true }
+          : { error: 'The compiler has reached its usage limit. Try again later.', quotaExceeded: true };
       }
       if (results.some((item) => item?.error?.startsWith?.('E001:'))) {
         return { error: 'The compiler timed out. Try again.' };
@@ -149,7 +166,9 @@ export async function runPracticeCompiler({
         }
         return result;
       }));
-      if (results.some((result) => result.quotaExceeded)) return { error: 'The compiler has used its daily credits. Try again after they reset.' };
+      if (results.some((result) => result.quotaExceeded)) {
+        return { error: 'The compiler has used its daily credits. Try again after they reset.', quotaExceeded: true };
+      }
       return { checks: results.map((result, index) => {
         const output = result.output?.trim() ?? '';
         const expected = testInputs[index].expected;

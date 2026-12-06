@@ -141,7 +141,36 @@ test('OneCompiler is selected when configured and runs each language as a batch'
     assert.equal(JSON.stringify(result).includes('onecompiler-test-key'), false);
     const quota = await runPracticeCompiler(job, async () => Response.json({ status: 'failed', error: 'E002: API quota exceeded' }));
     assert.match(quota.error, /usage limit/);
+    assert.equal(quota.retryAfter, undefined);
+    const throttled = await runPracticeCompiler(job, async () => new Response(null, {
+      status: 429, headers: { 'Retry-After': '30' },
+    }));
+    assert.equal(throttled.retryAfter, 30);
   }
+});
+
+test('a primary quota response reruns the requested suite on the configured backup', async () => {
+  const job = {
+    oneCompilerKey: 'primary-fixture',
+    fallbacks: [{ jdoodleCredentials: { clientId: 'backup-fixture', clientSecret: 'backup-secret-fixture' } }],
+    exercise: { tests: [{ args: [1], expected: 1 }, { args: [2], expected: 2 }, { args: [3], expected: 3 }] },
+    language: 'python', intent: 'sample', source: 'fixture program',
+  };
+  const requests = [];
+  const result = await runPracticeCompiler(job, async (url, options) => {
+    requests.push(url);
+    const input = JSON.parse(options.body);
+    if (url === 'https://api.onecompiler.com/v1/run') {
+      assert.equal(input.stdin.length, 2);
+      return new Response(null, { status: 429 });
+    }
+    assert.equal(url, 'https://api.jdoodle.com/v1/execute');
+    assert.equal(options.headers['X-API-Key'], undefined);
+    assert.equal(input.clientId, 'backup-fixture');
+    return Response.json({ statusCode: 200, output: input.stdin.trim() });
+  });
+  assert.equal(requests.length, 3);
+  assert.deepEqual(result.checks.map(({ passed }) => passed), [true, true]);
 });
 
 test('the coding catalog has distinct IDs and every exercise has additional full tests', () => {

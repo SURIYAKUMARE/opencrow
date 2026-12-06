@@ -46,7 +46,7 @@ interface Inquiry {
 
 export type SiteSettings = { headline?: string; description?: string; announcement?: string };
 export type ProfileDetails = Pick<AuthorProfile, 'name' | 'title' | 'location' | 'bio'>;
-export type CompilerResult = { error?: string; checks?: { label: string; passed: boolean; detail?: string }[] };
+export type CompilerResult = { error?: string; retryAfter?: number; checks?: { label: string; passed: boolean; detail?: string }[] };
 export type ManagedUser = {
   id: string;
   name: string;
@@ -149,7 +149,10 @@ async function request<T>(action: string, input?: object, signal?: AbortSignal):
   });
   const value = await response.json().catch(() => null);
   if (!response.ok || !value) {
-    throw Object.assign(new Error(value?.error || 'OpenCrow could not reach the workspace server.'), { status: response.status });
+    const retryAfter = response.status === 429 ? Number(response.headers.get('Retry-After')) : 0;
+    throw Object.assign(new Error(value?.error || 'OpenCrow could not reach the workspace server.'), {
+      status: response.status, ...(Number.isFinite(retryAfter) && retryAfter > 0 ? { retryAfter } : {}),
+    });
   }
   return value as T;
 }

@@ -31,8 +31,8 @@ export const ALLOWED_API_ACTIONS = new Set([
   'profile', 'password-change', 'account-delete', 'practice-run',
 ]);
 
-function fail(status, message) {
-  throw Object.assign(new Error(message), { status });
+function fail(status, message, headers) {
+  throw Object.assign(new Error(message), { status, headers });
 }
 
 function field(input, name, max, required = true) {
@@ -799,7 +799,11 @@ export async function handlePortalRequest({
         const now = Date.now();
         const quota = preferences.compilerQuota?.expires > now
           ? preferences.compilerQuota : { count: 0, expires: now + 60000 };
-        if (quota.count >= 5) fail(429, 'The compiler allows five runs per minute. Try again shortly.');
+        if (quota.count >= 5) {
+          fail(429, 'The compiler allows five runs per minute.', {
+            'Retry-After': String(Math.ceil((quota.expires - now) / 1000)),
+          });
+        }
         preferences.compilerQuota = { ...quota, count: quota.count + 1 };
         return job;
       });
@@ -843,7 +847,7 @@ export async function handlePortalRequest({
     if (!error.status) console.error(error);
     return {
       status: error.status || 500,
-      headers: buildResponseHeaders(),
+      headers: buildResponseHeaders(error.headers),
       body: { error: error.status ? error.message : 'OpenCrow could not complete the request.' },
     };
   }
