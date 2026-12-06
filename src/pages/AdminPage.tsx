@@ -31,7 +31,7 @@ export function AdminPage() {
   const [workingInquiry, setWorkingInquiry] = useState<string | null>(null);
   const query = inboxSearch.trim().toLowerCase();
   const visible = inquiries.filter((item) => (category === 'all' || item.category === category)
-    && (inboxStatus === 'all' || item.resolved === (inboxStatus === 'resolved'))
+    && (inboxStatus === 'all' || Boolean(item.resolved) === (inboxStatus === 'resolved'))
     && [item.subject, item.email, item.message].join(' ').toLowerCase().includes(query));
   const inboxFiltered = category !== 'all' || inboxStatus !== 'all' || Boolean(inboxSearch);
   function resetInboxFilters() {
