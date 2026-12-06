@@ -47,12 +47,12 @@
   --oc-hover: #fadce8;
   --oc-shadow: 0 8px 24px #d5004f1f;
   --oc-card-shadow: 0 4px 16px #80002d0f;
-  --chart-crimson: var(--oc-crimson);
-  --chart-ink: #111111;
-  --chart-pink: #ff4081;
-  --chart-rose: #f48fb1;
-  --chart-burgundy: var(--oc-burgundy);
-  --chart-gray: #d1d5db;
+  --chart-blue: #2563eb;
+  --chart-teal: #087f72;
+  --chart-amber: #a85e0e;
+  --chart-violet: #7950bd;
+  --chart-rose: #c02e68;
+  --chart-track: #e7ecf3;
 }
 
 html.dark {
@@ -78,9 +78,12 @@ html.dark {
   --oc-hover: #3c1a29;
   --oc-shadow: 0 8px 24px #0008;
   --oc-card-shadow: 0 4px 16px #0004;
-  --chart-crimson: #ff3377;
-  --chart-ink: #f8f8f8;
-  --chart-burgundy: #9d2552;
+  --chart-blue: #6c9bff;
+  --chart-teal: #43cfbb;
+  --chart-amber: #ffb95f;
+  --chart-violet: #b89aff;
+  --chart-rose: #f67aaa;
+  --chart-track: #2b313c;
 }
 
 body {
@@ -338,6 +341,51 @@ html { scrollbar-color: color-mix(in srgb, var(--oc-accent) 34%, var(--oc-divide
 .oc-sign-in-close:not(:disabled):hover,
 .oc-sign-in-visibility:hover { color: var(--signin-focus); background: var(--signin-hover); }
 .oc-sign-in-form { display: grid; gap: 14px; margin-top: 20px; }
+.oc-sign-in-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 18px;
+  padding: 4px;
+  border: 1px solid var(--signin-border);
+  border-radius: 13px;
+  background: var(--signin-field);
+}
+.oc-sign-in-tab {
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  color: var(--mutedText);
+  font-size: .82rem;
+  font-weight: 650;
+  transition: background-color .15s, color .15s;
+}
+.oc-sign-in-tab:hover:not(:disabled) { color: var(--headingColor); background: var(--signin-hover); }
+.oc-sign-in-tab.is-active { background: var(--oc-primary-fill); color: #fff; }
+.oc-sign-in-status,
+.oc-sign-in-notice {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: .84rem;
+  line-height: 1.45;
+  background: var(--signin-hover);
+  color: var(--headingColor);
+}
+.oc-sign-in-notice code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; }
+.oc-sign-in-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+.oc-sign-in-link {
+  color: var(--oc-accent);
+  font-size: .84rem;
+  font-weight: 650;
+}
+.oc-sign-in-link:hover:not(:disabled) { text-decoration: underline; }
+.oc-sign-in-link:disabled { color: var(--mutedText); cursor: not-allowed; }
 .oc-sign-in-field label { display: block; margin-bottom: 6px; color: var(--headingColor); font-size: .875rem; font-weight: 650; }
 .oc-sign-in-input {
   display: flex;
@@ -571,7 +619,7 @@ a.oc-metric:hover, .oc-resource-card:focus-within, .oc-hack-card:focus-within { 
 .oc-bars { display: grid; gap: 13px; padding: 20px 16px; }
 .oc-bar { display: grid; grid-template-columns: minmax(0, 122px) minmax(40px, 1fr) 26px; align-items: center; gap: 10px; color: var(--mutedText); font-size: .79rem; }
 .oc-bar:hover { color: var(--oc-accent); }
-.oc-bar-track { height: 9px; border-radius: 10px; background: var(--oc-hover); }
+.oc-bar-track { height: 9px; border-radius: 10px; background: var(--chart-track); }
 .oc-bar-track i { display: block; height: 100%; border-radius: inherit; }
 .oc-bar strong { text-align: right; color: var(--headingColor); }
 .oc-topic-chart { display: flex; align-items: center; justify-content: center; gap: clamp(13px, 3vw, 30px); padding: 17px 16px; }

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Award, Bookmark, ChevronDown, ChevronRight, LayoutDashboard, LogOut, Menu, Moon,
-  PanelLeftClose, PanelLeftOpen, Plus, Search, Sun, User,
+  PanelLeftClose, PanelLeftOpen, Plus, Search, Sun, User, UserRoundPen,
 } from 'lucide-react';
 import { dashboardPath, usePortal } from '../context/PortalContext';
 import { WORKSPACE_NAV } from './Sidebar';
@@ -28,6 +28,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarColla
     '/admin': 'Admin dashboard',
     '/dashboard': 'User dashboard',
     '/article': 'Project & article',
+    '/profile': 'Edit profile',
     '/saved': 'Saved resources',
     '/search': 'Search',
   } as Record<string, string>)[segment] ?? segment.slice(1).replace(/-/g, ' ');
@@ -102,6 +103,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarColla
               <div className="oc-popover" id="workspace-account">
                 <strong>{user.name}<small>{user.role === 'admin' ? 'Administrator' : 'Community member'}</small></strong>
                 <Link to={dashboardPath(user.role)} onClick={() => setAccountOpen(false)}><LayoutDashboard size={16} /> Dashboard</Link>
+                <Link to="/profile" onClick={() => setAccountOpen(false)}><UserRoundPen size={16} /> Edit profile</Link>
                 <Link to="/saved" onClick={() => setAccountOpen(false)}><Bookmark size={16} /> Saved resources ({bookmarkedIds.length})</Link>
                 <Link to="/members" onClick={() => setAccountOpen(false)}><Award size={16} /> Leaderboard</Link>
                 <button type="button" onClick={async () => {

@@ -7,6 +7,7 @@ import { Footer } from './components/Footer';
 import { Modals } from './components/Modals';
 import { SearchDialog } from './components/SearchDialog';
 import { DashboardPage } from './pages/DashboardPage';
+import { ProfilePage } from './pages/ProfilePage';
 import { LandingPage } from './pages/LandingPage';
 import { AdminPage } from './pages/AdminPage';
 import { HackathonsPage } from './pages/HackathonsPage';
@@ -146,6 +147,7 @@ function PortalRoutes() {
         <Route element={<WorkspaceLayout onOpenSearch={openSearch} />}>
           <Route path="/dashboard" element={<DashboardRoute role="user" />} />
           <Route path="/admin" element={<DashboardRoute role="admin" />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="/article/:slug" element={<ArticleDetailPage />} />
           <Route
             path="/articles"

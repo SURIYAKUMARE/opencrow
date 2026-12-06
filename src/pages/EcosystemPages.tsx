@@ -457,28 +457,27 @@ export const MembersPage: React.FC = () => {
         <div className="divide-y divide-[var(--borderColor)]">
           {members.map((m, idx) => (
             <div key={m.id} className="flex flex-wrap items-center justify-between gap-4 p-4">
-              <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--oc-hover)] font-mono text-xs font-bold">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--oc-hover)] font-mono text-xs font-bold">
                   {idx === 0 ? <Trophy className="h-4 w-4 text-[var(--oc-warning)]" /> : `#${idx + 1}`}
                 </span>
                 <div
-                  className="flex h-10 w-10 items-center justify-center rounded-full text-xs font-bold text-white"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
                   style={{ backgroundColor: m.avatarColor }}
                 >
                   {m.avatarInitials}
                 </div>
-                <div>
-                  <div className="flex items-center gap-2 text-sm font-bold cc-heading">
+                <div className="min-w-0 break-words">
+                  <div className="text-sm font-bold cc-heading">
                     {m.name}
                     {m.isMvp && (
-                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-[var(--oc-warning)]">
+                      <span className="ml-2 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-[var(--oc-warning)]">
                         MVP
                       </span>
                     )}
                   </div>
-                  <div className="text-xs cc-muted">
-                    {m.title} • {m.location}
-                  </div>
+                  {(m.title || m.location) && <p className="text-xs cc-muted">{[m.title, m.location].filter(Boolean).join(' • ')}</p>}
+                  {m.bio && <p className="mt-1 whitespace-pre-line text-xs cc-muted">{m.bio}</p>}
                 </div>
               </div>
               <div className="flex items-center gap-6 text-xs">

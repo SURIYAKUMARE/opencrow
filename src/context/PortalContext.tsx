@@ -30,6 +30,7 @@ interface Inquiry {
 }
 
 export type SiteSettings = { headline?: string; description?: string; announcement?: string };
+export type ProfileDetails = Pick<AuthorProfile, 'name' | 'title' | 'location' | 'bio'>;
 export type CompilerResult = { error?: string; checks?: { label: string; passed: boolean; detail?: string }[] };
 export type AccountRole = UserSession['role'];
 export type ManagedUser = {
@@ -63,6 +64,7 @@ interface Workspace {
   users: ManagedUser[];
   hackathons: Hackathon[];
   communityEvents: CommunityEvent[];
+  emailAuthEnabled?: boolean;
   practiceCompilerEnabled?: boolean;
 }
 
@@ -84,7 +86,10 @@ interface PortalContextValue extends Workspace {
   setThemeMode: (mode: 'dark' | 'light') => void;
   loadingWorkspace: boolean;
   signIn: (username: string, password: string) => Promise<UserSession>;
+  sendAuthOtp: (input: { purpose: 'sign-in' | 'register'; email: string; name?: string; password?: string }) => Promise<{ message: string; cooldownSeconds: number }>;
+  verifyAuthOtp: (input: { purpose: 'sign-in' | 'register'; email: string; code: string }) => Promise<UserSession>;
   signOut: () => Promise<boolean>;
+  updateProfile: (profile: ProfileDetails) => Promise<ProfileDetails>;
   runPracticeCompiler: (input: { id: string; language: string; source: string; intent: PracticeRunIntent }, signal: AbortSignal) => Promise<CompilerResult>;
   addPost: (input: PostInput) => Promise<PostItem>;
   addThread: (input: ThreadInput) => Promise<ForumThread>;
@@ -114,6 +119,7 @@ const PortalContext = createContext<PortalContextValue | null>(null);
 const EMPTY_WORKSPACE: Workspace = {
   user: null, authors: {}, posts: [], threads: [], ideas: [], likedIds: [], bookmarkedIds: [], inquiries: [],
   catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null, users: [], hackathons: [], communityEvents: [],
+  emailAuthEnabled: false,
 };
 
 async function request<T>(action: string, input?: object, signal?: AbortSignal): Promise<T> {
@@ -185,6 +191,20 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
   }
 
+  function sendAuthOtp(input: { purpose: 'sign-in' | 'register'; email: string; name?: string; password?: string }) {
+    return enqueue(() => request<{ ok: boolean; message: string; cooldownSeconds: number }>('auth-otp-send', input));
+  }
+
+  function verifyAuthOtp(input: { purpose: 'sign-in' | 'register'; email: string; code: string }) {
+    return enqueue(async () => {
+      const updated = await request<Workspace>('auth-otp-verify', input);
+      if (!updated.user) throw new Error('Verification failed.');
+      setWorkspace(updated);
+      setAuthModalOpen(false);
+      return updated.user;
+    });
+  }
+
   async function signOut() {
     try {
       await enqueue(async () => setWorkspace(await request<Workspace>('sign-out', {})));
@@ -204,7 +224,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return result;
       } catch (error) {
         if (error instanceof Error && 'status' in error && error.status === 401) {
-          setWorkspace(EMPTY_WORKSPACE);
+          setWorkspace((current) => ({ ...EMPTY_WORKSPACE, emailAuthEnabled: current.emailAuthEnabled }));
           setContributeModalOpen(false);
           setAuthModalOpen(true);
         }
@@ -248,7 +268,8 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   return (
     <PortalContext.Provider value={{
-      ...workspace, theme, setThemeMode, loadingWorkspace, signIn, signOut,
+      ...workspace, theme, setThemeMode, loadingWorkspace, signIn, sendAuthOtp, verifyAuthOtp, signOut,
+      updateProfile: (profile) => mutate<ProfileDetails>('profile', profile),
       runPracticeCompiler: (input, signal) => request<CompilerResult>('practice-run', input, signal),
       addPost: (input) => mutate<PostItem>('post', input),
       addThread: (input) => mutate<ForumThread>('thread', input),

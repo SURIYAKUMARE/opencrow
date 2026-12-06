@@ -1,6 +1,10 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
+import { metric } from '@vercel/functions';
 import { createAccount, loadWorkspaceStore, updateWorkspaceStore } from './store.mjs';
+import {
+  createOtpChallenge, isAuthEmailConfigured, OTP_COOLDOWN_MS, OTP_MAX_ATTEMPTS, sendAuthOtpEmail, verifyOtpCode,
+} from './auth-mail.mjs';
 import { findCertificate, hackathonSnapshot, writeHackathon } from './hackathons.mjs';
 import { evaluateRepository } from './repository-evaluation.mjs';
 import { deliverHackathonEmail, finishHackathonEmail } from './hackathon-mail.mjs';
@@ -16,10 +20,12 @@ const ideaCategories = new Set(['Platform UX', 'Content & Learning', 'Community'
 const ideaStatuses = new Set(['Under Review', 'Planned', 'In Progress', 'Shipped']);
 const catalogSections = new Set(['books', 'projects', 'datasets', 'videos', 'blogs', 'news', 'events', 'careers', 'credentials', 'reference', 'community']);
 const accountRoles = new Set(['admin', 'user']);
+const emailPattern = /^[^\s@,<>]+@[^\s@,<>]+\.[^\s@,<>]+$/;
 
 export const ALLOWED_API_ACTIONS = new Set([
-  'workspace', 'sign-in', 'sign-out', 'post', 'thread',
-  'comment', 'reply', 'idea', 'idea-vote', 'like', 'bookmark', 'inquiry', 'admin', 'hackathon', 'community-event', 'certificate-verify', 'practice-run',
+  'workspace', 'sign-in', 'auth-otp-send', 'auth-otp-verify', 'sign-out', 'post', 'thread',
+  'comment', 'reply', 'idea', 'idea-vote', 'like', 'bookmark', 'inquiry', 'admin', 'hackathon', 'community-event', 'certificate-verify',
+  'profile', 'practice-run',
 ]);
 
 function fail(status, message) {
@@ -59,26 +65,45 @@ function initials(name) {
 const SIGNED_OUT_WORKSPACE = {
   user: null, authors: {}, posts: [], threads: [], ideas: [], likedIds: [], bookmarkedIds: [], inquiries: [],
   catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null, users: [], hackathons: [], communityEvents: [],
+  emailAuthEnabled: false,
 };
+
+function signedOutSnapshot(settings = {}) {
+  return { ...SIGNED_OUT_WORKSPACE, emailAuthEnabled: isAuthEmailConfigured(), settings };
+}
 
 function accountSummary(account) {
   return { id: account.id, name: account.name, username: account.username, role: account.role, disabled: Boolean(account.disabled) };
 }
 
+function accountProfile(account) {
+  return {
+    name: account.profile?.name ?? account.name,
+    title: account.profile?.title ?? '',
+    location: account.profile?.location ?? '',
+    bio: account.profile?.bio ?? '',
+  };
+}
+
 function snapshot(store, account) {
-  if (!account) return { ...SIGNED_OUT_WORKSPACE, settings: store.settings };
+  if (!account) return signedOutSnapshot(store.settings);
   const isAdmin = account.role === 'admin';
   const posts = store.posts.filter((post) => !post.hidden);
   const threads = store.threads.filter((thread) => !thread.hidden);
-  const authors = Object.fromEntries(store.accounts.map(({ id, name }) => [id, {
-    id, name, handle: '', title: '', location: '', bio: '', isMvp: false,
-    avatarInitials: initials(name), avatarColor: '#1d56bb', points: 0,
-    articlesCount: posts.filter((post) => post.authorId === id).length,
-    answersCount: threads.flatMap((thread) => thread.replies).filter((reply) => reply.authorId === id).length,
-  }]));
+  const authors = Object.fromEntries(store.accounts.map((member) => {
+    const { id } = member;
+    const profile = accountProfile(member);
+    return [id, {
+      id, ...profile, handle: '', isMvp: false,
+      avatarInitials: initials(profile.name), avatarColor: '#1d56bb', points: 0,
+      articlesCount: posts.filter((post) => post.authorId === id).length,
+      answersCount: threads.flatMap((thread) => thread.replies).filter((reply) => reply.authorId === id).length,
+    }];
+  }));
   const preferences = store.preferences[account.id] ?? {};
+  const name = authors[account.id].name;
   return {
-    user: { id: account.id, name: account.name, handle: '@' + account.username, role: account.role, initials: initials(account.name) },
+    user: { id: account.id, name, handle: '@' + account.username, role: account.role, initials: initials(name) },
     authors, posts, threads, ideas: store.ideas.filter((idea) => !idea.hidden),
     likedIds: preferences.likes ?? [], bookmarkedIds: (preferences.bookmarks ?? []).filter((id) => posts.some((post) => post.id === id)),
     inquiries: isAdmin ? store.inquiries : [],
@@ -88,6 +113,7 @@ function snapshot(store, account) {
     users: isAdmin ? store.accounts.map(accountSummary) : [],
     hackathons: hackathonSnapshot(store, account),
     communityEvents: communityEventSnapshot(store, account),
+    emailAuthEnabled: isAuthEmailConfigured(),
     practiceCompilerEnabled: practiceCompilerConfigured(),
     moderation: isAdmin ? {
       posts: store.posts,
@@ -225,6 +251,15 @@ function findVisibleRecord(records, id) {
 }
 
 function writeAction(action, store, account, input) {
+  if (action === 'profile') {
+    account.profile = {
+      name: field(input, 'name', 100),
+      title: field(input, 'title', 80, false),
+      location: field(input, 'location', 80, false),
+      bio: field(input, 'bio', 400, false),
+    };
+    return account.profile;
+  }
   if (action === 'community-event') return writeCommunityEvent(store, account, input, { fail, field, httpsUrl, newId: randomUUID });
   if (action === 'hackathon') return writeHackathon(store, account, input, { fail, field, httpsUrl });
   if (action === 'admin') {
@@ -281,8 +316,9 @@ function writeAction(action, store, account, input) {
   }
   if (action === 'comment') {
     const post = findVisibleRecord(store.posts, input.id);
+    const { name } = accountProfile(account);
     post.comments.push({
-      id, authorName: account.name, authorInitials: initials(account.name),
+      id, authorName: name, authorInitials: initials(name),
       createdAt: today, body: field(input, 'body', 12000), likes: 0,
     });
     post.commentsCount = post.comments.length;
@@ -299,7 +335,7 @@ function writeAction(action, store, account, input) {
     if (!ideaCategories.has(input.category)) fail(400, 'Choose a valid idea category.');
     store.ideas.unshift({
       id, title: field(input, 'title', 240), description: field(input, 'description', 12000),
-      category: input.category, status: 'Under Review', votes: 0, authorName: account.name, createdAt: today,
+      category: input.category, status: 'Under Review', votes: 0, authorName: accountProfile(account).name, createdAt: today,
     });
     return null;
   }
@@ -340,7 +376,43 @@ function buildResponseHeaders(extra = {}) {
   };
 }
 
-export async function handlePortalRequest({ method, action, getHeader, readBodyText, remoteAddress, isHttps }) {
+function emailField(input) {
+  const value = field(input, 'email', 80).toLowerCase();
+  if (!emailPattern.test(value)) fail(400, 'Enter a valid email address.');
+  return value;
+}
+
+function validatePassword(value, minLength = 1) {
+  if (typeof value !== 'string' || !value || value.length > 1024) {
+    fail(400, 'Enter a valid password.');
+  }
+  if (value.length < minLength) {
+    fail(400, `Use at least ${minLength} characters for your password.`);
+  }
+  return value;
+}
+
+function pruneExpired(records, now) {
+  if (!records) return;
+  for (const [key, entry] of Object.entries(records)) {
+    if (!entry || entry.expires <= now) delete records[key];
+  }
+}
+
+function createSessionForAccount(store, account, previousKey, ipKey) {
+  const token = randomBytes(32).toString('hex');
+  const now = Date.now();
+  delete store.loginAttempts[ipKey];
+  delete store.loginAttempts['otp:' + ipKey];
+  if (previousKey) delete store.sessions[previousKey];
+  pruneExpired(store.sessions, now);
+  store.sessions[digestOf(token)] = { accountId: account.id, credentialHash: account.hash, expires: now + sessionDuration };
+  return { token, workspace: snapshot(store, account) };
+}
+
+export async function handlePortalRequest({
+  method, action, getHeader, readBodyText, remoteAddress, isHttps, sendOtpEmail = sendAuthOtpEmail,
+}) {
   try {
     let input = null;
     if (method === 'POST') {
@@ -370,9 +442,7 @@ export async function handlePortalRequest({ method, action, getHeader, readBodyT
       const account = await updateWorkspaceStore((store) => {
         if (!store.accounts.length) fail(503, 'OpenCrow accounts have not been configured.');
         const now = Date.now();
-        for (const [key, attempt] of Object.entries(store.loginAttempts)) {
-          if (attempt.expires <= now) delete store.loginAttempts[key];
-        }
+        pruneExpired(store.loginAttempts, now);
         const attempt = store.loginAttempts[ipKey] ??= { count: 0, expires: now + attemptWindow };
         if (attempt.count >= 10) fail(429, 'Too many sign-in attempts. Try again later.');
         attempt.count++;
@@ -383,23 +453,153 @@ export async function handlePortalRequest({ method, action, getHeader, readBodyT
         fail(401, 'The username or password is incorrect.');
       }
 
-      const token = randomBytes(32).toString('hex');
-      const workspace = await updateWorkspaceStore((store) => {
+      const session = await updateWorkspaceStore((store) => {
         const current = store.accounts.find((record) => !record.disabled && record.id === account.id && record.username === username && record.hash === account.hash);
         if (!current) fail(401, 'The username or password is incorrect.');
-        const now = Date.now();
-        delete store.loginAttempts[ipKey];
-        if (previousKey) delete store.sessions[previousKey];
-        for (const [key, session] of Object.entries(store.sessions)) {
-          if (session.expires <= now) delete store.sessions[key];
-        }
-        store.sessions[digestOf(token)] = { accountId: current.id, credentialHash: current.hash, expires: now + sessionDuration };
-        return snapshot(store, current);
+        return createSessionForAccount(store, current, previousKey, ipKey);
       });
       return {
         status: 200,
-        headers: buildResponseHeaders({ 'Set-Cookie': cookieHeaderValue(token, sessionDuration / 1000, isHttps) }),
-        body: workspace,
+        headers: buildResponseHeaders({ 'Set-Cookie': cookieHeaderValue(session.token, sessionDuration / 1000, isHttps) }),
+        body: session.workspace,
+      };
+    }
+
+    if (method === 'POST' && action === 'auth-otp-send') {
+      const purpose = input.purpose === 'register' || input.purpose === 'sign-in' ? input.purpose : fail(400, 'Choose sign-in or registration.');
+      const email = emailField(input);
+      const name = purpose === 'register' ? field(input, 'name', 100) : undefined;
+      const password = purpose === 'register' ? validatePassword(input.password, 8) : undefined;
+      if (!isAuthEmailConfigured()) fail(503, 'Email verification via Resend is not configured on this server.');
+
+      let passwordSalt;
+      let passwordHash;
+      if (purpose === 'register') {
+        passwordSalt = randomBytes(16).toString('hex');
+        passwordHash = (await derive(password, passwordSalt, 64)).toString('hex');
+      }
+
+      const ipKey = digestOf(remoteAddress || 'unknown');
+      const otpIpKey = 'otp:' + ipKey;
+      const challengeKey = digestOf(email);
+      const prep = await updateWorkspaceStore((store) => {
+        const now = Date.now();
+        const challenges = store.otpChallenges ??= {};
+        pruneExpired(store.loginAttempts, now);
+        pruneExpired(challenges, now);
+
+        const attempt = store.loginAttempts[otpIpKey] ??= { count: 0, expires: now + attemptWindow };
+        if (attempt.count >= 12) return { status: 429, error: 'Too many verification code requests. Try again later.' };
+        attempt.count++;
+
+        const account = store.accounts.find((record) => record.username === email);
+        if (purpose === 'register' && account) {
+          return { status: 409, error: 'An account already uses this email. Sign in with your password or an email code.' };
+        }
+        if (purpose === 'sign-in' && (!account || account.disabled)) {
+          return { skipSend: true };
+        }
+
+        const existing = challenges[challengeKey];
+        if (existing && now - existing.sentAt < OTP_COOLDOWN_MS) {
+          const wait = Math.ceil((OTP_COOLDOWN_MS - (now - existing.sentAt)) / 1000);
+          return { status: 429, error: `Please wait ${wait} seconds before requesting another code.` };
+        }
+
+        const created = createOtpChallenge({
+          purpose,
+          email,
+          name: purpose === 'register' ? name : account?.name,
+          passwordSalt,
+          passwordHash,
+        });
+        challenges[challengeKey] = created.record;
+        return { skipSend: false, code: created.code, sentAt: created.sentAt, name: created.record.name };
+      });
+      if (prep.status) fail(prep.status, prep.error);
+
+      if (!prep.skipSend) {
+        const mail = await sendOtpEmail({ email, code: prep.code, purpose, name: prep.name });
+        if (!mail.ok) {
+          await updateWorkspaceStore((store) => {
+            if (store.otpChallenges?.[challengeKey]?.sentAt === prep.sentAt) {
+              delete store.otpChallenges[challengeKey];
+            }
+          });
+          fail(mail.status || 502, mail.error || 'Could not send verification email.');
+        }
+      }
+
+      return {
+        status: 200,
+        headers: buildResponseHeaders(),
+        body: {
+          ok: true,
+          cooldownSeconds: Math.ceil(OTP_COOLDOWN_MS / 1000),
+          message: purpose === 'register'
+            ? 'Verification code sent. Check your inbox and enter the 6-digit code.'
+            : 'If an active account matches that email, a 6-digit sign-in code has been sent.',
+        },
+      };
+    }
+
+    if (method === 'POST' && action === 'auth-otp-verify') {
+      const purpose = input.purpose === 'register' || input.purpose === 'sign-in' ? input.purpose : fail(400, 'Choose sign-in or registration.');
+      const email = emailField(input);
+      const code = field(input, 'code', 12).replace(/\s+/g, '');
+      if (!/^\d{6}$/.test(code)) fail(400, 'Enter the 6-digit verification code from your email.');
+
+      const ipKey = digestOf(remoteAddress || 'unknown');
+      const challengeKey = digestOf(email);
+      const outcome = await updateWorkspaceStore((store) => {
+        const now = Date.now();
+        const challenges = store.otpChallenges ??= {};
+        pruneExpired(store.loginAttempts, now);
+        pruneExpired(challenges, now);
+
+        const attempt = store.loginAttempts[ipKey] ??= { count: 0, expires: now + attemptWindow };
+        if (attempt.count >= 10) return { status: 429, error: 'Too many verification attempts. Try again later.' };
+        attempt.count++;
+
+        const challenge = challenges[challengeKey];
+        if (!challenge || challenge.purpose !== purpose || challenge.expires <= now) {
+          return { status: 401, error: 'The verification code is invalid or expired. Request a new code.' };
+        }
+        if (!verifyOtpCode(challenge, code)) {
+          challenge.attempts = (challenge.attempts || 0) + 1;
+          if (challenge.attempts >= OTP_MAX_ATTEMPTS) {
+            delete challenges[challengeKey];
+            return { status: 429, error: 'Too many incorrect codes. Request a new verification code.' };
+          }
+          return { status: 401, error: 'Incorrect verification code. Check your email and try again.' };
+        }
+
+        delete challenges[challengeKey];
+        let account = store.accounts.find((record) => record.username === email);
+        if (purpose === 'register') {
+          if (account) return { status: 409, error: 'An account already uses this email. Sign in instead.' };
+          account = {
+            id: randomUUID(),
+            role: 'user',
+            username: email,
+            name: challenge.name,
+            salt: challenge.passwordSalt,
+            hash: challenge.passwordHash,
+          };
+          store.accounts.push(account);
+        } else if (!account || account.disabled) {
+          return { status: 401, error: 'No active account matches this email.' };
+        }
+
+        return { session: createSessionForAccount(store, account, previousKey, ipKey) };
+      });
+      if (outcome.status) fail(outcome.status, outcome.error);
+
+      metric('opencrow.auth.session_created', 1, { method: purpose === 'register' ? 'otp_register' : 'otp_signin' });
+      return {
+        status: 200,
+        headers: buildResponseHeaders({ 'Set-Cookie': cookieHeaderValue(outcome.session.token, sessionDuration / 1000, isHttps) }),
+        body: outcome.session.workspace,
       };
     }
 
@@ -416,7 +616,7 @@ export async function handlePortalRequest({ method, action, getHeader, readBodyT
       return {
         status: 200,
         headers: buildResponseHeaders({ 'Set-Cookie': cookieHeaderValue('', 0, isHttps) }),
-        body: { ...SIGNED_OUT_WORKSPACE, settings },
+        body: signedOutSnapshot(settings),
       };
     }
     if (!previousKey) fail(401, 'Sign in to continue.');

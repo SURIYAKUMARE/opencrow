@@ -11,13 +11,13 @@ import { sessionDate } from '../data/community-events';
 import { usePracticeActivity } from '../data/practice-activity';
 
 const CONTENT_KINDS = [
-  { kind: 'article', section: 'projects', label: 'Projects & guides', to: '/articles', color: 'var(--chart-crimson)' },
-  { kind: 'blog', section: 'blogs', label: 'Engineering blogs', to: '/blogs', color: 'var(--chart-ink)' },
-  { kind: 'news', section: 'news', label: 'AI news', to: '/news', color: 'var(--chart-rose)' },
-  { kind: 'video', section: 'videos', label: 'Videos', to: '/videos', color: 'var(--chart-burgundy)' },
+  { kind: 'article', section: 'projects', label: 'Projects & guides', to: '/articles', color: 'var(--chart-blue)' },
+  { kind: 'blog', section: 'blogs', label: 'Engineering blogs', to: '/blogs', color: 'var(--chart-teal)' },
+  { kind: 'news', section: 'news', label: 'AI news', to: '/news', color: 'var(--chart-amber)' },
+  { kind: 'video', section: 'videos', label: 'Videos', to: '/videos', color: 'var(--chart-violet)' },
 ] as const;
 
-const CATEGORY_COLORS = ['var(--chart-crimson)', 'var(--chart-ink)', 'var(--chart-pink)', 'var(--chart-burgundy)', 'var(--chart-gray)'];
+const CATEGORY_COLORS = ['var(--chart-blue)', 'var(--chart-teal)', 'var(--chart-violet)', 'var(--chart-amber)', 'var(--chart-rose)'];
 const PRACTICE_LINKS = [
   { title: 'MCQ practice', detail: 'Quizzes by topic', to: '/challenges', icon: ClipboardList },
   { title: 'Coding practice', detail: 'Write and test solutions', to: '/practice/coding', icon: Code2 },
@@ -64,7 +64,7 @@ export const DashboardPage: React.FC = () => {
       ...item,
       count: posts.filter((post) => post.kind === item.kind).length + catalogResources(item.section, catalog, hiddenCatalogIds).length,
     })),
-    { label: 'Ebooks', to: '/ebooks', color: 'var(--chart-pink)', count: books.length },
+    { label: 'Ebooks', to: '/ebooks', color: 'var(--chart-rose)', count: books.length },
   ];
   const barMax = Math.max(1, ...library.map((item) => item.count));
 

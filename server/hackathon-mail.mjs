@@ -1,13 +1,12 @@
 import { randomUUID } from 'node:crypto';
+import { getResendConfig } from './auth-mail.mjs';
 
 const kinds = ['registration', 'missing', 'finalist'];
 const emailPattern = /^[^\s@,<>]+@[^\s@,<>]+\.[^\s@,<>]+$/;
 const maxBatch = 100;
 
 function config() {
-  const key = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.OPENCROW_EMAIL_FROM?.trim();
-  return key && from ? { key, from } : null;
+  return getResendConfig();
 }
 
 function candidates(store, event, kind) {
