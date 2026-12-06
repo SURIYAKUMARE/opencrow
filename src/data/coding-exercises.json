@@ -1,0 +1,122 @@
+[
+  {
+    "id": "count-passes",
+    "title": "Count passing scores",
+    "topic": "Arrays",
+    "parameters": "scores, threshold",
+    "prompt": "Return the number of scores greater than or equal to the threshold. An empty list returns zero.",
+    "tests": [{"args": [[62, 88, 75], 75], "expected": 2}, {"args": [[], 50], "expected": 0}, {"args": [[3, 3, 2, 4], 3], "expected": 3}]
+  },
+  {
+    "id": "first-unique",
+    "title": "First unique character",
+    "topic": "Strings",
+    "parameters": "text",
+    "prompt": "Return the first character that occurs exactly once in a lowercase ASCII string. Return an empty string if there is none.",
+    "tests": [{"args": ["swiss"], "expected": "w"}, {"args": ["aabb"], "expected": ""}, {"args": [""], "expected": ""}, {"args": ["aabcbd"], "expected": "c"}]
+  },
+  {
+    "id": "max-gain",
+    "title": "Largest improvement",
+    "topic": "Arrays",
+    "parameters": "scores",
+    "prompt": "Return the largest nonnegative increase between an earlier score and a later score. Return zero for fewer than two scores.",
+    "tests": [{"args": [[7, 2, 8, 4, 10]], "expected": 8}, {"args": [[9, 7, 3]], "expected": 0}, {"args": [[4]], "expected": 0}, {"args": [[-5, -2, 0]], "expected": 5}]
+  },
+  {
+    "id": "first-repeat",
+    "title": "Find the first repeated value",
+    "topic": "Sets",
+    "parameters": "values",
+    "prompt": "Scan the list left to right. Return the first integer that you see twice, or the string \"none\" if all values are distinct.",
+    "tests": [{"args": [[7, 3, 3, 7]], "expected": 3}, {"args": [[4, 3, 7]], "expected": "none"}, {"args": [[0, -1, 0]], "expected": 0}]
+  },
+  {
+    "id": "balanced-parens",
+    "title": "Check balanced parentheses",
+    "topic": "Stacks",
+    "parameters": "text",
+    "prompt": "Return \"balanced\" when every opening parenthesis has a matching closing parenthesis in order. Otherwise return \"unbalanced\". Ignore other characters.",
+    "tests": [{"args": ["(a(b)c)"], "expected": "balanced"}, {"args": [")("], "expected": "unbalanced"}, {"args": ["(x"], "expected": "unbalanced"}, {"args": ["abc"], "expected": "balanced"}]
+  },
+  {
+    "id": "pair-budget",
+    "title": "Find a pair within budget",
+    "topic": "Hash maps",
+    "parameters": "prices, budget",
+    "prompt": "Return 1 if two different items add up to exactly the budget. Return 0 otherwise.",
+    "tests": [{"args": [[7, 4, 9, 2], 11], "expected": 1}, {"args": [[5], 10], "expected": 0}, {"args": [[5, 5], 10], "expected": 1}, {"args": [[1, 3, 7], 9], "expected": 0}]
+  },
+  {
+    "id": "search-sensor",
+    "title": "Find a sensor in a sorted list",
+    "topic": "Binary search",
+    "parameters": "readings, target",
+    "prompt": "Return the zero-based index of target in an increasing list of distinct sensor readings, or -1 when absent. The list may be empty.",
+    "tests": [{"args": [[3, 8, 11, 15], 11], "expected": 2}, {"args": [[3, 8, 11, 15], 4], "expected": -1}, {"args": [[], 4], "expected": -1}, {"args": [[4], 4], "expected": 0}]
+  },
+  {
+    "id": "best-triplet-window",
+    "title": "Best three-day total",
+    "topic": "Sliding window",
+    "parameters": "readings",
+    "prompt": "Return the largest sum of three consecutive readings. Return zero when there are fewer than three readings. Readings can be negative.",
+    "tests": [{"args": [[3, 8, 1, 7, 2]], "expected": 16}, {"args": [[-4, -2, -5, -1]], "expected": -8}, {"args": [[9, 3]], "expected": 0}]
+  },
+  {
+    "id": "longest-steady-run",
+    "title": "Longest steady streak",
+    "topic": "Arrays",
+    "parameters": "readings",
+    "prompt": "Return the length of the longest consecutive run of equal readings. An empty list returns zero.",
+    "tests": [{"args": [[8, 2, 2, 2, 8, 8]], "expected": 3}, {"args": [[]], "expected": 0}, {"args": [[4, 4, 4, 4]], "expected": 4}]
+  },
+  {
+    "id": "steps-to-platform",
+    "title": "Routes up a staircase",
+    "topic": "Dynamic programming",
+    "parameters": "steps",
+    "prompt": "Count the ways to reach the top using jumps of one or two steps. Steps is between 0 and 30. There is one way to climb zero steps.",
+    "tests": [{"args": [4], "expected": 5}, {"args": [0], "expected": 1}, {"args": [1], "expected": 1}, {"args": [8], "expected": 34}]
+  },
+  {
+    "id": "range-load",
+    "title": "Sum the load between checkpoints",
+    "topic": "Prefix sums",
+    "parameters": "weights, first, last",
+    "prompt": "Given a nonempty list of checkpoints, sum their weights from zero-based index first through last, inclusive. The indexes are valid.",
+    "tests": [{"args": [[8, 1, 4, 2], 1, 3], "expected": 7}, {"args": [[-3, 2, -7], 0, 2], "expected": -8}, {"args": [[42], 0, 0], "expected": 42}]
+  },
+  {
+    "id": "cancelled-signal",
+    "title": "Remove adjacent signal pairs",
+    "topic": "Stacks",
+    "parameters": "signal",
+    "prompt": "Repeatedly remove two identical adjacent lowercase letters until none remain. Return the remaining signal in its original order.",
+    "tests": [{"args": ["abccbd"], "expected": "ad"}, {"args": ["aabbaa"], "expected": ""}, {"args": ["abc"], "expected": "abc"}, {"args": [""], "expected": ""}]
+  },
+  {
+    "id": "available-desks",
+    "title": "Count uncovered desks",
+    "topic": "Intervals",
+    "parameters": "starts, ends, size",
+    "prompt": "Desks are numbered 0 through size - 1. Booking i occupies desks starts[i] through ends[i], inclusive. Return how many desks are unbooked. Bookings may overlap.",
+    "tests": [{"args": [[0, 2], [2, 3], 6], "expected": 2}, {"args": [[], [], 5], "expected": 5}, {"args": [[1, 1], [1, 1], 3], "expected": 2}]
+  },
+  {
+    "id": "merge-time-slots",
+    "title": "Count merged time slots",
+    "topic": "Sorting",
+    "parameters": "starts, ends",
+    "prompt": "Each slot runs from starts[i] to ends[i], inclusive. Merge overlapping slots, including slots that share an endpoint. Return the number of merged slots.",
+    "tests": [{"args": [[5, 1, 8], [7, 5, 9]], "expected": 2}, {"args": [[], []], "expected": 0}, {"args": [[1, 3, 5], [2, 4, 6]], "expected": 3}]
+  },
+  {
+    "id": "common-tags",
+    "title": "Count common tag IDs",
+    "topic": "Sets",
+    "parameters": "first, second",
+    "prompt": "Return the number of distinct IDs found in both lists. Duplicate IDs in either list count once.",
+    "tests": [{"args": [[2, 2, 4, 8], [4, 4, 2, 9]], "expected": 2}, {"args": [[], [1, 2]], "expected": 0}, {"args": [[0, -2], [-2, 1]], "expected": 1}]
+  }
+]

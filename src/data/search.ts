@@ -33,7 +33,7 @@ export type SearchResult = {
 };
 
 export const SEARCH_SHORTCUTS: SearchResult[] = [
-  { id: 'practice-coding', group: 'pages', title: 'Coding practice', detail: 'Run JavaScript exercises', to: '/practice/coding' },
+  { id: 'practice-coding', group: 'pages', title: 'Coding practice', detail: 'Write and test coding solutions', to: '/practice/coding' },
   { id: 'hackathons', group: 'pages', title: 'Hackathons', detail: 'Find programs and view submissions', to: '/hackathons' },
   { id: 'notes', group: 'pages', title: 'Study notes', detail: 'OpenCrow notes and AlgoTutor PDFs', to: '/notes' },
   { id: 'practice-activity', group: 'pages', title: 'Practice activity', detail: 'Review your recent results', to: '/practice/activity' },

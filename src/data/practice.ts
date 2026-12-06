@@ -1,39 +1,4 @@
-type CodingExercise = {
-  id: string;
-  title: string;
-  topic: string;
-  prompt: string;
-  parameters: string;
-  tests: { args: (number | string | number[])[]; expected: number | string }[];
-};
-
-export const CODING_EXERCISES: CodingExercise[] = [
-  {
-    id: 'count-passes', title: 'Count passing scores', topic: 'Arrays', parameters: 'scores, threshold',
-    prompt: 'Return the number of scores greater than or equal to the threshold. An empty list returns zero.',
-    tests: [{ args: [[62, 88, 75], 75], expected: 2 }, { args: [[], 50], expected: 0 }, { args: [[3, 3, 2, 4], 3], expected: 3 }],
-  },
-  {
-    id: 'first-unique', title: 'First unique character', topic: 'Strings', parameters: 'text',
-    prompt: 'Return the first character that occurs exactly once in a lowercase ASCII string. Return an empty string if there is none.',
-    tests: [{ args: ['swiss'], expected: 'w' }, { args: ['aabb'], expected: '' }, { args: [''], expected: '' }, { args: ['aabcbd'], expected: 'c' }],
-  },
-  {
-    id: 'max-gain', title: 'Largest improvement', topic: 'Arrays', parameters: 'scores',
-    prompt: 'Return the largest nonnegative increase between an earlier score and a later score. Return zero for fewer than two scores.',
-    tests: [{ args: [[7, 2, 8, 4, 10]], expected: 8 }, { args: [[9, 7, 3]], expected: 0 }, { args: [[4]], expected: 0 }, { args: [[-5, -2, 0]], expected: 5 }],
-  },
-  {
-    id: 'first-repeat', title: 'Find the first repeated value', topic: 'Sets', parameters: 'values',
-    prompt: 'Scan the list left to right. Return the first integer that you see twice, or the string "none" if all values are distinct.',
-    tests: [{ args: [[7, 3, 3, 7]], expected: 3 }, { args: [[4, 3, 7]], expected: 'none' }, { args: [[0, -1, 0]], expected: 0 }],
-  },
-  {
-    id: 'balanced-parens', title: 'Check balanced parentheses', topic: 'Stacks', parameters: 'text',
-    prompt: 'Return "balanced" when every opening parenthesis has a matching closing parenthesis in order. Otherwise return "unbalanced". Ignore other characters.',
-    tests: [{ args: ['(a(b)c)'], expected: 'balanced' }, { args: [')('], expected: 'unbalanced' }, { args: ['(x'], expected: 'unbalanced' }, { args: ['abc'], expected: 'balanced' }],
-  },
-];
+export { default as CODING_EXERCISES } from './coding-exercises.json';
 
 export const SQL_SCHEMA = `
   CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT);

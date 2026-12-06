@@ -5,6 +5,7 @@ import { findCertificate, hackathonSnapshot, writeHackathon } from './hackathons
 import { evaluateRepository } from './repository-evaluation.mjs';
 import { deliverHackathonEmail, finishHackathonEmail } from './hackathon-mail.mjs';
 import { communityEventSnapshot, writeCommunityEvent } from './community-events.mjs';
+import { practiceCompilerConfigured, preparePracticeRun, runPracticeCompiler } from './practice-compiler.mjs';
 
 const derive = promisify(scrypt);
 const sessionDuration = 8 * 60 * 60 * 1000;
@@ -18,7 +19,7 @@ const accountRoles = new Set(['admin', 'user']);
 
 export const ALLOWED_API_ACTIONS = new Set([
   'workspace', 'sign-in', 'sign-out', 'post', 'thread',
-  'comment', 'reply', 'idea', 'idea-vote', 'like', 'bookmark', 'inquiry', 'admin', 'hackathon', 'community-event', 'certificate-verify',
+  'comment', 'reply', 'idea', 'idea-vote', 'like', 'bookmark', 'inquiry', 'admin', 'hackathon', 'community-event', 'certificate-verify', 'practice-run',
 ]);
 
 function fail(status, message) {
@@ -87,6 +88,7 @@ function snapshot(store, account) {
     users: isAdmin ? store.accounts.map(accountSummary) : [],
     hackathons: hackathonSnapshot(store, account),
     communityEvents: communityEventSnapshot(store, account),
+    practiceCompilerEnabled: practiceCompilerConfigured(),
     moderation: isAdmin ? {
       posts: store.posts,
       threads: store.threads.map(({ id, title, status, hidden }) => ({ id, title, status, hidden })),
@@ -418,6 +420,22 @@ export async function handlePortalRequest({ method, action, getHeader, readBodyT
       };
     }
     if (!previousKey) fail(401, 'Sign in to continue.');
+
+    if (action === 'practice-run') {
+      const prepared = await updateWorkspaceStore((store) => {
+        const account = sessionAccount(store, previousKey);
+        if (!account) fail(401, 'Sign in to continue.');
+        const job = preparePracticeRun(input, { fail, field });
+        const preferences = store.preferences[account.id] ??= {};
+        const now = Date.now();
+        const quota = preferences.compilerQuota?.expires > now
+          ? preferences.compilerQuota : { count: 0, expires: now + 60000 };
+        if (quota.count >= 5) fail(429, 'The compiler allows five runs per minute. Try again shortly.');
+        preferences.compilerQuota = { ...quota, count: quota.count + 1 };
+        return job;
+      });
+      return { status: 200, headers: buildResponseHeaders(), body: await runPracticeCompiler(prepared) };
+    }
 
     const body = await updateWorkspaceStore((store) => {
       const account = sessionAccount(store, previousKey);

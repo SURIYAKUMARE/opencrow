@@ -8,13 +8,27 @@ import { ALGOTUTOR_NOTES, ALGOTUTOR_NOTES_PORTAL } from '../data/algotutor';
 import { PRACTICE_MODES, usePracticeActivity } from '../data/practice-activity';
 import type { PracticeMode } from '../data/practice-activity';
 import { usePortal } from '../context/PortalContext';
+import type { CompilerResult } from '../context/PortalContext';
 
-type PracticeResult = {
-  error?: string;
-  checks?: { label: string; passed: boolean }[];
+type PracticeResult = CompilerResult & {
   columns?: string[];
   rows?: string[][];
 };
+
+const COMPILERS = {
+  javascript: { label: 'JavaScript', starter: '' },
+  c: { label: 'C', starter: '#include <stdio.h>\n\nint main(void) {\n    // Read input from stdin and print your result.\n    return 0;\n}\n' },
+  cpp: { label: 'C++', starter: '#include <iostream>\n#include <sstream>\n#include <string>\n\nint main() {\n    // Read input from stdin and print your result.\n    return 0;\n}\n' },
+  python: { label: 'Python', starter: 'import sys\n\n# Read input from sys.stdin and print your result.\n' },
+  java: { label: 'Java', starter: 'import java.io.*;\n\nclass Main {\n    public static void main(String[] args) throws IOException {\n        // Read input from System.in and print your result.\n    }\n}\n' },
+};
+type Compiler = keyof typeof COMPILERS;
+
+function codingStarter(parameters: string, language: Compiler) {
+  return language === 'javascript'
+    ? 'function solve(' + parameters + ') {\n  // Write your solution here.\n}\n'
+    : COMPILERS[language].starter;
+}
 
 export function PracticeEditor({ mode }: { mode: 'code' | 'sql' }) {
   const [params] = useSearchParams();
@@ -22,20 +36,27 @@ export function PracticeEditor({ mode }: { mode: 'code' | 'sql' }) {
 }
 
 function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId: string | null }) {
-  const { user } = usePortal();
+  const { user, practiceCompilerEnabled, runPracticeCompiler } = usePortal();
   const { attempts, recordAttempt } = usePracticeActivity(user?.id);
+  const [language, setLanguage] = useState<Compiler>('javascript');
   const exercises = mode === 'code'
-    ? CODING_EXERCISES.map((exercise) => ({ ...exercise, starter: 'function solve(' + exercise.parameters + ') {\n  // Write your solution here.\n}\n' }))
+    ? CODING_EXERCISES.map((exercise) => ({ ...exercise, starter: codingStarter(exercise.parameters, language) }))
     : SQL_EXERCISES;
   const [id, setId] = useState(exercises.find((exercise) => exercise.id === initialId)?.id ?? exercises[0].id);
   const exercise = exercises.find((item) => item.id === id) ?? exercises[0];
   const topics = Array.from(new Set(exercises.map((item) => item.topic)));
-  const [source, setSource] = useState(exercise.starter);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const draftKey = id + ':' + language;
+  const source = drafts[draftKey] ?? exercise.starter;
+  const remoteCompiler = mode === 'code' && language !== 'javascript';
+  const example = 'tests' in exercise ? exercise.tests[0] : null;
   const [result, setResult] = useState<PracticeResult | null>(null);
   const [running, setRunning] = useState(false);
   const active = useRef<{ worker: Worker; timeout: number } | null>(null);
+  const remoteRun = useRef<AbortController | null>(null);
 
   useEffect(() => () => {
+    remoteRun.current?.abort();
     if (active.current) {
       window.clearTimeout(active.current.timeout);
       active.current.worker.terminate();
@@ -47,15 +68,39 @@ function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId:
     const next = exercises.find((item) => item.id === nextId);
     if (!next) return;
     setId(next.id);
-    setSource(next.starter);
     setResult(null);
+  }
+
+  function changeSource(value: string) {
+    setDrafts((current) => ({ ...current, [draftKey]: value }));
+    setResult(null);
+  }
+
+  function showResult(next: PracticeResult) {
+    setRunning(false);
+    setResult(next);
+    if (next.checks?.length) recordAttempt({
+      mode, exercise: id, title: exercise.title,
+      score: next.checks.filter((check) => check.passed).length, total: next.checks.length,
+    });
   }
 
   function run(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (active.current || !source.trim()) return;
+    if (active.current || remoteRun.current || !source.trim() || (remoteCompiler && !practiceCompilerEnabled)) return;
     setResult(null);
     setRunning(true);
+    if (remoteCompiler) {
+      const controller = new AbortController();
+      remoteRun.current = controller;
+      void runPracticeCompiler({ id, language, source }, controller.signal)
+        .then((next) => { if (!controller.signal.aborted) showResult(next); })
+        .catch((error: unknown) => {
+          if (!controller.signal.aborted) showResult({ error: error instanceof Error ? error.message : 'The compiler could not run your code.' });
+        })
+        .finally(() => { remoteRun.current = null; });
+      return;
+    }
     try {
       const worker = new Worker(new URL('../practice.worker.ts', import.meta.url), { type: 'module' });
       function finish(next: PracticeResult) {
@@ -63,12 +108,7 @@ function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId:
         window.clearTimeout(active.current.timeout);
         worker.terminate();
         active.current = null;
-        setRunning(false);
-        setResult(next);
-        if (next.checks?.length) recordAttempt({
-          mode, exercise: id, title: exercise.title,
-          score: next.checks.filter((check) => check.passed).length, total: next.checks.length,
-        });
+        showResult(next);
       }
       const timeout = window.setTimeout(() => finish({ error: 'The run timed out. Check for long-running loops or queries and try again.' }), 8000);
       active.current = { worker, timeout };
@@ -89,7 +129,7 @@ function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId:
   return (
     <div className="oc-workspace-page">
       <PageHeading title={mode === 'code' ? 'Coding practice' : 'SQL practice'}
-        description={mode === 'code' ? 'Write a JavaScript function and run it against example tests.' : 'Write SQLite queries against a fresh practice database.'}>
+        description={mode === 'code' ? 'Choose an exercise and run your solution against test cases.' : 'Write SQLite queries against a fresh practice database.'}>
         <Link className="oc-secondary-button" to="/practice/activity">Practice activity <ArrowUpRight size={16} aria-hidden="true" /></Link>
       </PageHeading>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(230px,1fr)_minmax(0,2fr)]">
@@ -116,26 +156,54 @@ function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId:
               </dl>
             </details>
           )}
-          {'tests' in exercise && (
-            <p className="cc-muted mt-4 break-words text-sm"><code>solve({exercise.tests[0].args.map((arg) => JSON.stringify(arg)).join(', ')}) → {JSON.stringify(exercise.tests[0].expected)}</code></p>
+          {example && (remoteCompiler && 'parameters' in exercise ? (
+            <div className="cc-muted mt-4 space-y-2 text-sm">
+              <p>Read one argument per line in this order: <code>{exercise.parameters}</code>. Lists contain space-separated integers and can be blank.</p>
+              <p className="font-semibold">Example input</p>
+              <pre className="oc-field overflow-auto whitespace-pre-wrap p-3">{example.args.map((arg) => Array.isArray(arg) ? arg.join(' ') : String(arg)).join('\n') + '\n'}</pre>
+              <p>Expected output: <code>{example.expected === '' ? '(empty output)' : String(example.expected)}</code></p>
+            </div>
+          ) : (
+            <p className="cc-muted mt-4 break-words text-sm"><code>solve({example.args.map((arg) => JSON.stringify(arg)).join(', ')}) → {JSON.stringify(example.expected)}</code></p>
+          ))}
+          {mode === 'code' && (
+            <a className="oc-text-link mt-5 inline-flex items-center gap-1 text-sm" href="https://leetcode.com/problemset/" target="_blank" rel="noreferrer">
+              Browse problems on LeetCode <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
           )}
         </section>
         <form className="oc-panel min-w-0 p-5" onSubmit={run}>
-          <label className="cc-heading block font-semibold" htmlFor="practice-source">{mode === 'code' ? 'JavaScript solution' : 'SQL query'}</label>
+          {mode === 'code' && (
+            <label className="cc-heading mb-4 grid max-w-xs gap-2 text-sm font-semibold">
+              Language
+              <select className="oc-practice-field" disabled={running} value={language} onChange={(event) => {
+                setLanguage(event.target.value as Compiler);
+                setResult(null);
+              }}>
+                {Object.entries(COMPILERS).map(([value, { label }]) => <option value={value} key={value}>{label}</option>)}
+              </select>
+            </label>
+          )}
+          <label className="cc-heading block font-semibold" htmlFor="practice-source">{mode === 'code' ? COMPILERS[language].label + ' solution' : 'SQL query'}</label>
           <textarea id="practice-source" className="oc-practice-field mt-2 min-h-60 font-mono" spellCheck={false} autoCapitalize="off" maxLength={10000}
-            disabled={running} value={source} onChange={(event) => { setSource(event.target.value); setResult(null); }} />
+            disabled={running} value={source} onChange={(event) => changeSource(event.target.value)} />
+          {remoteCompiler && <p className="cc-muted mt-2 text-sm">
+            {practiceCompilerEnabled ? 'Running this solution sends its source code to the configured Judge0 compiler.' : 'The compiler service is not configured. JavaScript runs in your browser.'}
+          </p>}
           <div className="mt-3 flex flex-wrap gap-2">
-            <button className="oc-dashboard-primary" disabled={running || !source.trim()}><Play size={16} aria-hidden="true" />{running ? 'Running…' : 'Run and check'}</button>
-            <button className="oc-secondary-button" type="button" disabled={running} onClick={() => select(id)}><RotateCcw size={16} aria-hidden="true" /> Reset editor</button>
+            <button className="oc-dashboard-primary" disabled={running || !source.trim() || (remoteCompiler && !practiceCompilerEnabled)}><Play size={16} aria-hidden="true" />{running ? 'Running…' : 'Run and check'}</button>
+            <button className="oc-secondary-button" type="button" disabled={running} onClick={() => changeSource(exercise.starter)}><RotateCcw size={16} aria-hidden="true" /> Reset editor</button>
           </div>
           <div className="mt-4" aria-live="polite" aria-busy={running}>
             {result?.error && <p className="text-sm text-[var(--oc-danger)]">{result.error}</p>}
             {result?.checks && (
               <ul className="space-y-2 text-sm">
-                {result.checks.map(({ label, passed }) => (
+                {result.checks.map(({ label, passed, detail }) => (
                   <li className="flex items-start gap-2 break-all" key={label}>
                     {passed ? <CheckCircle2 className="cc-mint shrink-0" size={18} /> : <CircleX className="shrink-0 text-[var(--oc-danger)]" size={18} />}
-                    <span><strong>{passed ? 'Passed' : 'Check your answer'}</strong> · {label}</span>
+                    <div><strong>{passed ? 'Passed' : 'Check your answer'}</strong> · {label}
+                      {detail && <pre className="mt-1 whitespace-pre-wrap cc-muted">{detail}</pre>}
+                    </div>
                   </li>
                 ))}
               </ul>

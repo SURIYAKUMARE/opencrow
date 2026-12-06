@@ -20,7 +20,7 @@ const CONTENT_KINDS = [
 const CATEGORY_COLORS = ['var(--chart-crimson)', 'var(--chart-ink)', 'var(--chart-pink)', 'var(--chart-burgundy)', 'var(--chart-gray)'];
 const PRACTICE_LINKS = [
   { title: 'MCQ practice', detail: 'Quizzes by topic', to: '/challenges', icon: ClipboardList },
-  { title: 'Coding practice', detail: 'JavaScript exercises', to: '/practice/coding', icon: Code2 },
+  { title: 'Coding practice', detail: 'Write and test solutions', to: '/practice/coding', icon: Code2 },
   { title: 'SQL practice', detail: 'Query a practice database', to: '/practice/sql', icon: Database },
 ];
 const TOPIC_GROUPS = Array.from(new Set(TECHNOLOGIES.map((topic) => topic.category))).map((label, index) => ({

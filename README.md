@@ -40,6 +40,17 @@ Organizers can choose **Run full evaluation** for a submission. A successful ini
 - For build, test, and integration results, configure `OPENCROW_RUNNER_URL` and `OPENCROW_RUNNER_TOKEN` for a trusted external runner. The service receives an HTTPS `POST` with bearer authentication and JSON `{ "repository": "https://github.com/owner/repo", "commit": "..." }`. It must respond within eight seconds. Return the same `commit` and either a `status` of `queued` or `running`, or a completed result with `build`, `tests`, and optionally `integration` values of `passed`, `failed`, or `skipped`. Use the repository and commit as an idempotency key so rerunning the evaluation checks for completed results without starting duplicate jobs. Execute submitted code only in an isolated runner with restricted network and resources, without production credentials. OpenCrow does not execute submitted code in its web server.
 - To generate a judge-only AI note, configure `OPENAI_API_KEY` and `OPENCROW_EVALUATION_MODEL` with a model that supports structured output. This sends the organizer brief and the static checklist to the selected model. Repository file contents, secret values, and team fingerprints are excluded.
 
+### Coding practice
+
+OpenCrow includes original exercises and links to the [LeetCode problem catalog](https://leetcode.com/problemset/). JavaScript and SQLite run in browser workers. C, C++, Python, and Java use one of these server configurations:
+
+- **Hosted Judge0 CE:** Set `OPENCROW_JUDGE0_RAPIDAPI_KEY` to a key subscribed to [Judge0 CE on RapidAPI](https://rapidapi.com/judge0-official/api/judge0-ce). The key is sent only to the official Judge0 CE RapidAPI host.
+- **Private Judge0 CE:** Set `OPENCROW_JUDGE0_URL` to the HTTPS base URL, and set `OPENCROW_JUDGE0_TOKEN` if that instance requires the default `X-Auth-Token` header. Use an isolated worker with network access disabled, batch API support, and language IDs 50, 54, 71, and 62. [Judge0 CE API documentation](https://ce.judge0.com/docs)
+
+For Vercel, add the settings to the Production environment and redeploy. Store provider keys as sensitive environment variables.
+
+The compiler receives the solution and test input. OpenCrow checks the resulting standard output against each expected value and records attempts in the learner's browser. For the native runners, each argument occupies one line and integer lists use spaces. Exercises live in `src/data/coding-exercises.json`.
+
 Published content, account hashes, submissions, preferences, and sessions are stored locally in `.opencrow/workspace.json`. The storage directory is ignored by Git. Set `OPENCROW_DATA_DIR` to use a separate persistent directory. Run one OpenCrow server per local data directory.
 
 ## Run a production build

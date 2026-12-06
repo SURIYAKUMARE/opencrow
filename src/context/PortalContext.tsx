@@ -29,6 +29,7 @@ interface Inquiry {
 }
 
 export type SiteSettings = { headline?: string; description?: string; announcement?: string };
+export type CompilerResult = { error?: string; checks?: { label: string; passed: boolean; detail?: string }[] };
 export type AccountRole = UserSession['role'];
 export type ManagedUser = {
   id: string;
@@ -61,6 +62,7 @@ interface Workspace {
   users: ManagedUser[];
   hackathons: Hackathon[];
   communityEvents: CommunityEvent[];
+  practiceCompilerEnabled?: boolean;
 }
 
 type PostInput = {
@@ -82,6 +84,7 @@ interface PortalContextValue extends Workspace {
   loadingWorkspace: boolean;
   signIn: (username: string, password: string) => Promise<UserSession>;
   signOut: () => Promise<boolean>;
+  runPracticeCompiler: (input: { id: string; language: string; source: string }, signal: AbortSignal) => Promise<CompilerResult>;
   addPost: (input: PostInput) => Promise<PostItem>;
   addThread: (input: ThreadInput) => Promise<ForumThread>;
   addComment: (id: string, body: string) => Promise<boolean>;
@@ -112,11 +115,12 @@ const EMPTY_WORKSPACE: Workspace = {
   catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null, users: [], hackathons: [], communityEvents: [],
 };
 
-async function request<T>(action: string, input?: object): Promise<T> {
+async function request<T>(action: string, input?: object, signal?: AbortSignal): Promise<T> {
   const response = await fetch('/api/' + action, input === undefined ? undefined : {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-OpenCrow-Request': '1' },
     body: JSON.stringify(input),
+    signal,
   });
   const value = await response.json().catch(() => null);
   if (!response.ok || !value) {
@@ -244,6 +248,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   return (
     <PortalContext.Provider value={{
       ...workspace, theme, setThemeMode, loadingWorkspace, signIn, signOut,
+      runPracticeCompiler: (input, signal) => request<CompilerResult>('practice-run', input, signal),
       addPost: (input) => mutate<PostItem>('post', input),
       addThread: (input) => mutate<ForumThread>('thread', input),
       addComment: (id, body) => perform('comment', { id, body }, 'Comment posted'),
