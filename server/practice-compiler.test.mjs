@@ -14,6 +14,7 @@ test('all remote languages use the exercise-owned inputs and sandbox limits', as
   const originalUrl = process.env.OPENCROW_JUDGE0_URL;
   const originalToken = process.env.OPENCROW_JUDGE0_TOKEN;
   const originalRapidKey = process.env.OPENCROW_JUDGE0_RAPIDAPI_KEY;
+  const originalOneCompilerKey = process.env.OPENCROW_ONECOMPILER_API_KEY;
   t.after(() => {
     if (originalUrl === undefined) delete process.env.OPENCROW_JUDGE0_URL;
     else process.env.OPENCROW_JUDGE0_URL = originalUrl;
@@ -21,10 +22,13 @@ test('all remote languages use the exercise-owned inputs and sandbox limits', as
     else process.env.OPENCROW_JUDGE0_TOKEN = originalToken;
     if (originalRapidKey === undefined) delete process.env.OPENCROW_JUDGE0_RAPIDAPI_KEY;
     else process.env.OPENCROW_JUDGE0_RAPIDAPI_KEY = originalRapidKey;
+    if (originalOneCompilerKey === undefined) delete process.env.OPENCROW_ONECOMPILER_API_KEY;
+    else process.env.OPENCROW_ONECOMPILER_API_KEY = originalOneCompilerKey;
   });
   process.env.OPENCROW_JUDGE0_URL = 'https://compiler.example.test/judge/';
   process.env.OPENCROW_JUDGE0_TOKEN = 'fixture-only';
   delete process.env.OPENCROW_JUDGE0_RAPIDAPI_KEY;
+  delete process.env.OPENCROW_ONECOMPILER_API_KEY;
 
   for (const [language, expectedId] of [['c', 50], ['cpp', 54], ['python', 71], ['java', 62]]) {
     const run = preparePracticeRun({
@@ -72,13 +76,14 @@ test('compiler provider failures return an actionable error', async () => {
 });
 
 test('JDoodle maps all four languages and handles case results and daily quota', async (t) => {
-  const names = ['OPENCROW_JDOODLE_CLIENT_ID', 'OPENCROW_JDOODLE_CLIENT_SECRET'];
+  const names = ['OPENCROW_JDOODLE_CLIENT_ID', 'OPENCROW_JDOODLE_CLIENT_SECRET', 'OPENCROW_ONECOMPILER_API_KEY'];
   const original = names.map((name) => process.env[name]);
   t.after(() => names.forEach((name, index) => {
     if (original[index] === undefined) delete process.env[name];
     else process.env[name] = original[index];
   }));
   for (const name of names) process.env[name] = 'fixture-' + name;
+  delete process.env.OPENCROW_ONECOMPILER_API_KEY;
   for (const [language, apiLanguage, versionIndex] of [
     ['c', 'c', '7'], ['cpp', 'cpp17', '3'], ['python', 'python3', '6'], ['java', 'java', '5'],
   ]) {
@@ -102,5 +107,38 @@ test('JDoodle maps all four languages and handles case results and daily quota',
     assert.equal(outcome.checks[2].detail, 'Compiler diagnostic');
     const quota = await runPracticeCompiler(job, async () => new Response(null, { status: 429 }));
     assert.match(quota.error, /daily credits/);
+  }
+});
+
+test('OneCompiler is selected when configured and runs each language as a batch', async (t) => {
+  const name = 'OPENCROW_ONECOMPILER_API_KEY';
+  const original = process.env[name];
+  t.after(() => {
+    if (original === undefined) delete process.env[name];
+    else process.env[name] = original;
+  });
+  process.env[name] = 'onecompiler-test-key';
+  for (const [language, filename] of [['c', 'main.c'], ['cpp', 'main.cpp'], ['python', 'main.py'], ['java', 'Main.java']]) {
+    const job = preparePracticeRun({ id: 'count-passes', language, source: 'fixture source' }, { fail, field });
+    const result = await runPracticeCompiler(job, async (url, options) => {
+      assert.equal(url, 'https://api.onecompiler.com/v1/run');
+      assert.equal(options.headers['X-API-Key'], 'onecompiler-test-key');
+      assert.equal(options.redirect, 'error');
+      assert.deepEqual(JSON.parse(options.body), {
+        language,
+        stdin: ['62 88 75\n75\n', '\n50\n', '3 3 2 4\n3\n'],
+        files: [{ name: filename, content: 'fixture source' }],
+      });
+      return Response.json([
+        { status: 'success', stdout: '2\n', exception: null },
+        { status: 'success', stdout: '0', exception: null },
+        { status: 'success', stdout: null, stderr: 'Compile error', exception: 'Compilation failed' },
+      ]);
+    });
+    assert.deepEqual(result.checks.map(({ passed }) => passed), [true, true, false]);
+    assert.equal(result.checks[2].detail, 'Compilation failed');
+    assert.equal(JSON.stringify(result).includes('onecompiler-test-key'), false);
+    const quota = await runPracticeCompiler(job, async () => Response.json({ status: 'failed', error: 'E002: API quota exceeded' }));
+    assert.match(quota.error, /usage limit/);
   }
 });

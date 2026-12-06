@@ -5,6 +5,8 @@ const languages = new Map([['c', 50], ['cpp', 54], ['python', 71], ['java', 62]]
 const resultFields = 'token,status,stdout,stderr,compile_output';
 const rapidHost = 'judge0-ce.p.rapidapi.com';
 const jdoodleUrl = 'https://api.jdoodle.com/v1/execute';
+const oneCompilerUrl = 'https://api.onecompiler.com/v1/run';
+const oneCompilerFiles = new Map([['c', 'main.c'], ['cpp', 'main.cpp'], ['python', 'main.py'], ['java', 'Main.java']]);
 const jdoodleLanguages = new Map([
   ['c', { language: 'c', versionIndex: '7' }],
   ['cpp', { language: 'cpp17', versionIndex: '3' }],
@@ -13,6 +15,9 @@ const jdoodleLanguages = new Map([
 ]);
 
 function compilerConnection() {
+  const oneCompilerKey = process.env.OPENCROW_ONECOMPILER_API_KEY?.trim();
+  if (oneCompilerKey) return { oneCompilerKey };
+
   const clientId = process.env.OPENCROW_JDOODLE_CLIENT_ID?.trim();
   const clientSecret = process.env.OPENCROW_JDOODLE_CLIENT_SECRET?.trim();
   if (clientId && clientSecret) return { jdoodleCredentials: { clientId, clientSecret } };
@@ -53,7 +58,9 @@ function decode(value) {
   return typeof value === 'string' ? Buffer.from(value, 'base64').toString('utf8') : '';
 }
 
-export async function runPracticeCompiler({ endpoint, authHeaders, exercise, languageId, language, source, jdoodleCredentials }, fetchImpl = fetch) {
+export async function runPracticeCompiler({
+  endpoint, authHeaders, exercise, languageId, language, source, jdoodleCredentials, oneCompilerKey,
+}, fetchImpl = fetch) {
   const signal = AbortSignal.timeout(18000);
   const headers = { 'Content-Type': 'application/json', ...authHeaders };
 
@@ -73,6 +80,38 @@ export async function runPracticeCompiler({ endpoint, authHeaders, exercise, lan
   }));
 
   try {
+    if (oneCompilerKey) {
+      const response = await fetchImpl(oneCompilerUrl, {
+        method: 'POST', headers: { ...headers, 'X-API-Key': oneCompilerKey }, signal, redirect: 'error',
+        body: JSON.stringify({
+          language,
+          stdin: testInputs.map(({ stdin }) => stdin),
+          files: [{ name: oneCompilerFiles.get(language), content: source }],
+        }),
+      });
+      const payload = await response.json().catch(() => null);
+      const results = Array.isArray(payload) ? payload : [payload];
+      if (response.status === 429 || results.some((item) => item?.error?.startsWith?.('E002:'))) {
+        return { error: 'The compiler has reached its usage limit. Try again later.' };
+      }
+      if (results.some((item) => item?.error?.startsWith?.('E001:'))) {
+        return { error: 'The compiler timed out. Try again.' };
+      }
+      if (!response.ok || !Array.isArray(payload) || results.length !== testInputs.length
+        || results.some((item) => item?.status !== 'success' || item.error
+          || (item.stdout !== null && typeof item.stdout !== 'string'))) {
+        throw new Error('Invalid compiler result.');
+      }
+      return { checks: results.map(({ stdout, stderr, exception }, index) => {
+        const expected = testInputs[index].expected;
+        const output = stdout?.trim() ?? '';
+        const passed = !exception && output === expected;
+        const label = `Test ${index + 1} → ${JSON.stringify(expected)}`;
+        const diagnostic = [exception, stderr, output].find((value) => typeof value === 'string' && value.trim());
+        return { label, passed, ...(passed ? {} : { detail: diagnostic?.slice(0, 500) || 'No output.' }) };
+      }) };
+    }
+
     if (jdoodleCredentials) {
       const runtime = jdoodleLanguages.get(language);
       const results = await Promise.all(testInputs.map(async ({ stdin }) => {
