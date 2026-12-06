@@ -546,9 +546,19 @@ html { scrollbar-color: color-mix(in srgb, var(--oc-accent) 34%, var(--oc-divide
   line-height: 1.1;
   text-align: center;
 }
-.oc-home-partner-logos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(8px, 1.5vw, 18px); margin: 0; list-style: none; }
+.oc-home-partner-logos {
+  --partner-gap: clamp(8px, 1.5vw, 18px);
+  --partner-width: calc((100% - 3 * var(--partner-gap)) / 4);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--partner-gap);
+  margin: 0;
+  list-style: none;
+}
 .oc-home-partner-logos li {
   display: grid;
+  flex: 0 0 var(--partner-width);
   grid-template-rows: auto 1fr;
   min-width: 0;
   border: 1px solid var(--borderColor);
@@ -582,7 +592,7 @@ html { scrollbar-color: color-mix(in srgb, var(--oc-accent) 34%, var(--oc-divide
   .oc-home-hero-actions { justify-content: center; margin-top: 17px; }
 }
 @media (max-width: 620px) {
-  .oc-home-partner-logos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .oc-home-partner-logos { --partner-width: calc((100% - var(--partner-gap)) / 2); }
   .oc-landing-brand { width: min(58vw, 290px); }
 }
 .oc-secondary-button {

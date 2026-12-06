@@ -1,14 +1,8 @@
 import { ArrowDown, ArrowRight, Moon, Sun } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
 import { Footer } from '../components/Footer';
+import { PARTNER_LOGOS } from '../components/PartnerLogos';
 import { dashboardPath, usePortal } from '../context/PortalContext';
-
-const PARTNER_LOGOS = [
-  { file: 'rathinam-group.png', name: 'Rathinam Group', width: 482, height: 414 },
-  { file: 'rathinam-global-university.png', name: 'Rathinam Global University', width: 421, height: 237 },
-  { file: 'rathinam-technical-campus.png', name: 'Rathinam Technical Campus', width: 717, height: 204 },
-  { file: 'aic-raise.png', name: 'AIC RAISE', width: 512, height: 512 },
-];
 
 export function LandingPage() {
   const { user, theme, setThemeMode, loadingWorkspace, setAuthModalOpen, settings } = usePortal();
@@ -50,7 +44,9 @@ export function LandingPage() {
           <ul className="oc-home-partner-logos">
             {PARTNER_LOGOS.map(({ file, name, width, height }) => (
               <li key={file}>
-                <div className="oc-home-partner-logo"><img src={'/hero-logos/' + file} alt="" width={width} height={height} /></div>
+                <div className="oc-home-partner-logo">
+                  <img src={'/hero-logos/' + file} alt="" width={width} height={height} loading="lazy" decoding="async" />
+                </div>
                 <span>{name}</span>
               </li>
             ))}
