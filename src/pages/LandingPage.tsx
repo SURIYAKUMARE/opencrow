@@ -1,8 +1,14 @@
-import { ArrowDown, ArrowRight, Moon, Sun } from 'lucide-react';
+import { ArrowDown, ArrowRight, BookOpen, Code2, Moon, Sun, Trophy } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
 import { Footer } from '../components/Footer';
 import { PartnerLogos } from '../components/PartnerLogos';
 import { dashboardPath, usePortal } from '../context/PortalContext';
+
+const workspaceFeatures = [
+  { title: 'Practice and track progress', detail: 'Solve coding and SQL exercises, take quizzes, and prepare for interviews.', icon: Code2 },
+  { title: 'Find learning resources', detail: 'Browse books, study notes, videos, and GitHub projects.', icon: BookOpen },
+  { title: 'Join programs', detail: 'Find upcoming workshops and hackathons and manage your registrations.', icon: Trophy },
+];
 
 export function LandingPage() {
   const { user, theme, setThemeMode, loadingWorkspace, setAuthModalOpen, settings } = usePortal();
@@ -37,6 +43,16 @@ export function LandingPage() {
           </div>
           <img className="oc-home-hero-art" src="/opencrow-landing-crimson.webp"
             alt="" width={1600} height={900} fetchPriority="high" />
+        </section>
+
+        <section className="mt-8" aria-labelledby="home-workspace-heading">
+          <h2 id="home-workspace-heading" className="cc-heading mb-4 text-xl font-bold">Inside OpenCrow</h2>
+          <ul className="grid gap-3 md:grid-cols-3">
+            {workspaceFeatures.map(({ title, detail, icon: Icon }) => <li className="oc-panel flex min-w-0 items-start gap-3 p-4" key={title}>
+              <Icon className="oc-list-icon shrink-0" size={20} aria-hidden="true" />
+              <div><h3 className="cc-heading font-semibold">{title}</h3><p className="cc-muted mt-1 text-sm leading-relaxed">{detail}</p></div>
+            </li>)}
+          </ul>
         </section>
 
         <section id="home-partners" className="oc-home-partners" aria-labelledby="home-partners-heading">

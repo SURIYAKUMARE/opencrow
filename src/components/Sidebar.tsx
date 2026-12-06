@@ -99,10 +99,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, collapsed, onClose
   const activeGroup = groups.find((group) => group.links.some(({ to }) => pathname === to || pathname.startsWith(to + '/')))?.label;
   const [expanded, setExpanded] = useState<string | undefined>(activeGroup);
   const [filter, setFilter] = useState('');
-  const query = filter.trim().toLowerCase();
-  const matchingGroups = query ? groups.map((group) => ({
+  const terms = filter.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matchingGroups = terms.length ? groups.map((group) => ({
     ...group,
-    links: group.links.filter((link) => (group.label + ' ' + link.label).toLowerCase().includes(query)),
+    links: group.links.filter((link) => terms.every((term) => (group.label + ' ' + link.label).toLowerCase().includes(term))),
   })).filter((group) => group.links.length > 0) : groups;
   useEffect(() => { setExpanded(activeGroup); setFilter(''); }, [activeGroup, pathname]);
   const logoSrc = theme === 'dark' ? '/opencrow-logo-dark.png' : '/opencrow-logo-light.png';
@@ -143,11 +143,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, collapsed, onClose
         {(mobile || !collapsed ? matchingGroups : groups).map((group) => {
           const primary = group.label === 'Workspace';
           const compact = !mobile && collapsed;
-          const linksVisible = primary || compact || Boolean(query) || expanded === group.label;
-          const panelId = (mobile ? 'drawer-' : 'rail-') + group.label.toLowerCase();
+          const linksVisible = primary || compact || terms.length > 0 || expanded === group.label;
+          const panelId = (mobile ? 'drawer-' : 'rail-') + group.label.toLowerCase().replace(/\s+/g, '-');
           const GroupIcon = group.icon;
           return <div className="oc-rail-group" key={group.label}>
-            {primary || compact || query ? <h2>{group.label}</h2> :
+            {primary || compact || terms.length > 0 ? <h2>{group.label}</h2> :
               <button className="oc-rail-section" type="button" aria-expanded={linksVisible} aria-controls={panelId}
                 onClick={() => setExpanded(linksVisible ? undefined : group.label)}>
                 <span><GroupIcon size={17} aria-hidden="true" />{group.label}</span><ChevronDown size={15} aria-hidden="true" />

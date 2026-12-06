@@ -26,8 +26,19 @@ export function AdminPage() {
     : ADMIN_SECTIONS.find((section) => '#' + section.id === hash)?.id ?? 'admin-users';
   const programsOpen = activeSection === 'admin-events' || activeSection === 'admin-hackathons';
   const [category, setCategory] = useState('all');
+  const [inboxStatus, setInboxStatus] = useState('all');
+  const [inboxSearch, setInboxSearch] = useState('');
   const [workingInquiry, setWorkingInquiry] = useState<string | null>(null);
-  const visible = category === 'all' ? inquiries : inquiries.filter((item) => item.category === category);
+  const query = inboxSearch.trim().toLowerCase();
+  const visible = inquiries.filter((item) => (category === 'all' || item.category === category)
+    && (inboxStatus === 'all' || item.resolved === (inboxStatus === 'resolved'))
+    && [item.subject, item.email, item.message].join(' ').toLowerCase().includes(query));
+  const inboxFiltered = category !== 'all' || inboxStatus !== 'all' || Boolean(inboxSearch);
+  function resetInboxFilters() {
+    setCategory('all');
+    setInboxStatus('all');
+    setInboxSearch('');
+  }
   const stats = [
     { label: 'Active accounts', value: users.filter((account) => !account.disabled).length, icon: Users, section: 'admin-users', tone: 'blue' },
     { label: 'Published posts', value: posts.length, icon: BookOpen, section: 'admin-moderation', tone: 'crimson' },
@@ -72,19 +83,30 @@ export function AdminPage() {
         <section id="admin-inbox" className="oc-panel" aria-labelledby="admin-inbox-heading" hidden={activeSection !== 'admin-inbox'}>
           <header className="oc-panel-header">
             <div><h2 id="admin-inbox-heading">Inbox</h2><p role="status">{visible.length} {visible.length === 1 ? 'submission' : 'submissions'}</p></div>
-            {!!inquiries.length && (
-              <select className="oc-field px-3 py-2 text-sm" value={category}
-                aria-label="Filter inbox by type" onChange={(event) => setCategory(event.target.value)}>
-                <option value="all">All submission types</option>
+          </header>
+          {!!inquiries.length && <div className="grid gap-3 border-b border-[var(--borderColor)] p-4 md:grid-cols-[minmax(0,2fr)_1fr_1fr]">
+            <label className="grid gap-1 text-sm font-semibold">Search inbox
+              <input type="search" className="oc-practice-field" value={inboxSearch}
+                onChange={(event) => setInboxSearch(event.target.value)} />
+            </label>
+            <label className="grid gap-1 text-sm font-semibold">Submission type
+              <select className="oc-practice-field" value={category} onChange={(event) => setCategory(event.target.value)}>
+                <option value="all">All types</option>
                 {Object.entries(INQUIRY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
-            )}
-          </header>
+            </label>
+            <label className="grid gap-1 text-sm font-semibold">Status
+              <select className="oc-practice-field" value={inboxStatus} onChange={(event) => setInboxStatus(event.target.value)}>
+                <option value="all">All statuses</option>
+                <option value="open">Open</option>
+                <option value="resolved">Resolved</option>
+              </select>
+            </label>
+            {inboxFiltered && <button className="oc-secondary-button justify-self-start" type="button" onClick={resetInboxFilters}>Clear filters</button>}
+          </div>}
           {!visible.length ? (
-            <EmptyState icon={Inbox} title={category === 'all' ? 'Inbox is empty' : 'No submissions of this type'}
-              description={category === 'all' ? 'Contact messages, consulting inquiries, and bug reports will appear here.' : undefined}>
-              {category !== 'all' && <button className="oc-secondary-button" type="button" onClick={() => setCategory('all')}>Show all submissions</button>}
-            </EmptyState>
+            <EmptyState icon={Inbox} title={inboxFiltered ? 'No submissions match your filters' : 'Inbox is empty'}
+              description={inboxFiltered ? undefined : 'Contact messages, consulting inquiries, and bug reports will appear here.'} />
           ) : (
             <ul className="divide-y divide-[var(--borderColor)]">
               {visible.map((item) => (

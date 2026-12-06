@@ -78,14 +78,21 @@ function CompanyTrack({ title, description, questions, lessonQuestions, lessonPa
   const { best } = usePracticeActivity(user?.id);
   const [topic, setTopic] = useState('');
   const [difficulty, setDifficulty] = useState('');
+  const [remainingOnly, setRemainingOnly] = useState(false);
   const topics = Array.from(new Set(questions.map((question) => question.topic)));
   const difficulties = Array.from(new Set(questions.map((question) => question.difficulty)));
-  const visible = questions.filter((question) => (!topic || question.topic === topic) && (!difficulty || question.difficulty === difficulty));
+  const visible = questions.filter((question) => (!topic || question.topic === topic)
+    && (!difficulty || question.difficulty === difficulty) && (!remainingOnly || !solved(question, best)));
+  const nextQuestion = questions.find((question) => !solved(question, best));
 
   return (
     <div className="oc-workspace-page">
       <Link className="oc-text-link mb-4 inline-flex" to={backTo}>← {backLabel}</Link>
-      <PageHeading title={title} description={description} />
+      <PageHeading title={title} description={description}>
+        {nextQuestion && <Link className="oc-secondary-button" to={companyQuestionPath(nextQuestion)}>
+          Next unsolved question <ArrowUpRight size={16} aria-hidden="true" />
+        </Link>}
+      </PageHeading>
       {!!lessonQuestions.length && <Link className="oc-metric mb-5 max-w-xl" to={lessonPath}>
         <span className="oc-metric-header"><BookOpen size={18} aria-hidden="true" /> Coding problems</span>
         <strong>Lesson 1</strong>
@@ -110,6 +117,14 @@ function CompanyTrack({ title, description, questions, lessonQuestions, lessonPa
               {difficulties.map((item) => <option key={item}>{item}</option>)}
             </select>
           </label>
+        </div>
+        <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <label className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={remainingOnly} onChange={(event) => setRemainingOnly(event.target.checked)} />
+            Unsolved questions only
+          </label>
+          {(topic || difficulty || remainingOnly) && <button className="oc-secondary-button" type="button"
+            onClick={() => { setTopic(''); setDifficulty(''); setRemainingOnly(false); }}>Clear filters</button>}
         </div>
         {visible.length ? <ol className="divide-y divide-[var(--borderColor)]">
           {visible.map((question) => <li key={question.id}>

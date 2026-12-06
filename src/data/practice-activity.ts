@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { COMPANY_QUESTIONS, companyQuestionPath } from './company-prep';
 
 export const PRACTICE_MODES = { quiz: 'MCQ', code: 'Coding', sql: 'SQL' } as const;
 export type PracticeMode = keyof typeof PRACTICE_MODES;
@@ -10,6 +11,14 @@ export type PracticeAttempt = {
   total: number;
   at: string;
 };
+
+export function practicePath(mode: PracticeMode, exercise: string) {
+  const company = COMPANY_QUESTIONS.find((question) => question.id === exercise && question.type === mode);
+  if (company) return companyQuestionPath(company);
+  const id = encodeURIComponent(exercise);
+  if (mode === 'quiz') return '/challenges#' + id;
+  return '/practice/' + (mode === 'code' ? 'coding' : 'sql') + '?exercise=' + id;
+}
 
 const eventName = 'opencrow:practice-activity';
 const memory = new Map<string, string>();

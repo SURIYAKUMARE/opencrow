@@ -5,11 +5,12 @@ import { ArrowUpRight, CheckCircle2, CircleX, Download, Play, RotateCcw, Send } 
 import { PageHeading } from '../components/PageHeading';
 import { CODING_EXERCISES, CODING_SAMPLE_COUNT, COMPANY_SQL_EXERCISES, SQL_EXERCISES, STUDY_NOTES } from '../data/practice';
 import type { PracticeRunIntent } from '../data/practice';
-import { COMPANY_CODING_EXERCISES, COMPANY_QUESTIONS, companyQuestionPath } from '../data/company-prep';
+import { COMPANY_CODING_EXERCISES } from '../data/company-prep';
 import type { CompanyQuestion } from '../data/company-prep';
 import { ALGOTUTOR_NOTES, ALGOTUTOR_NOTES_PORTAL } from '../data/algotutor';
-import { PRACTICE_MODES, usePracticeActivity } from '../data/practice-activity';
+import { PRACTICE_MODES, practicePath, usePracticeActivity } from '../data/practice-activity';
 import type { PracticeMode } from '../data/practice-activity';
+import { readPracticeDrafts, writePracticeDrafts } from '../data/practice-drafts';
 import { usePortal } from '../context/PortalContext';
 import type { CompilerResult } from '../context/PortalContext';
 
@@ -41,16 +42,22 @@ type PracticeEditorProps = {
 };
 
 export function PracticeEditor({ mode, question, backTo, trackLabel }: PracticeEditorProps) {
+  const { user } = usePortal();
   const [params] = useSearchParams();
   const initialId = question?.id ?? params.get('exercise');
-  return <PracticeSession key={mode + ':' + (initialId ?? '')} mode={mode} initialId={initialId}
+  const requestedLanguage = params.get('language');
+  const initialLanguage = mode === 'code' && requestedLanguage && Object.prototype.hasOwnProperty.call(COMPILERS, requestedLanguage)
+    ? requestedLanguage as Compiler : 'javascript';
+  return <PracticeSession key={[user?.id, mode, initialId, initialLanguage].join(':')} mode={mode} initialId={initialId} initialLanguage={initialLanguage}
     question={question} backTo={backTo} trackLabel={trackLabel} />;
 }
 
-function PracticeSession({ mode, initialId, question, backTo, trackLabel }: PracticeEditorProps & { initialId: string | null }) {
+function PracticeSession({ mode, initialId, initialLanguage, question, backTo, trackLabel }: PracticeEditorProps & {
+  initialId: string | null; initialLanguage: Compiler;
+}) {
   const { user, practiceCompilerEnabled, runPracticeCompiler } = usePortal();
   const { best, recordAttempt } = usePracticeActivity(user?.id);
-  const [language, setLanguage] = useState<Compiler>('javascript');
+  const [language, setLanguage] = useState<Compiler>(initialLanguage);
   const exercises = mode === 'code'
     ? (question ? COMPANY_CODING_EXERCISES : CODING_EXERCISES).map((exercise) => ({ ...exercise, starter: codingStarter(exercise.parameters, language) }))
     : question ? COMPANY_SQL_EXERCISES : SQL_EXERCISES;
@@ -60,9 +67,12 @@ function PracticeSession({ mode, initialId, question, backTo, trackLabel }: Prac
   const query = search.trim().toLowerCase();
   const visibleExercises = exercises.filter(({ title, topic }) => (title + ' ' + topic).toLowerCase().includes(query));
   const topics = Array.from(new Set(visibleExercises.map((item) => item.topic)));
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const draftKey = id + ':' + language;
-  const source = drafts[draftKey] ?? exercise.starter;
+  const [drafts, setDrafts] = useState(() => readPracticeDrafts(user?.id));
+  const [storageAvailable, setStorageAvailable] = useState(true);
+  const isCurrentDraft = (draft: typeof drafts[number]) =>
+    draft.mode === mode && draft.exercise === id && draft.language === language;
+  const currentDraft = drafts.find(isCurrentDraft);
+  const source = currentDraft?.source ?? exercise.starter;
   const remoteCompiler = mode === 'code' && language !== 'javascript';
   const companyCoding = question?.type === 'code' ? COMPANY_CODING_EXERCISES.find((item) => item.id === id) : undefined;
   const companySql = mode === 'sql' && question ? COMPANY_SQL_EXERCISES.find((item) => item.id === id) : undefined;
@@ -89,10 +99,15 @@ function PracticeSession({ mode, initialId, question, backTo, trackLabel }: Prac
     if (!next) return;
     setId(next.id);
     setResult(null);
+    setHasRun(false);
   }
 
   function changeSource(value: string) {
-    setDrafts((current) => ({ ...current, [draftKey]: value }));
+    const remaining = drafts.filter((draft) => !isCurrentDraft(draft));
+    const next = value === exercise.starter ? remaining
+      : [{ mode, exercise: id, title: exercise.title, language, source: value }, ...remaining].slice(0, 25);
+    setDrafts(next);
+    setStorageAvailable(writePracticeDrafts(user?.id, next));
     setResult(null);
   }
 
@@ -245,7 +260,11 @@ function PracticeSession({ mode, initialId, question, backTo, trackLabel }: Prac
           )}
           <label className="cc-heading block font-semibold" htmlFor="practice-source">{mode === 'code' ? COMPILERS[language].label + ' solution' : 'SQL query'}</label>
           <textarea id="practice-source" className="oc-practice-field mt-2 min-h-60 font-mono" spellCheck={false} autoCapitalize="off" maxLength={10000}
-            disabled={Boolean(running)} value={source} onChange={(event) => changeSource(event.target.value)} />
+            disabled={Boolean(running)} value={source} aria-describedby="practice-draft-status" onChange={(event) => changeSource(event.target.value)} />
+          <p id="practice-draft-status" className="cc-muted mt-2 text-sm" role="status">
+            {!storageAvailable ? 'Browser storage is unavailable. Copy your draft before leaving.'
+              : currentDraft ? 'Draft saved in this browser.' : 'Edits save automatically in this browser.'}
+          </p>
           {remoteCompiler && <p className="cc-muted mt-2 text-sm">
             {practiceCompilerEnabled ? 'Running this solution sends its source code to the configured compiler service.' : 'The compiler service is not configured. JavaScript runs in your browser.'}
           </p>}
@@ -308,7 +327,7 @@ function PracticeSession({ mode, initialId, question, backTo, trackLabel }: Prac
 
 export function PracticeActivityPage() {
   const { user } = usePortal();
-  const { attempts } = usePracticeActivity(user?.id);
+  const { attempts, best } = usePracticeActivity(user?.id);
   const [filter, setFilter] = useState<PracticeMode | 'all'>('all');
   const visible = attempts.filter((attempt) => filter === 'all' || attempt.mode === filter);
   const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -317,7 +336,7 @@ export function PracticeActivityPage() {
       <PageHeading title="Practice activity" description="Review your last 100 results saved in this browser." />
       <div className="oc-metrics mb-5">
         {Object.entries(PRACTICE_MODES).map(([mode, label]) => {
-          const completed = new Set(attempts.filter((item) => item.mode === mode && item.score === item.total).map((item) => item.exercise)).size;
+          const completed = best.filter((item) => item.mode === mode && item.score === item.total).length;
           return <div className="oc-metric" key={mode}><div className="oc-metric-header">{label}</div><strong>{completed}</strong><small>Perfect scores on distinct exercises</small></div>;
         })}
       </div>
@@ -335,9 +354,7 @@ export function PracticeActivityPage() {
               <thead><tr><th scope="col">Exercise</th><th scope="col">Type</th><th scope="col">Score</th><th scope="col">Completed</th></tr></thead>
               <tbody>
                 {visible.map((attempt, index) => {
-                  const companyQuestion = COMPANY_QUESTIONS.find((question) => question.id === attempt.exercise && question.type === attempt.mode);
-                  const to = companyQuestion ? companyQuestionPath(companyQuestion) : attempt.mode === 'quiz' ? '/challenges#' + attempt.exercise
-                    : '/practice/' + (attempt.mode === 'code' ? 'coding' : 'sql') + '?exercise=' + encodeURIComponent(attempt.exercise);
+                  const to = practicePath(attempt.mode, attempt.exercise);
                   return (
                     <tr key={attempt.at + ':' + index}>
                       <td><Link className="oc-text-link" to={to}>{attempt.title}</Link></td>
@@ -354,6 +371,8 @@ export function PracticeActivityPage() {
           <div className="mt-5">
             <p className="cc-muted mb-3">{attempts.length ? 'No attempts for this practice type.' : 'Your results will appear after you complete a quiz or check an exercise.'}</p>
             <Link className="oc-secondary-button" to="/challenges">Browse MCQ practice</Link>
+            {' '}<Link className="oc-secondary-button" to="/practice/coding">Browse coding practice</Link>
+            {' '}<Link className="oc-secondary-button" to="/practice/sql">Browse SQL practice</Link>
           </div>
         )}
       </div>

@@ -8,7 +8,8 @@ import { CHALLENGES, LEARNING_PATHS } from '../data/community';
 import { catalogResources } from '../data/library';
 import { TECHNOLOGIES } from '../data/content';
 import { sessionDate } from '../data/community-events';
-import { usePracticeActivity } from '../data/practice-activity';
+import { practicePath, usePracticeActivity } from '../data/practice-activity';
+import { readPracticeDrafts } from '../data/practice-drafts';
 
 const CONTENT_KINDS = [
   { kind: 'article', section: 'projects', label: 'Projects & guides', to: '/articles', color: 'var(--chart-blue)' },
@@ -35,8 +36,13 @@ const TOPIC_RING = TOPIC_GROUPS.map(({ color, count }, index) => {
 
 export const DashboardPage: React.FC = () => {
   const { user, authors, posts, threads, bookmarkedIds, openContribute, catalog, hiddenCatalogIds, communityEvents } = usePortal();
-  const { attempts } = usePracticeActivity(user?.id);
-  const completed = new Set(attempts.filter((attempt) => attempt.score === attempt.total).map((attempt) => attempt.mode + ':' + attempt.exercise)).size;
+  const { best } = usePracticeActivity(user?.id);
+  const completed = best.filter((attempt) => attempt.score === attempt.total).length;
+  const draft = readPracticeDrafts(user?.id)[0];
+  const draftPath = draft && practicePath(draft.mode, draft.exercise);
+  const resumePath = draft?.mode === 'code' && draftPath
+    ? draftPath + (draftPath.includes('?') ? '&' : '?') + 'language=' + encodeURIComponent(draft.language)
+    : draftPath;
   const books = catalogResources('books', catalog, hiddenCatalogIds);
   const events = catalogResources('events', catalog, hiddenCatalogIds);
   const upcoming = communityEvents.filter((event) => event.published && (!event.startsAt || Date.parse(event.endsAt || event.startsAt) > Date.now()))
@@ -77,7 +83,8 @@ export const DashboardPage: React.FC = () => {
             <h1 id="member-welcome">Welcome back,<br />{user?.name}</h1>
             <p>Explore AI resources and see what’s happening in OpenCrow.</p>
             <div className="oc-member-hero-actions">
-              <a className="oc-dashboard-primary" href="#practice-shortcuts"><Play size={17} aria-hidden="true" /> Continue practicing <ArrowRight size={17} aria-hidden="true" /></a>
+              {resumePath ? <Link className="oc-dashboard-primary" to={resumePath}><Play size={17} aria-hidden="true" /> Resume practice <ArrowRight size={17} aria-hidden="true" /></Link>
+                : <a className="oc-dashboard-primary" href="#practice-shortcuts"><Play size={17} aria-hidden="true" /> Browse practice <ArrowRight size={17} aria-hidden="true" /></a>}
               <a className="oc-dashboard-secondary" href="#library-heading"><BookOpen size={18} aria-hidden="true" /> Explore resources</a>
             </div>
           </div>
@@ -99,6 +106,9 @@ export const DashboardPage: React.FC = () => {
             <h2 id="practice-shortcuts">Practice</h2>
             <Link className="oc-text-link" to="/practice/activity">View activity <ArrowUpRight size={15} aria-hidden="true" /></Link>
           </div>
+          {draft && resumePath && <Link className="oc-secondary-button mb-3 min-w-0" to={resumePath}>
+            <Play size={17} className="shrink-0" aria-hidden="true" /><span className="break-words">Resume {draft.title}</span>
+          </Link>}
           <div className="oc-practice-shortcuts">
             {PRACTICE_LINKS.map(({ title, detail, to, icon: Icon }) => (
               <Link key={to} to={to}>

@@ -1,6 +1,8 @@
 import { CHALLENGES, INTERVIEW_QUESTIONS, LEARNING_PATHS } from './community';
 import { ALGOTUTOR_NOTES } from './algotutor';
 import { CODING_EXERCISES, SQL_EXERCISES, STUDY_NOTES } from './practice';
+import { COMPANIES, COMPANY_PREP_ROOT, COMPANY_QUESTIONS, companyQuestionPath } from './company-prep';
+import { PRACTICE_MODES } from './practice-activity';
 import { CATALOG_SECTIONS, catalogResources } from './library';
 import type { CatalogEntry, CatalogSection } from './library';
 import type { CommunityEvent } from '../types/community-event';
@@ -34,6 +36,9 @@ export type SearchResult = {
 
 export const SEARCH_SHORTCUTS: SearchResult[] = [
   { id: 'practice-coding', group: 'pages', title: 'Coding practice', detail: 'Write and test coding solutions', to: '/practice/coding' },
+  { id: 'practice-mcq', group: 'pages', title: 'MCQ practice', detail: 'Take quizzes by topic', to: '/challenges' },
+  { id: 'practice-sql', group: 'pages', title: 'SQL practice', detail: 'Write queries against a practice database', to: '/practice/sql' },
+  { id: 'company-prep', group: 'pages', title: 'Company Preparation', detail: 'Browse technical interview practice tracks', to: COMPANY_PREP_ROOT },
   { id: 'hackathons', group: 'pages', title: 'Hackathons', detail: 'Find programs and view submissions', to: '/hackathons' },
   { id: 'notes', group: 'pages', title: 'Study notes', detail: 'OpenCrow notes and AlgoTutor PDFs', to: '/notes' },
   { id: 'practice-activity', group: 'pages', title: 'Practice activity', detail: 'Review your recent results', to: '/practice/activity' },
@@ -47,16 +52,30 @@ export const SEARCH_SHORTCUTS: SearchResult[] = [
   { id: 'events', group: 'pages', title: 'Workshops & events', detail: 'The OpenCrow calendar', to: '/events' },
   { id: 'ideas', group: 'pages', title: 'Project ideas', detail: 'Community suggestions', to: '/ideas' },
   { id: 'resources', group: 'pages', title: 'All resources', detail: 'Find every section in OpenCrow', to: '/sitemap' },
+  { id: 'saved', group: 'pages', title: 'Saved resources', detail: 'Find your bookmarks', to: '/saved', keywords: ['favorites'] },
+  { id: 'profile', group: 'pages', title: 'Edit profile', detail: 'Update your details or account password', to: '/profile', keywords: ['account settings'] },
+  { id: 'resume', group: 'pages', title: 'Resume builder', detail: 'Draft and download a resume', to: '/resume', keywords: ['career', 'CV'] },
 ];
 
 const CATALOG: SearchResult[] = [
   ...SEARCH_SHORTCUTS,
+  ...COMPANIES.map(({ id, name }): SearchResult => ({
+    id: 'track-' + id, group: 'interview', title: name + ' interview practice',
+    detail: 'Company Preparation track', to: COMPANY_PREP_ROOT + '/' + id,
+  })),
+  { id: 'amazon-lesson-one', group: 'interview', title: 'Amazon Lesson 1', detail: 'Original coding practice problems',
+    to: COMPANY_PREP_ROOT + '/amazon/lesson-1' },
+  ...COMPANY_QUESTIONS.map((item): SearchResult => ({
+    id: 'company-' + item.id, group: 'interview', title: item.title,
+    detail: COMPANIES.find(({ id }) => id === item.company)?.name + ' · ' + PRACTICE_MODES[item.type] + ' · ' + item.topic,
+    to: companyQuestionPath(item), keywords: [item.difficulty, ...(item.lesson ? ['Lesson 1'] : [])],
+  })),
   ...CHALLENGES.map((item): SearchResult => ({
     id: 'quiz-' + item.id, group: 'practice', title: item.title, detail: item.technology + ' quiz',
     to: '/challenges#' + item.id, keywords: ['MCQ', item.difficulty],
   })),
   ...CODING_EXERCISES.map((item): SearchResult => ({
-    id: 'code-' + item.id, group: 'practice', title: item.title, detail: item.topic + ' · JavaScript',
+    id: 'code-' + item.id, group: 'practice', title: item.title, detail: item.topic + ' · Coding',
     to: '/practice/coding?exercise=' + item.id, keywords: [item.prompt],
   })),
   ...SQL_EXERCISES.map((item): SearchResult => ({
