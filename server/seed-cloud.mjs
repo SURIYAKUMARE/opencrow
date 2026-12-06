@@ -1,8 +1,9 @@
 import { readStore, seedCloudAccounts } from './store.mjs';
+import { isAdministrator } from './account-roles.mjs';
 
 try {
   const { accounts } = readStore();
-  if (!accounts.some((account) => account.role === 'admin' && !account.disabled)) {
+  if (!accounts.some((account) => isAdministrator(account.role) && !account.disabled)) {
     throw new Error('Configure an active local administrator before seeding production.');
   }
   const created = await seedCloudAccounts(accounts.map(({ id, role, username, name, salt, hash, disabled, envSlot }) => (

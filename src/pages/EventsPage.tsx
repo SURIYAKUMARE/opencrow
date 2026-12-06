@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { PageHeading } from '../components/PageHeading';
 import { EmptyState } from '../components/EmptyState';
 import { SourceCards } from '../components/SourceCards';
-import { useCatalog, usePortal } from '../context/PortalContext';
+import { isAdministrator, useCatalog, usePortal } from '../context/PortalContext';
 import { sessionDate } from '../data/community-events';
 import type { CommunityEvent } from '../types/community-event';
 
@@ -68,7 +68,7 @@ export function EventsPage() {
       <div className="oc-dashboard-intro">
         <PageHeading title="Workshops & events" description="Find hands-on AI sessions, community conferences, and ways to build with others.">
           <Link className="oc-dashboard-secondary" to="/hackathons">Explore hackathons <ArrowRight size={16} aria-hidden="true" /></Link>
-          {user?.role === 'admin' && <Link className="oc-dashboard-primary" to="/admin#admin-events">Manage sessions</Link>}
+          {isAdministrator(user?.role) && <Link className="oc-dashboard-primary" to="/admin#admin-events">Manage sessions</Link>}
         </PageHeading>
       </div>
       <div className="oc-toolbar oc-event-toolbar">

@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { isAdministrator } from './account-roles.mjs';
 import { githubRepository, strongestOverlap } from './repository-evaluation.mjs';
 import { cleanProgram, programUpdates, registrationAnswers, writeProgramAction } from './hackathon-program.mjs';
 import { mailSummary, reserveHackathonEmail } from './hackathon-mail.mjs';
@@ -31,7 +32,7 @@ function evaluationRequest(event, team, full) {
 }
 
 export function hackathonSnapshot(store, account) {
-  const admin = account.role === 'admin';
+  const admin = isAdministrator(account.role);
   const names = new Map(store.accounts.map(({ id, name }) => [id, name]));
   return store.hackathons.filter((event) => admin || event.published).map(({ teams, updates, mail, certificates = [], joinRequests = [], ...event }) => {
     const myTeam = teams.find((team) => team.members.includes(account.id));
@@ -91,7 +92,7 @@ export function findCertificate(store, code) {
 export function writeHackathon(store, account, input, { fail, field, httpsUrl }) {
   const { operation } = input;
   const isOrganizerAction = ['save', 'score', 'publish-results', 'evaluate', 'broadcast', 'finalist', 'checkpoint-review', 'send-email'].includes(operation);
-  if (isOrganizerAction && account.role !== 'admin') fail(403, 'Only administrators can organize hackathons.');
+  if (isOrganizerAction && !isAdministrator(account.role)) fail(403, 'Only administrators can organize hackathons.');
   if (operation === 'save') {
     const existing = input.id && store.hackathons.find((event) => event.id === input.id);
     if (input.id && !existing) fail(404, 'Hackathon not found.');

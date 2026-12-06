@@ -4,7 +4,7 @@ import {
   Award, Bookmark, ChevronDown, ChevronRight, LayoutDashboard, LogOut, Menu, Moon,
   PanelLeftClose, PanelLeftOpen, Plus, Search, Sun, User, UserRoundPen,
 } from 'lucide-react';
-import { dashboardPath, usePortal } from '../context/PortalContext';
+import { accountRoleLabels, dashboardPath, isAdministrator, usePortal } from '../context/PortalContext';
 import { WORKSPACE_NAV } from './Sidebar';
 
 interface HeaderProps {
@@ -33,7 +33,8 @@ export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarColla
     '/search': 'Search',
   } as Record<string, string>)[segment] ?? segment.slice(1).replace(/-/g, ' ');
   const themeLabel = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
-  const contributionLabel = user?.role === 'admin' ? 'Publish' : 'Ask a question';
+  const admin = isAdministrator(user?.role);
+  const contributionLabel = admin ? 'Publish' : 'Ask a question';
 
   useEffect(() => setAccountOpen(false), [pathname]);
 
@@ -75,7 +76,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarColla
         </button>
         {user && (
           <button className="oc-contribute oc-workspace-publish" type="button" aria-label={contributionLabel} title={contributionLabel}
-            onClick={() => openContribute(user.role === 'admin' ? 'article' : 'forum')}>
+            onClick={() => openContribute(admin ? 'article' : 'forum')}>
             <Plus size={17} aria-hidden="true" /> <span>{contributionLabel}</span>
           </button>
         )}
@@ -101,7 +102,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarColla
             </button>
             {accountOpen && (
               <div className="oc-popover" id="workspace-account">
-                <strong>{user.name}<small>{user.role === 'admin' ? 'Administrator' : 'Community member'}</small></strong>
+                <strong>{user.name}<small>{accountRoleLabels[user.role]}</small></strong>
                 <Link to={dashboardPath(user.role)} onClick={() => setAccountOpen(false)}><LayoutDashboard size={16} /> Dashboard</Link>
                 <Link to="/profile" onClick={() => setAccountOpen(false)}><UserRoundPen size={16} /> Edit profile</Link>
                 <Link to="/saved" onClick={() => setAccountOpen(false)}><Bookmark size={16} /> Saved resources ({bookmarkedIds.length})</Link>

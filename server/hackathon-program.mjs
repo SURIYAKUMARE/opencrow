@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { isAdministrator } from './account-roles.mjs';
 
 const themes = ['Indigo', 'Crimson', 'Forest'];
 const linkKinds = ['Resource', 'Webinar', 'Community', 'Sponsor'];
@@ -44,8 +45,9 @@ export function registrationAnswers(program, input, { fail, field }) {
 
 export function programUpdates(event, team, account) {
   const messages = event.updates ?? [];
-  return messages.filter((item) => account.role === 'admin' || item.teamIds.includes(team?.id))
-    .map(({ teamIds, ...item }) => account.role === 'admin' ? { ...item, recipients: teamIds.length } : item);
+  const admin = isAdministrator(account.role);
+  return messages.filter((item) => admin || item.teamIds.includes(team?.id))
+    .map(({ teamIds, ...item }) => admin ? { ...item, recipients: teamIds.length } : item);
 }
 
 export function writeProgramAction(event, team, account, input, validators) {

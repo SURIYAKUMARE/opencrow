@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, CalendarDays, Search, Trophy } from 'lucide-reac
 import { Link, useParams } from 'react-router-dom';
 import { EmptyState } from '../components/EmptyState';
 import { PageHeading } from '../components/PageHeading';
-import { usePortal } from '../context/PortalContext';
+import { isAdministrator, usePortal } from '../context/PortalContext';
 import { RepositoryReport } from '../components/RepositoryReport';
 import type { Hackathon } from '../types/hackathon';
 import { eventDate, eventPhase } from '../data/hackathons';
@@ -216,7 +216,7 @@ export function HackathonsPage() {
     <div className="oc-workspace-page">
       <div className="oc-dashboard-intro">
         <PageHeading title="Hackathons" description="Find an event, build solo or with a team, and submit your project.">
-          {user?.role === 'admin' && <Link className="oc-dashboard-primary" to="/admin#admin-hackathons">Manage hackathons <ArrowRight size={16} aria-hidden="true" /></Link>}
+          {isAdministrator(user?.role) && <Link className="oc-dashboard-primary" to="/admin#admin-hackathons">Manage hackathons <ArrowRight size={16} aria-hidden="true" /></Link>}
         </PageHeading>
       </div>
       <div className="oc-toolbar">

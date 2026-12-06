@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
-import { dashboardPath, PortalProvider, usePortal } from './context/PortalContext';
+import { dashboardPath, isAdministrator, PortalProvider, usePortal } from './context/PortalContext';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { Footer } from './components/Footer';
@@ -112,7 +112,8 @@ function WorkspaceLayout({ onOpenSearch }: { onOpenSearch: () => void }) {
 function DashboardRoute({ role }: { role: 'admin' | 'user' }) {
   const { user } = usePortal();
 
-  if (user?.role !== role) return <Navigate to={dashboardPath(user?.role)} replace />;
+  const allowed = role === 'admin' ? isAdministrator(user?.role) : user?.role === 'user';
+  if (!allowed) return <Navigate to={dashboardPath(user?.role)} replace />;
   return role === 'admin' ? <AdminPage /> : <DashboardPage />;
 }
 

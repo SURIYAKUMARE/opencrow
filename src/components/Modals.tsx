@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, X } from 'lucide-react';
-import { usePortal } from '../context/PortalContext';
+import { isAdministrator, usePortal } from '../context/PortalContext';
 import { SignInDialog } from './SignInDialog';
 import { TECHNOLOGIES } from '../data/content';
 import { ContentKind } from '../types/portal';
@@ -104,7 +104,7 @@ export const Modals: React.FC = () => {
 
             <form onSubmit={handleContributeSubmit} className="space-y-4">
               {contributionError && <p role="alert" className="text-sm text-[var(--oc-danger)]">{contributionError}</p>}
-              {user.role === 'admin' && <div className="oc-search-filters" aria-label="Contribution type">
+              {isAdministrator(user.role) && <div className="oc-search-filters" aria-label="Contribution type">
                 {(['article', 'blog', 'news', 'video', 'forum'] as const).map((t) => (
                   <button
                     key={t}

@@ -1,3 +1,5 @@
+import { isAdministrator } from './account-roles.mjs';
+
 const officialEvents = [
   {
     id: 'pytorch-day-japan-2026', title: 'PyTorch Day Japan 2026', kind: 'Event',
@@ -26,7 +28,7 @@ function records(store) {
 }
 
 export function communityEventSnapshot(store, account) {
-  const admin = account.role === 'admin';
+  const admin = isAdministrator(account.role);
   const names = new Map(store.accounts.map(({ id, name }) => [id, name]));
   return records(store).filter((event) => admin || event.published).map(({ attendees, ...event }) => ({
     ...event, registered: attendees.includes(account.id), registrationCount: attendees.length,
@@ -37,7 +39,7 @@ export function communityEventSnapshot(store, account) {
 export function writeCommunityEvent(store, account, input, { fail, field, httpsUrl, newId }) {
   const event = records(store).find((item) => item.id === input.id);
   if (input.operation === 'save' || input.operation === 'visibility') {
-    if (account.role !== 'admin') fail(403, 'Only administrators can manage events.');
+    if (!isAdministrator(account.role)) fail(403, 'Only administrators can manage events.');
     if (input.id && !event) fail(404, 'Event not found.');
     if (typeof input.published !== 'boolean') fail(400, 'Choose a visibility status.');
     let next;

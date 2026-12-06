@@ -15,7 +15,7 @@ import { TECHNOLOGIES } from '../data/content';
 import { findResults, SEARCH_GROUPS, SEARCH_SHORTCUTS } from '../data/search';
 import type { SearchGroup } from '../data/search';
 import { ContentKind } from '../types/portal';
-import { useCatalog, usePortal } from '../context/PortalContext';
+import { isAdministrator, useCatalog, usePortal } from '../context/PortalContext';
 import { PostCard } from '../components/PostCard';
 import { SourceCards } from '../components/SourceCards';
 
@@ -56,7 +56,7 @@ export const ContentFeedPage: React.FC<ContentFeedPageProps> = ({ kind, title, s
   return (
     <div className="oc-workspace-page">
       <PageHeading title={title} description={subtitle}>
-        {user?.role === 'admin' && <button
+        {isAdministrator(user?.role) && <button
           type="button"
           onClick={() => openContribute(kind)}
           className="rounded-lg oc-btn-gradient px-4 py-2.5 text-xs font-bold text-white"
@@ -104,7 +104,7 @@ export const ContentFeedPage: React.FC<ContentFeedPageProps> = ({ kind, title, s
             description={selectedTech === 'all' ? 'Published resources will appear here.' : 'Clear the filter to see resources from every technology.'}>
             {selectedTech !== 'all' ? (
               <button className="oc-secondary-button" type="button" onClick={() => setSelectedTech('all')}>Clear filter</button>
-            ) : user?.role === 'admin' ? (
+            ) : isAdministrator(user?.role) ? (
               <button className="oc-secondary-button" type="button" onClick={() => openContribute(kind)}>Publish a resource</button>
             ) : <Link className="oc-secondary-button" to="/technologies">Explore technologies</Link>}
           </EmptyState>

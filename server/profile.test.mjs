@@ -14,6 +14,7 @@ process.env.OPENCROW_ADMIN_USERNAME = 'admin@example.test';
 process.env.OPENCROW_ADMIN_PASSWORD = 'admin-test-password';
 
 const { handlePortalRequest } = await import('./portal-core.mjs');
+const { createAccount, updateWorkspaceStore } = await import('./store.mjs');
 after(() => rmSync(directory, { recursive: true, force: true }));
 
 function request(action, body, cookie) {
@@ -60,4 +61,41 @@ test('profile changes are validated, affect only the signed-in account, and surv
   assert.equal(session.user.name, details.name);
   const cleared = await request('profile', { ...details, title: '', location: '', bio: '' }, session.cookie);
   assert.equal(cleared.body.workspace.authors[member.user.id].bio, '');
+});
+
+test('only Super Admins can manage administrators and the final Super Admin stays active', async () => {
+  await updateWorkspaceStore((store) => {
+    store.accounts.push(createAccount('superadmin', 'owner@example.test', 'Owner', 'owner-test-password'));
+  });
+  const owner = await signIn('owner@example.test', 'owner-test-password');
+  const admin = await signIn('admin@example.test', 'admin-test-password');
+  const member = await signIn('member@example.test', 'profile-test-password');
+  const manage = (actor, id, change) => request('admin', { operation: 'user-access', id, ...change }, actor.cookie);
+  const create = (actor, role) => request('admin', {
+    operation: 'user-create', role, name: 'New account', username: 'new-' + role + '@example.test',
+  }, actor.cookie);
+
+  assert.equal(owner.user.role, 'superadmin');
+  const workspace = await request('workspace', undefined, owner.cookie);
+  assert.ok(workspace.body.moderation);
+  assert.ok(workspace.body.users.some((account) => account.id === admin.user.id));
+  assert.equal((await create(member, 'user')).status, 403);
+  assert.equal((await create(admin, 'user')).status, 200);
+  assert.equal((await create(admin, 'admin')).status, 403);
+  assert.equal((await create(admin, 'superadmin')).status, 403);
+  assert.equal((await manage(admin, member.user.id, { role: 'admin' })).status, 403);
+  assert.equal((await manage(admin, owner.user.id, { disabled: true })).status, 403);
+  assert.equal((await manage(admin, admin.user.id, { role: 'superadmin' })).status, 403);
+  assert.equal((await manage(owner, owner.user.id, { disabled: true })).status, 409);
+  assert.equal((await manage(owner, owner.user.id, { role: 'admin' })).status, 409);
+  assert.equal((await create(owner, 'admin')).status, 200);
+
+  assert.equal((await manage(owner, admin.user.id, { disabled: true })).status, 200);
+  assert.equal((await request('workspace', undefined, admin.cookie)).body.user, null);
+  assert.equal((await request('sign-in', { username: 'admin@example.test', password: 'admin-test-password' })).status, 401);
+  assert.equal((await manage(owner, admin.user.id, { disabled: false })).status, 200);
+  assert.equal((await manage(owner, admin.user.id, { role: 'user' })).status, 200);
+  assert.equal((await signIn('admin@example.test', 'admin-test-password')).user.role, 'user');
+  assert.equal((await manage(owner, admin.user.id, { role: 'admin' })).status, 200);
+  assert.equal((await signIn('admin@example.test', 'admin-test-password')).user.role, 'admin');
 });

@@ -1,20 +1,30 @@
 import { Copy, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { usePortal } from '../context/PortalContext';
+import { accountRoleLabels, isAdministrator, usePortal } from '../context/PortalContext';
 import type { AccountRole, ManagedUser, NewAccountCredentials } from '../context/PortalContext';
 
 const inputClass = 'oc-field w-full px-3 py-2 text-sm';
 const labelClass = 'grid gap-1 text-sm font-semibold';
 
-function RoleOptions() {
-  return <><option value="user">User</option><option value="admin">Admin</option></>;
+function RoleOptions({ superAdmin }: { superAdmin: boolean }) {
+  return (
+    <>
+      <option value="user">User</option>
+      {superAdmin && <option value="admin">Administrator</option>}
+      {superAdmin && <option value="superadmin">Super Admin</option>}
+    </>
+  );
 }
 
-function AccountRow({ account, current, lastAdmin }: { account: ManagedUser; current: boolean; lastAdmin: boolean }) {
+function AccountRow({ account, current, superAdmin, lastSuperAdmin }: {
+  account: ManagedUser; current: boolean; superAdmin: boolean; lastSuperAdmin: boolean;
+}) {
   const { updateUserAccess } = usePortal();
   const [role, setRole] = useState(account.role);
   const [busy, setBusy] = useState(false);
+  const protectedAdmin = !superAdmin && isAdministrator(account.role);
+  const canEdit = !protectedAdmin && !lastSuperAdmin;
 
   async function update(change: { role: AccountRole } | { disabled: boolean }) {
     setBusy(true);
@@ -28,29 +38,31 @@ function AccountRow({ account, current, lastAdmin }: { account: ManagedUser; cur
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <strong className="cc-heading break-words">{account.name}</strong>
           {current && <span className="text-xs cc-muted">(you)</span>}
+          <span className="oc-category-tag">{accountRoleLabels[account.role]}</span>
           <span className="oc-category-tag">{account.disabled ? 'Disabled' : 'Active'}</span>
         </div>
         <p className="break-all text-sm cc-muted">{account.username}</p>
-        {lastAdmin && <p className="mt-1 text-xs cc-muted">Last active administrator</p>}
+        {lastSuperAdmin && <p className="mt-1 text-xs cc-muted">Last active Super Admin</p>}
+        {protectedAdmin && <p className="mt-1 text-xs cc-muted">Managed by Super Admins</p>}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      {canEdit && <div className="flex flex-wrap items-center gap-2">
         <form className="flex flex-wrap gap-2" onSubmit={(event) => {
           event.preventDefault();
-          if (!busy && !lastAdmin && role !== account.role) void update({ role });
+          if (!busy && role !== account.role) void update({ role });
         }}>
           <select className="oc-field px-2 py-2 text-sm" aria-label={'Role for ' + account.username}
-            disabled={busy || lastAdmin} value={role} onChange={(event) => setRole(event.target.value as AccountRole)}>
-            <RoleOptions />
+            disabled={busy} value={role} onChange={(event) => setRole(event.target.value as AccountRole)}>
+            <RoleOptions superAdmin={superAdmin} />
           </select>
-          <button className="oc-secondary-button" disabled={busy || lastAdmin || role === account.role}
+          <button className="oc-secondary-button" disabled={busy || role === account.role}
             aria-label={'Save role for ' + account.username}>Save role</button>
         </form>
-        <button type="button" className="oc-secondary-button" disabled={busy || lastAdmin}
+        <button type="button" className="oc-secondary-button" disabled={busy}
           aria-label={(account.disabled ? 'Re-enable ' : 'Disable ') + account.username}
           onClick={() => void update({ disabled: !account.disabled })}>
           {account.disabled ? 'Re-enable' : 'Disable'}
         </button>
-      </div>
+      </div>}
     </li>
   );
 }
@@ -63,19 +75,22 @@ export function UserManagement() {
   const [copyStatus, setCopyStatus] = useState('');
   const normalizedQuery = query.trim().toLowerCase();
   const visibleUsers = users.filter((account) => [account.name, account.username].some((value) => value.toLowerCase().includes(normalizedQuery)));
-  const activeAdmins = users.filter((account) => account.role === 'admin' && !account.disabled).length;
+  const superAdmin = user?.role === 'superadmin';
+  const activeSuperAdmins = users.filter((account) => account.role === 'superadmin' && !account.disabled).length;
 
   async function addAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (creating) return;
     const form = event.currentTarget;
     const data = new FormData(form);
+    const selectedRole = data.get('role');
+    const role = superAdmin && (selectedRole === 'admin' || selectedRole === 'superadmin') ? selectedRole : 'user';
     setCreating(true);
     try {
       const created = await createUser({
         name: String(data.get('name')),
         username: String(data.get('username')),
-        role: data.get('role') === 'admin' ? 'admin' : 'user',
+        role,
       });
       if (created) {
         form.reset();
@@ -102,7 +117,7 @@ export function UserManagement() {
       <header className="oc-panel-header">
         <div>
           <h2 id="admin-users-heading">User management</h2>
-          <p>Add accounts, change roles, and control access. Changes to a role or account status end that account’s current sessions.</p>
+          <p>{superAdmin ? 'Manage users and administrators. Changes to roles or access end the account’s current sessions.' : 'Add and manage member accounts. Super Admins manage administrator access.'}</p>
         </div>
       </header>
       <div className="grid gap-5 p-4 xl:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
@@ -130,7 +145,7 @@ export function UserManagement() {
                 <input className={inputClass} name="username" required minLength={2} maxLength={80} autoComplete="off" autoCapitalize="none" spellCheck={false} />
               </label>
               <label className={labelClass}>New account role
-                <select className={inputClass} name="role" defaultValue="user"><RoleOptions /></select>
+                <select className={inputClass} name="role" defaultValue="user"><RoleOptions superAdmin={superAdmin} /></select>
               </label>
               <button className="oc-dashboard-primary justify-self-start" disabled={creating}>
                 <UserPlus size={17} aria-hidden="true" /> {creating ? 'Creating account…' : 'Create account'}
@@ -146,7 +161,8 @@ export function UserManagement() {
           <ul className="mt-1 divide-y divide-[var(--borderColor)]">
             {visibleUsers.map((account) => (
               <AccountRow key={account.id + ':' + account.role} account={account} current={user?.id === account.id}
-                lastAdmin={activeAdmins === 1 && account.role === 'admin' && !account.disabled} />
+                superAdmin={superAdmin}
+                lastSuperAdmin={activeSuperAdmins === 1 && account.role === 'superadmin' && !account.disabled} />
             ))}
           </ul>
           {visibleUsers.length === 0 && <p className="mt-3 text-sm cc-muted">No accounts match your search.</p>}

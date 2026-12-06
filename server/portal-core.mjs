@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'no
 import { promisify } from 'node:util';
 import { metric } from '@vercel/functions';
 import { createAccount, loadWorkspaceStore, updateWorkspaceStore } from './store.mjs';
+import { accountRoles, isAdministrator } from './account-roles.mjs';
 import {
   createOtpChallenge, isAuthEmailConfigured, OTP_COOLDOWN_MS, OTP_MAX_ATTEMPTS, sendAuthOtpEmail, verifyOtpCode,
 } from './auth-mail.mjs';
@@ -19,7 +20,6 @@ const postKinds = new Set(['article', 'blog', 'news', 'video']);
 const ideaCategories = new Set(['Platform UX', 'Content & Learning', 'Community', 'OpenCrow TV']);
 const ideaStatuses = new Set(['Under Review', 'Planned', 'In Progress', 'Shipped']);
 const catalogSections = new Set(['books', 'projects', 'datasets', 'videos', 'blogs', 'news', 'events', 'careers', 'credentials', 'reference', 'community']);
-const accountRoles = new Set(['admin', 'user']);
 const emailPattern = /^[^\s@,<>]+@[^\s@,<>]+\.[^\s@,<>]+$/;
 
 export const ALLOWED_API_ACTIONS = new Set([
@@ -87,7 +87,7 @@ function accountProfile(account) {
 
 function snapshot(store, account) {
   if (!account) return signedOutSnapshot(store.settings);
-  const isAdmin = account.role === 'admin';
+  const isAdmin = isAdministrator(account.role);
   const posts = store.posts.filter((post) => !post.hidden);
   const threads = store.threads.filter((thread) => !thread.hidden);
   const authors = Object.fromEntries(store.accounts.map((member) => {
@@ -140,7 +140,7 @@ function validateRole(role) {
   if (!accountRoles.has(role)) fail(400, 'Choose a valid account role.');
 }
 
-function saveAccountAccess(store, input) {
+function saveAccountAccess(store, actor, input) {
   const account = findRecord(store.accounts, input.id);
   const changingRole = input.role !== undefined;
   const changingStatus = input.disabled !== undefined;
@@ -149,12 +149,14 @@ function saveAccountAccess(store, input) {
   if (changingStatus && typeof input.disabled !== 'boolean') fail(400, 'Choose a valid account status.');
   const role = changingRole ? input.role : account.role;
   const disabled = changingStatus ? input.disabled : Boolean(account.disabled);
+  if (actor.role !== 'superadmin' && (isAdministrator(account.role) || isAdministrator(role))) {
+    fail(403, 'Only a Super Admin can manage administrator access.');
+  }
   if (account.role === role && Boolean(account.disabled) === disabled) return accountSummary(account);
 
-  const removesActiveAdmin = account.role === 'admin' && !account.disabled
-    && (role !== 'admin' || disabled);
-  if (removesActiveAdmin && !store.accounts.some((other) => other.id !== account.id && other.role === 'admin' && !other.disabled)) {
-    fail(409, 'Keep at least one active administrator.');
+  const removesSuperAdmin = account.role === 'superadmin' && !account.disabled && (role !== 'superadmin' || disabled);
+  if (removesSuperAdmin && !store.accounts.some((other) => other.id !== account.id && other.role === 'superadmin' && !other.disabled)) {
+    fail(409, 'Keep at least one active Super Admin.');
   }
 
   account.role = role;
@@ -165,9 +167,12 @@ function saveAccountAccess(store, input) {
   return accountSummary(account);
 }
 
-function adminAction(store, input) {
+function adminAction(store, actor, input) {
   if (input.operation === 'user-create') {
     validateRole(input.role);
+    if (actor.role !== 'superadmin' && isAdministrator(input.role)) {
+      fail(403, 'Only a Super Admin can create administrator accounts.');
+    }
     const username = field(input, 'username', 80).toLowerCase();
     if (!/^[a-z0-9][a-z0-9._+@-]{1,79}$/.test(username)) {
       fail(400, 'Use an email address or a username with 2–80 letters, numbers, or . _ + @ - characters.');
@@ -181,7 +186,7 @@ function adminAction(store, input) {
     store.accounts.push(account);
     return { username, password };
   }
-  if (input.operation === 'user-access') return saveAccountAccess(store, input);
+  if (input.operation === 'user-access') return saveAccountAccess(store, actor, input);
   if (input.operation === 'settings') {
     store.settings = {
       headline: field(input, 'headline', 100, false),
@@ -263,8 +268,8 @@ function writeAction(action, store, account, input) {
   if (action === 'community-event') return writeCommunityEvent(store, account, input, { fail, field, httpsUrl, newId: randomUUID });
   if (action === 'hackathon') return writeHackathon(store, account, input, { fail, field, httpsUrl });
   if (action === 'admin') {
-    if (account.role !== 'admin') fail(403, 'Administrator access is required.');
-    return adminAction(store, input);
+    if (!isAdministrator(account.role)) fail(403, 'Administrator access is required.');
+    return adminAction(store, account, input);
   }
   const id = randomUUID();
   const today = new Date().toISOString().slice(0, 10);
@@ -278,7 +283,7 @@ function writeAction(action, store, account, input) {
     return { id };
   }
   if (action === 'post') {
-    if (account.role !== 'admin') fail(403, 'Only administrators can publish resources.');
+    if (!isAdministrator(account.role)) fail(403, 'Only administrators can publish resources.');
     if (!postKinds.has(input.kind)) fail(400, 'Choose a valid content type.');
     const title = field(input, 'title', 240);
     const body = field(input, 'body', 20000);

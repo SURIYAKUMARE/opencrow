@@ -6,16 +6,28 @@ import { catalogResources } from '../data/library';
 import type { CatalogEntry, CatalogSection } from '../data/library';
 import type { PracticeRunIntent } from '../data/practice';
 
+export type AccountRole = 'user' | 'admin' | 'superadmin';
+
+export function isAdministrator(role?: AccountRole) {
+  return role === 'admin' || role === 'superadmin';
+}
+
+export const accountRoleLabels: Record<AccountRole, string> = {
+  user: 'Community member',
+  admin: 'Administrator',
+  superadmin: 'Super Admin',
+};
+
 interface UserSession {
   id: string;
   name: string;
   handle: string;
-  role: 'admin' | 'user';
+  role: AccountRole;
   initials: string;
 }
 
 export function dashboardPath(role?: UserSession['role']) {
-  if (role === 'admin') return '/admin';
+  if (isAdministrator(role)) return '/admin';
   return role === 'user' ? '/dashboard' : '/';
 }
 
@@ -32,7 +44,6 @@ interface Inquiry {
 export type SiteSettings = { headline?: string; description?: string; announcement?: string };
 export type ProfileDetails = Pick<AuthorProfile, 'name' | 'title' | 'location' | 'bio'>;
 export type CompilerResult = { error?: string; checks?: { label: string; passed: boolean; detail?: string }[] };
-export type AccountRole = UserSession['role'];
 export type ManagedUser = {
   id: string;
   name: string;
@@ -262,7 +273,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setAuthModalOpen(true);
       return;
     }
-    setContributeDefaultType(workspace.user.role === 'admin' ? type : 'forum');
+    setContributeDefaultType(isAdministrator(workspace.user.role) ? type : 'forum');
     setContributeModalOpen(true);
   }
 
