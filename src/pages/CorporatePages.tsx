@@ -8,15 +8,7 @@ import {
 import { usePortal } from '../context/PortalContext';
 import { FOOTER_COLUMNS, MORE_MENU_ITEMS, PRIMARY_NAV } from '../data/navigation';
 import { TECHNOLOGIES } from '../data/content';
-import {
-  AicRaiseLogo,
-  RathinamCollegeLogo,
-  RathinamGroupLogo,
-  RathinamIncubatorLogo,
-  RathinamTechCampusLogo,
-  RathinamTechzoneLogo,
-  StartupTnLogo,
-} from '../components/PartnerLogos';
+import { PartnerLogos } from '../components/PartnerLogos';
 
 export const ConsultantsPage: React.FC = () => {
   const { submitInquiry } = usePortal();
@@ -104,34 +96,12 @@ export const AboutPage: React.FC = () => (
       <p className="mt-4 text-sm leading-relaxed">
         OpenCrow is a global AI engineering community and knowledge-sharing platform built by working AI builders for AI engineers, researchers, and architects. OpenCrow brings together real-world AI project blueprints, hands-on AI workshops, live AI events on OpenCrow TV, Q&A forums, free AI ebooks, interview prep, AI certifications, and local AI chapters under one fast, developer-first roof.
       </p>
-      <div className="mt-8 border-t border-[var(--borderColor)] pt-6">
-        <h2 className="cc-heading mb-3 text-base font-bold">
-          Rathinam & AIC RAISE Ecosystem Partners
+      <section className="mt-8 border-t border-[var(--borderColor)] pt-6" aria-labelledby="about-partners-heading">
+        <h2 id="about-partners-heading" className="cc-heading mb-3 text-base font-bold">
+          Ecosystem partners
         </h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3">
-            <RathinamGroupLogo />
-          </div>
-          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3">
-            <AicRaiseLogo />
-          </div>
-          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3">
-            <RathinamIncubatorLogo />
-          </div>
-          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3">
-            <RathinamTechzoneLogo />
-          </div>
-          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3">
-            <RathinamTechCampusLogo />
-          </div>
-          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3">
-            <RathinamCollegeLogo />
-          </div>
-          <div className="flex items-center justify-center rounded-[8px] border border-[var(--borderColor)] p-3">
-            <StartupTnLogo />
-          </div>
-        </div>
-      </div>
+        <PartnerLogos />
+      </section>
     </div>
   </div>
 );

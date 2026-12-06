@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowRight, Moon, Sun } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
 import { Footer } from '../components/Footer';
-import { PARTNER_LOGOS } from '../components/PartnerLogos';
+import { PartnerLogos } from '../components/PartnerLogos';
 import { dashboardPath, usePortal } from '../context/PortalContext';
 
 export function LandingPage() {
@@ -41,16 +41,7 @@ export function LandingPage() {
 
         <section id="home-partners" className="oc-home-partners" aria-labelledby="home-partners-heading">
           <h2 id="home-partners-heading">Ecosystem partners</h2>
-          <ul className="oc-home-partner-logos">
-            {PARTNER_LOGOS.map(({ file, name, width, height }) => (
-              <li key={file}>
-                <div className="oc-home-partner-logo">
-                  <img src={'/hero-logos/' + file} alt="" width={width} height={height} loading="lazy" decoding="async" />
-                </div>
-                <span>{name}</span>
-              </li>
-            ))}
-          </ul>
+          <PartnerLogos />
         </section>
       </main>
       <Footer showLinks={false} />
