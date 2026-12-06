@@ -31,10 +31,15 @@ function evaluationRequest(event, team, full) {
   };
 }
 
+function certificateDetails(event, { name, issuedAt }) {
+  return { kind: 'hackathon', name, event: event.title, issuedAt };
+}
+
 export function hackathonSnapshot(store, account) {
   const admin = isAdministrator(account.role);
   const names = new Map(store.accounts.map(({ id, name }) => [id, name]));
   return store.hackathons.filter((event) => admin || event.published).map(({ teams, updates, mail, certificates = [], joinRequests = [], ...event }) => {
+    const certificate = event.published && event.resultsPublished && certificates.find(({ accountId }) => accountId === account.id);
     const myTeam = teams.find((team) => team.members.includes(account.id));
     const request = joinRequests.find((item) => item.accountId === account.id);
     const results = event.resultsPublished ? teams.filter((team) => team.submission?.score != null).map((team) => ({
@@ -43,7 +48,7 @@ export function hackathonSnapshot(store, account) {
     return {
       ...event, updates: programUpdates({ updates }, myTeam, account),
       ...(admin && { emailStatus: mailSummary(store, { ...event, teams, mail }) }),
-      certificateCode: certificates.find((certificate) => certificate.accountId === account.id)?.code,
+      ...(certificate && { certificateCode: certificate.code, certificate: { ...certificateDetails(event, certificate), code: certificate.code } }),
       ...(event.published && {
         recruitingTeams: teams.filter((team) => team.recruiting && team.members.length < event.teamLimit)
           .map((team) => ({ id: team.id, name: team.name, size: team.members.length })),
@@ -84,7 +89,7 @@ export function findCertificate(store, code) {
   if (!/^[a-f0-9]{48}$/.test(code)) return null;
   for (const event of store.hackathons) {
     const certificate = event.published && event.resultsPublished && event.certificates?.find((entry) => entry.code === code);
-    if (certificate) return { name: certificate.name, event: event.title, issuedAt: certificate.issuedAt };
+    if (certificate) return certificateDetails(event, certificate);
   }
   return null;
 }

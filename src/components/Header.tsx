@@ -106,6 +106,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarColla
                 <Link to={dashboardPath(user.role)} onClick={() => setAccountOpen(false)}><LayoutDashboard size={16} /> Dashboard</Link>
                 <Link to="/profile" onClick={() => setAccountOpen(false)}><UserRoundPen size={16} /> Edit profile</Link>
                 <Link to="/saved" onClick={() => setAccountOpen(false)}><Bookmark size={16} /> Saved resources ({bookmarkedIds.length})</Link>
+                <Link to="/my-certificates" onClick={() => setAccountOpen(false)}><Award size={16} /> My Certificates</Link>
                 <Link to="/members" onClick={() => setAccountOpen(false)}><Award size={16} /> Leaderboard</Link>
                 <button type="button" onClick={async () => {
                   setAccountOpen(false);

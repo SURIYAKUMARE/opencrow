@@ -2,15 +2,16 @@ import { useEffect, useState } from 'react';
 import { Award } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { toDataURL } from 'qrcode';
-import { LearningCertificateDownload } from '../components/LearningCertificate';
-import type { LearningCertificate } from '../types/certificate';
+import { CertificateDownload } from '../components/CertificateDownload';
+import { certificateVerificationUrl } from '../data/certificate-links';
+import type { HackathonCertificate, LearningCertificate } from '../types/certificate';
 
-type Certificate = LearningCertificate | { kind?: undefined; name: string; event: string; issuedAt: string };
+type Certificate = LearningCertificate | HackathonCertificate | Omit<HackathonCertificate, 'kind'> & { kind?: undefined };
 
 function VerificationQr({ code }: { code: string }) {
   const [image, setImage] = useState('');
   const [failed, setFailed] = useState(false);
-  const url = new URL('/verify/' + code, window.location.origin).href;
+  const url = certificateVerificationUrl(code);
   useEffect(() => {
     let active = true;
     toDataURL(url, { width: 192, margin: 4, errorCorrectionLevel: 'M' })
@@ -62,7 +63,8 @@ export function CertificatePage() {
         {code && <VerificationQr key={code} code={code} />}
       </> : <p role="status">{unavailable ? 'Verification is temporarily unavailable.' : result === null ? 'Certificate not found or no longer public.' : 'Verifying certificate…'}</p>}
       <div className="mt-5 flex flex-wrap justify-center gap-2 print:hidden">
-        {code && result?.kind === 'learning-path' && <LearningCertificateDownload certificate={{ ...result, code }} />}
+        {code && result && <CertificateDownload certificate={result.kind === 'learning-path'
+          ? { ...result, code } : { ...result, kind: 'hackathon', code }} />}
         {result && <button type="button" className="oc-dashboard-primary" onClick={() => window.print()}>Print certificate</button>}
         <Link className="oc-secondary-button" to="/">OpenCrow home</Link>
       </div>

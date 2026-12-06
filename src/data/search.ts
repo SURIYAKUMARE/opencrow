@@ -54,6 +54,7 @@ export const SEARCH_SHORTCUTS: SearchResult[] = [
   { id: 'ideas', group: 'pages', title: 'Project ideas', detail: 'Community suggestions', to: '/ideas' },
   { id: 'resources', group: 'pages', title: 'All resources', detail: 'Find every section in OpenCrow', to: '/sitemap' },
   { id: 'saved', group: 'pages', title: 'Saved resources', detail: 'Find your bookmarks', to: '/saved', keywords: ['favorites'] },
+  { id: 'my-certificates', group: 'pages', title: 'My Certificates', detail: 'Download and share your verified certificates', to: '/my-certificates', keywords: ['credentials', 'completion', 'participation'] },
   { id: 'profile', group: 'pages', title: 'Edit profile', detail: 'Update your details or account password', to: '/profile', keywords: ['account settings'] },
   { id: 'resume', group: 'pages', title: 'Resume builder', detail: 'Draft and download a resume', to: '/resume', keywords: ['career', 'CV'] },
 ];

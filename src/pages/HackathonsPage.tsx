@@ -177,6 +177,7 @@ function HackathonDetail({ event }: { event: Hackathon }) {
         <h2 id="hack-certificate" className="font-semibold">Certificate of participation</h2>
         {event.certificateCode ? <div className="flex flex-wrap gap-2">
           <Link className="oc-dashboard-primary" to={'/verify/' + event.certificateCode}>Open verification page</Link>
+          <Link className="oc-secondary-button" to="/my-certificates">My Certificates</Link>
           <button type="button" className="oc-secondary-button" disabled={busy} onClick={async () => {
             setBusy(true);
             try { await hackathonAction('certificate-revoke', { id: event.id }, 'Certificate link revoked'); }

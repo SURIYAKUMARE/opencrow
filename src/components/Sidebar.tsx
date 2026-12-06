@@ -93,6 +93,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, collapsed, onClose
       { label: user ? 'Dashboard' : 'Home', to: homePath, icon: LayoutGrid },
       ...group.links,
       ...(user ? [{ label: 'Saved resources', to: '/saved', icon: Bookmark }] : []),
+      ...(user ? [{ label: 'My Certificates', to: '/my-certificates', icon: Award }] : []),
     ],
   } : group);
   const { pathname } = useLocation();

@@ -757,6 +757,7 @@ a.oc-metric:hover, .oc-resource-card:focus-within, .oc-hack-card:focus-within { 
 .oc-learning-certificates-heading { display: flex; align-items: start; gap: 10px; }
 .oc-learning-certificates-heading > svg { flex: none; color: var(--oc-accent); }
 .oc-learning-credential { padding: 13px; border: 1px solid var(--borderColor); border-radius: 10px; background: var(--elevatedBg); }
+.oc-certificate-list { display: grid; gap: 12px; padding: 16px; }
 #technology-lesson { scroll-margin-top: 76px; }
 .oc-lesson-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));

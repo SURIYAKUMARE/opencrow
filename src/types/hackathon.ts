@@ -1,3 +1,5 @@
+import type { PublishedHackathonCertificate } from './certificate';
+
 export type ProjectSubmission = {
   title: string;
   summary: string;
@@ -36,6 +38,7 @@ export type Hackathon = {
   published: boolean;
   resultsPublished: boolean;
   certificateCode?: string;
+  certificate?: PublishedHackathonCertificate;
   emailStatus?: {
     configured: boolean;
     groups: Record<'registration' | 'missing' | 'finalist', { sent: number; remaining: number; status: 'idle' | 'sending' | 'uncertain' }>;

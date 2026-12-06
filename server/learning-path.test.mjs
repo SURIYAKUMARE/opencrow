@@ -155,3 +155,34 @@ test('learning certificates are earned, explicitly published, verifiable, and sc
   assert.equal((await certificate({ operation: 'publish' })).body.workspace.learningCertificates.currentCode, entry.code);
   assert.equal((await verify(entry.code)).status, 200);
 });
+
+test('workspace lists only the signed-in owner’s publicly verifiable hackathon certificates', async () => {
+  const issuedAt = '2026-12-06T10:00:00.000Z';
+  const certificate = { name: 'Participant QA', code: 'a'.repeat(48), issuedAt };
+  await updateWorkspaceStore((store) => {
+    const participant = createAccount('user', 'participant@example.test', certificate.name, 'temporary-participant-test');
+    store.accounts.push(participant);
+    const event = {
+      id: 'certificate-event', title: 'Certificate test hackathon', published: true, resultsPublished: true,
+      teams: [], certificates: [{ ...certificate, accountId: participant.id }],
+    };
+    store.hackathons.push(event, {
+      ...event, id: 'unpublished-event', published: false,
+      certificates: [{ ...certificate, accountId: participant.id, code: 'b'.repeat(48) }],
+    }, {
+      ...event, id: 'results-pending', resultsPublished: false,
+      certificates: [{ ...certificate, accountId: participant.id, code: 'c'.repeat(48) }],
+    });
+  });
+  const participant = await signIn('participant@example.test', 'temporary-participant-test');
+  const admin = await signIn('admin@example.test', 'temporary-admin-test');
+  const participantWorkspace = await request('workspace', undefined, participant);
+  const adminWorkspace = await request('workspace', undefined, admin);
+  const publicDetails = { kind: 'hackathon', name: certificate.name, event: 'Certificate test hackathon', issuedAt };
+  assert.deepEqual(participantWorkspace.body.hackathons.flatMap(({ certificate }) => certificate ?? []), [
+    { ...publicDetails, code: certificate.code },
+  ]);
+  assert.ok(adminWorkspace.body.hackathons.every(({ certificate }) => !certificate));
+  assert.deepEqual((await request('certificate-verify', { code: certificate.code })).body, publicDetails);
+  for (const code of ['b', 'c']) assert.equal((await request('certificate-verify', { code: code.repeat(48) })).status, 404);
+});
