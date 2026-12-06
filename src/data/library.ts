@@ -41,6 +41,27 @@ export const BOOKS: SourceResource[] = [
     description: 'A probability-based approach to supervised and unsupervised learning, with companion code and notebooks.',
     url: 'https://probml.github.io/pml-book/book1.html',
   },
+  { id: 'think-python', title: 'Think Python, 3rd edition', source: 'Allen B. Downey', description: 'Learn Python with examples and exercises on functions, recursion, collections, files, and classes.', url: 'https://allendowney.github.io/ThinkPython/' },
+  { id: 'openstax-python', title: 'Introduction to Python Programming', source: 'OpenStax', description: 'Start with variables and control flow, then practice using functions, collections, and files.', url: 'https://openstax.org/details/books/introduction-python-programming' },
+  { id: 'python-for-data-analysis', title: 'Python for Data Analysis, 3rd edition', source: 'Wes McKinney', description: 'Use NumPy and pandas to load, clean, combine, and analyze tabular data.', url: 'https://wesmckinney.com/book/' },
+  { id: 'openintro-statistics', title: 'OpenIntro Statistics', source: 'OpenIntro', description: 'Study probability, sampling, statistical inference, and regression with real datasets.', url: 'https://www.openintro.org/book/os/' },
+  { id: 'computational-agents-book', title: 'Artificial Intelligence: Foundations of Computational Agents', source: 'David L. Poole and Alan K. Mackworth', description: 'Read the online textbook on search, planning, reasoning under uncertainty, and learning agents.', url: 'https://artint.info/3e/html/ArtInt3e.html' },
+  { id: 'speech-language-processing', title: 'Speech and Language Processing', source: 'Dan Jurafsky and James H. Martin', description: 'Read the third-edition draft on text processing, transformers, language models, and speech.', url: 'https://web.stanford.edu/~jurafsky/slp3/' },
+  { id: 'forecasting-principles', title: 'Forecasting: Principles and Practice', source: 'Rob J. Hyndman and George Athanasopoulos', description: 'Learn to visualize time series, evaluate forecasts, and fit regression, exponential smoothing, and ARIMA models in R.', url: 'https://otexts.com/fpp3/' },
+  { id: 'pro-git', title: 'Pro Git', source: 'Scott Chacon and Ben Straub', description: 'Learn Git from first commits through branching, merging, remote repositories, and collaboration.', url: 'https://git-scm.com/book/en/v2' },
+  { id: 'fastai-deep-learning-book', title: 'Deep Learning for Coders with fastai and PyTorch', source: 'Jeremy Howard and Sylvain Gugger', description: 'Read the authors’ notebook edition and follow practical examples for training deep learning models.', url: 'https://github.com/fastai/fastbook' },
+];
+
+export const REPOSITORIES: SourceResource[] = [
+  { id: 'repo-opencrow', title: 'OpenCrow', source: 'SURIYAKUMARE/opencrow', description: 'Browse the source code and setup instructions for the OpenCrow portal.', url: 'https://github.com/SURIYAKUMARE/opencrow' },
+  { id: 'repo-microsoft-ml-beginners', title: 'Machine Learning for Beginners', source: 'microsoft/ML-For-Beginners', description: 'Work through lessons and exercises on classical machine learning, including regression, classification, and clustering.', url: 'https://github.com/microsoft/ML-For-Beginners', techSlug: 'python-ai' },
+  { id: 'repo-pytorch-examples', title: 'PyTorch Examples', source: 'pytorch/examples', description: 'Explore sample implementations for image, text, and reinforcement learning tasks.', url: 'https://github.com/pytorch/examples', techSlug: 'pytorch-deep-learning' },
+  { id: 'repo-scikit-learn', title: 'scikit-learn', source: 'scikit-learn/scikit-learn', description: 'Browse the Python machine learning library and its examples for preprocessing, classification, and model selection.', url: 'https://github.com/scikit-learn/scikit-learn', techSlug: 'python-ai' },
+  { id: 'repo-transformers', title: 'Hugging Face Transformers', source: 'huggingface/transformers', description: 'Find model implementations and examples for training and inference across text, vision, and audio.', url: 'https://github.com/huggingface/transformers', techSlug: 'llms-foundation-models' },
+  { id: 'repo-openai-cookbook', title: 'OpenAI Cookbook', source: 'openai/openai-cookbook', description: 'Read example notebooks and guides for building applications with the OpenAI API.', url: 'https://github.com/openai/openai-cookbook', techSlug: 'openai-anthropic-apis' },
+  { id: 'repo-neural-networks-zero-to-hero', title: 'Neural Networks: Zero to Hero', source: 'karpathy/nn-zero-to-hero', description: 'Follow notebooks that build from backpropagation basics to small language models.', url: 'https://github.com/karpathy/nn-zero-to-hero', techSlug: 'pytorch-deep-learning' },
+  { id: 'repo-mlops-zoomcamp', title: 'MLOps Zoomcamp', source: 'DataTalksClub/mlops-zoomcamp', description: 'Practice experiment tracking, model deployment, and monitoring with a project-based course.', url: 'https://github.com/DataTalksClub/mlops-zoomcamp', techSlug: 'mlops-model-serving' },
+  { id: 'repo-mlflow', title: 'MLflow', source: 'mlflow/mlflow', description: 'Explore tooling for experiment tracking, model management, and AI evaluation.', url: 'https://github.com/mlflow/mlflow', techSlug: 'mlops-model-serving' },
 ];
 
 export const PROJECTS: (SourceResource & { techSlug: string })[] = [
@@ -243,6 +264,12 @@ export const REFERENCE: SourceResource[] = [
   { id: 'unesco-ai-ethics', title: 'Recommendation on the Ethics of Artificial Intelligence', source: 'UNESCO', description: 'Read UNESCO’s recommendation on human rights, fairness, transparency, and human oversight.', url: 'https://www.unesco.org/en/artificial-intelligence/recommendation-ethics' },
   { id: 'nist-ai-rmf', title: 'AI Risk Management Framework', source: 'NIST', description: 'Explore practical guidance for governing, mapping, measuring, and managing AI risks.', url: 'https://www.nist.gov/itl/ai-risk-management-framework' },
   { id: 'google-ml-glossary', title: 'Machine Learning Glossary', source: 'Google for Developers', description: 'Look up terms covering model training, evaluation, generative AI, and responsible AI.', url: 'https://developers.google.com/machine-learning/glossary' },
+  { id: 'google-ml-crash-course', title: 'Machine Learning Crash Course', source: 'Google for Developers', description: 'Work through interactive lessons on regression, classification, data, overfitting, and neural networks.', url: 'https://developers.google.com/machine-learning/crash-course', techSlug: 'python-ai' },
+  { id: 'hugging-face-llm-course', title: 'Hugging Face LLM Course', source: 'Hugging Face', description: 'Learn how transformers and tokenizers work, then fine-tune a language model on your own dataset.', url: 'https://huggingface.co/learn/llm-course/chapter1/1', techSlug: 'llms-foundation-models' },
+  { id: 'scikit-learn-mooc', title: 'Machine Learning in Python with scikit-learn', source: 'Inria', description: 'Practice building and evaluating predictive models through notebooks, quizzes, and exercises.', url: 'https://inria.github.io/scikit-learn-mooc/', techSlug: 'python-ai' },
+  { id: 'pytorch-basics', title: 'PyTorch: Learn the Basics', source: 'PyTorch', description: 'Follow a workflow from datasets and tensors through model training and saving weights.', url: 'https://docs.pytorch.org/tutorials/beginner/basics/intro.html', techSlug: 'pytorch-deep-learning' },
+  { id: 'mit-ocw-machine-learning', title: 'Introduction to Machine Learning', source: 'MIT OpenCourseWare', description: 'Use the course materials to study supervised learning, generalization, and reinforcement learning.', url: 'https://ocw.mit.edu/courses/6-036-introduction-to-machine-learning-fall-2020/', techSlug: 'python-ai' },
+  { id: 'github-hello-world', title: 'GitHub Hello World', source: 'GitHub Docs', description: 'Create a repository, make a branch, and complete a pull request using GitHub’s walkthrough.', url: 'https://docs.github.com/en/get-started/using-github/hello-world' },
 ];
 
 export const COMMUNITY_SOURCES: SourceResource[] = [
@@ -253,6 +280,7 @@ export const COMMUNITY_SOURCES: SourceResource[] = [
 
 export const CATALOG_SECTIONS = {
   books: { label: 'Ebooks', path: '/ebooks', resources: BOOKS },
+  repositories: { label: 'GitHub repositories', path: '/repositories', resources: REPOSITORIES },
   projects: { label: 'Projects', path: '/articles', resources: [...PROJECTS, ...ALGOTUTOR_PROJECTS] },
   datasets: { label: 'Datasets', path: '/articles', resources: DATASETS },
   videos: { label: 'Videos', path: '/videos', resources: VIDEOS },

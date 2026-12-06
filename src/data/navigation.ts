@@ -14,6 +14,7 @@ export const PRIMARY_NAV: NavLinkItem[] = [
   { label: 'AI News', to: '/news' },
   { label: 'AI Forums', to: '/forums' },
   { label: 'AI Books', to: '/ebooks' },
+  { label: 'GitHub repositories', to: '/repositories' },
   { label: 'AI Events', to: '/events' },
 ];
 
@@ -72,6 +73,7 @@ export const FOOTER_COLUMNS: { title: string; links: NavLinkItem[] }[] = [
       { label: 'AI Tech Directory', to: '/technologies' },
       { label: 'AI Workshops & Learn', to: '/learn' },
       { label: 'Free AI Ebooks', to: '/ebooks' },
+      { label: 'GitHub repositories', to: '/repositories' },
       { label: 'AI Knowledge & Ethics', to: '/ai-knowledge' },
       { label: 'AI Interview Questions', to: '/interview-questions/ai' },
     ],

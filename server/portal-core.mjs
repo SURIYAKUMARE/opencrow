@@ -19,8 +19,9 @@ const cookieName = 'opencrow_session';
 const postKinds = new Set(['article', 'blog', 'news', 'video']);
 const ideaCategories = new Set(['Platform UX', 'Content & Learning', 'Community', 'OpenCrow TV']);
 const ideaStatuses = new Set(['Under Review', 'Planned', 'In Progress', 'Shipped']);
-const catalogSections = new Set(['books', 'projects', 'datasets', 'videos', 'blogs', 'news', 'events', 'careers', 'credentials', 'reference', 'community']);
+const catalogSections = new Set(['books', 'repositories', 'projects', 'datasets', 'videos', 'blogs', 'news', 'events', 'careers', 'credentials', 'reference', 'community']);
 const emailPattern = /^[^\s@,<>]+@[^\s@,<>]+\.[^\s@,<>]+$/;
+const otpPurposes = new Set(['register', 'sign-in', 'reset-password']);
 
 export const ALLOWED_API_ACTIONS = new Set([
   'workspace', 'sign-in', 'auth-otp-send', 'auth-otp-verify', 'sign-out', 'post', 'thread',
@@ -197,9 +198,16 @@ function adminAction(store, actor, input) {
   }
   if (input.operation === 'catalog-save') {
     if (!catalogSections.has(input.section)) fail(400, 'Choose a catalog section.');
+    const url = httpsUrl(field(input, 'url', 2000), 'resource');
+    if (input.section === 'repositories') {
+      const repository = new URL(url);
+      if (repository.host !== 'github.com' || !/^\/[\w.-]+\/[\w.-]+\/?$/.test(repository.pathname)) {
+        fail(400, 'Enter the GitHub repository URL, including its owner and repository name.');
+      }
+    }
     const item = {
       section: input.section, title: field(input, 'title', 240), source: field(input, 'source', 140),
-      description: field(input, 'description', 1200), url: httpsUrl(field(input, 'url', 2000), 'resource'),
+      description: field(input, 'description', 1200), url,
       techSlug: field(input, 'techSlug', 100, false),
     };
     const id = field(input, 'id', 100, false) || 'catalog-' + randomUUID();
@@ -387,6 +395,10 @@ function emailField(input) {
   return value;
 }
 
+function otpChallengeKey(purpose, email) {
+  return digestOf(purpose === 'reset-password' ? purpose + ':' + email : email);
+}
+
 function validatePassword(value, minLength = 1) {
   if (typeof value !== 'string' || !value || value.length > 1024) {
     fail(400, 'Enter a valid password.');
@@ -471,7 +483,8 @@ export async function handlePortalRequest({
     }
 
     if (method === 'POST' && action === 'auth-otp-send') {
-      const purpose = input.purpose === 'register' || input.purpose === 'sign-in' ? input.purpose : fail(400, 'Choose sign-in or registration.');
+      const { purpose } = input;
+      if (!otpPurposes.has(purpose)) fail(400, 'Choose a valid verification action.');
       const email = emailField(input);
       const name = purpose === 'register' ? field(input, 'name', 100) : undefined;
       const password = purpose === 'register' ? validatePassword(input.password, 8) : undefined;
@@ -486,7 +499,7 @@ export async function handlePortalRequest({
 
       const ipKey = digestOf(remoteAddress || 'unknown');
       const otpIpKey = 'otp:' + ipKey;
-      const challengeKey = digestOf(email);
+      const challengeKey = otpChallengeKey(purpose, email);
       const prep = await updateWorkspaceStore((store) => {
         const now = Date.now();
         const challenges = store.otpChallenges ??= {};
@@ -501,12 +514,13 @@ export async function handlePortalRequest({
         if (purpose === 'register' && account) {
           return { status: 409, error: 'An account already uses this email. Sign in with your password or an email code.' };
         }
-        if (purpose === 'sign-in' && (!account || account.disabled)) {
+        if (purpose !== 'register' && (!account || account.disabled)) {
           return { skipSend: true };
         }
 
         const existing = challenges[challengeKey];
         if (existing && now - existing.sentAt < OTP_COOLDOWN_MS) {
+          if (purpose === 'reset-password') return { skipSend: true };
           const wait = Math.ceil((OTP_COOLDOWN_MS - (now - existing.sentAt)) / 1000);
           return { status: 429, error: `Please wait ${wait} seconds before requesting another code.` };
         }
@@ -517,6 +531,7 @@ export async function handlePortalRequest({
           name: purpose === 'register' ? name : account?.name,
           passwordSalt,
           passwordHash,
+          account: purpose === 'reset-password' ? account : undefined,
         });
         challenges[challengeKey] = created.record;
         return { skipSend: false, code: created.code, sentAt: created.sentAt, name: created.record.name };
@@ -531,7 +546,7 @@ export async function handlePortalRequest({
               delete store.otpChallenges[challengeKey];
             }
           });
-          fail(mail.status || 502, mail.error || 'Could not send verification email.');
+          if (purpose !== 'reset-password') fail(mail.status || 502, mail.error || 'Could not send verification email.');
         }
       }
 
@@ -541,21 +556,26 @@ export async function handlePortalRequest({
         body: {
           ok: true,
           cooldownSeconds: Math.ceil(OTP_COOLDOWN_MS / 1000),
-          message: purpose === 'register'
-            ? 'Verification code sent. Check your inbox and enter the 6-digit code.'
-            : 'If an active account matches that email, a 6-digit sign-in code has been sent.',
+          message: {
+            register: 'Verification code sent. Check your inbox and enter the 6-digit code.',
+            'sign-in': 'If an active account matches that email, a 6-digit sign-in code has been sent.',
+            'reset-password': 'If an active account matches that email, check your inbox for a 6-digit reset code.',
+          }[purpose],
         },
       };
     }
 
     if (method === 'POST' && action === 'auth-otp-verify') {
-      const purpose = input.purpose === 'register' || input.purpose === 'sign-in' ? input.purpose : fail(400, 'Choose sign-in or registration.');
+      const { purpose } = input;
+      if (!otpPurposes.has(purpose)) fail(400, 'Choose a valid verification action.');
       const email = emailField(input);
       const code = field(input, 'code', 12).replace(/\s+/g, '');
       if (!/^\d{6}$/.test(code)) fail(400, 'Enter the 6-digit verification code from your email.');
+      const resetSalt = purpose === 'reset-password' ? randomBytes(16).toString('hex') : null;
+      const resetHash = resetSalt ? (await derive(validatePassword(input.password, 8), resetSalt, 64)).toString('hex') : null;
 
       const ipKey = digestOf(remoteAddress || 'unknown');
-      const challengeKey = digestOf(email);
+      const challengeKey = otpChallengeKey(purpose, email);
       const outcome = await updateWorkspaceStore((store) => {
         const now = Date.now();
         const challenges = store.otpChallenges ??= {};
@@ -596,10 +616,28 @@ export async function handlePortalRequest({
           return { status: 401, error: 'No active account matches this email.' };
         }
 
+        if (resetSalt) {
+          if (challenge.accountId !== account.id || challenge.credentialHash !== account.hash) {
+            return { status: 401, error: 'The verification code is invalid or expired. Request a new code.' };
+          }
+          // Preserve the provisioning fingerprint until the deployment credentials change.
+          if (account.envDigest) account.envDigestSalt ??= account.salt;
+          account.salt = resetSalt;
+          account.hash = resetHash;
+          delete challenges[otpChallengeKey('sign-in', email)];
+          for (const [key, session] of Object.entries(store.sessions)) {
+            if (session.accountId === account.id) delete store.sessions[key];
+          }
+          return { passwordReset: true };
+        }
+
         return { session: createSessionForAccount(store, account, previousKey, ipKey) };
       });
       if (outcome.status) fail(outcome.status, outcome.error);
 
+      if (outcome.passwordReset) {
+        return { status: 200, headers: buildResponseHeaders(), body: { ok: true } };
+      }
       metric('opencrow.auth.session_created', 1, { method: purpose === 'register' ? 'otp_register' : 'otp_signin' });
       return {
         status: 200,

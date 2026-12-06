@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { INTERVIEW_QUESTIONS } from '../data/community';
 import { SourceCards } from '../components/SourceCards';
+import { CatalogSearch } from '../components/CatalogSearch';
 import { useCatalog, usePortal } from '../context/PortalContext';
 import { CodeSnippet } from '../components/CodeSnippet';
 
@@ -207,10 +208,19 @@ export const ForumsPage: React.FC = () => {
 
 export const EbooksPage: React.FC = () => (
   <div className="oc-workspace-page">
-    <PageHeading title="AI ebooks" description="Read machine learning and AI textbooks online through their official sites." />
-    <SourceCards resources={useCatalog('books')} action="Open book" />
+    <PageHeading title="AI ebooks" description="Browse books on AI, data science, Python, and Git from authors and publishers." />
+    <CatalogSearch section="books" label="Search books" action="Open book" />
   </div>
 );
+
+export function RepositoriesPage() {
+  return (
+    <div className="oc-workspace-page">
+      <PageHeading title="GitHub repositories" description="Find source code, runnable examples, and project-based AI courses." />
+      <CatalogSearch section="repositories" label="Search repositories" action="Open on GitHub" />
+    </div>
+  );
+}
 
 export const InterviewQuestionsPage: React.FC = () => {
   const [techFilter, setTechFilter] = useState('All');

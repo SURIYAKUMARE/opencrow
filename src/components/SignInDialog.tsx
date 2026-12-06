@@ -4,22 +4,23 @@ import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { dashboardPath, usePortal } from '../context/PortalContext';
 
-type AuthMode = 'password' | 'email-code' | 'register';
+type AuthMode = 'password' | 'email-code' | 'register' | 'reset-password';
 type OtpStep = 'request' | 'verify';
 
-export function SignInDialog() {
-  const { theme, emailAuthEnabled, signIn, sendAuthOtp, verifyAuthOtp, setAuthModalOpen, showToast } = usePortal();
+export function SignInDialog({ initialMode }: { initialMode: 'password' | 'register' }) {
+  const { theme, emailAuthEnabled, signIn, sendAuthOtp, verifyAuthOtp, resetPassword, setAuthModalOpen, showToast } = usePortal();
   const navigate = useNavigate();
   const dialog = useRef<HTMLDialogElement>(null);
   const usernameField = useRef<HTMLInputElement>(null);
   const codeField = useRef<HTMLInputElement>(null);
 
-  const [mode, setMode] = useState<AuthMode>('password');
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [otpStep, setOtpStep] = useState<OtpStep>('request');
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [error, setError] = useState('');
@@ -52,6 +53,9 @@ export function SignInDialog() {
     setMode(next);
     setOtpStep('request');
     setOtpCode('');
+    setPassword('');
+    setConfirmPassword('');
+    setPasswordVisible(false);
     setError('');
     setStatusMessage('');
     setCooldown(0);
@@ -59,11 +63,11 @@ export function SignInDialog() {
   }
 
   async function requestCode() {
-    if (busy) return;
+    if (busy || !emailAuthEnabled) return;
     setError('');
     setBusy(true);
     try {
-      const purpose = mode === 'register' ? 'register' : 'sign-in';
+      const purpose = mode === 'email-code' || mode === 'password' ? 'sign-in' : mode;
       const result = await sendAuthOtp({
         purpose,
         email,
@@ -102,8 +106,24 @@ export function SignInDialog() {
       return;
     }
 
+    if (mode === 'reset-password' && password !== confirmPassword) {
+      setError('The passwords do not match.');
+      return;
+    }
     setBusy(true);
     try {
+      if (mode === 'reset-password') {
+        await resetPassword({ email, code: otpCode, password });
+        setUsername(email);
+        setPassword('');
+        setConfirmPassword('');
+        setPasswordVisible(false);
+        setOtpCode('');
+        setOtpStep('request');
+        setMode('password');
+        setStatusMessage('Password updated. Sign in with your new password.');
+        return;
+      }
       const purpose = mode === 'register' ? 'register' : 'sign-in';
       const account = await verifyAuthOtp({ purpose, email, code: otpCode });
       showToast(purpose === 'register' ? 'Account verified and signed in' : 'Signed in');
@@ -115,16 +135,12 @@ export function SignInDialog() {
     }
   }
 
-  const title = mode === 'register'
-    ? 'Create your OpenCrow account'
-    : mode === 'email-code'
-      ? 'Sign in with email'
-      : 'Sign in to OpenCrow';
-  const description = mode === 'register'
-    ? 'Register with your email and verify with a 6-digit code sent via Resend.'
-    : mode === 'email-code'
-      ? 'Enter your account email to receive a 6-digit sign-in code via Resend.'
-      : 'Sign in with your OpenCrow account to open your workspace.';
+  const { title, description } = {
+    password: { title: 'Sign in to OpenCrow', description: 'Sign in with your OpenCrow account to open your workspace.' },
+    'email-code': { title: 'Sign in with email', description: 'Enter your account email to receive a 6-digit sign-in code.' },
+    register: { title: 'Create your OpenCrow account', description: 'Verify your email with a 6-digit code to join OpenCrow.' },
+    'reset-password': { title: 'Reset your password', description: 'Enter your account email to get a reset code and choose a new password.' },
+  }[mode];
 
   return (
     <dialog
@@ -170,6 +186,7 @@ export function SignInDialog() {
           <form className="oc-sign-in-form" onSubmit={submit} aria-busy={busy}>
             {mode === 'password' && (
               <>
+                {statusMessage && <p className="oc-sign-in-status" role="status">{statusMessage}</p>}
                 <div className="oc-sign-in-field">
                   <label htmlFor="sign-in-username">Username or email</label>
                   <div className="oc-sign-in-input">
@@ -201,6 +218,8 @@ export function SignInDialog() {
                   </div>
                   {capsLock && <p id="sign-in-caps" className="oc-sign-in-hint" role="status">Caps Lock is on.</p>}
                 </div>
+                <button className="oc-sign-in-link justify-self-end" type="button" disabled={busy}
+                  onClick={() => switchMode('reset-password')}>Forgot password?</button>
                 {error && <p id="sign-in-error" className="oc-sign-in-error" role="alert">{error}</p>}
                 <button className="oc-sign-in-submit" type="submit" disabled={busy}>
                   {busy ? 'Signing in…' : 'Sign in'} <ArrowRight size={18} aria-hidden="true" />
@@ -212,7 +231,7 @@ export function SignInDialog() {
               <>
                 {!emailAuthEnabled && (
                   <p className="oc-sign-in-notice" role="status">
-                    Resend email verification requires <code>RESEND_API_KEY</code> and <code>OPENCROW_EMAIL_FROM</code> on the server.
+                    Email verification is unavailable right now. Existing members can still sign in with a password.
                   </p>
                 )}
                 {mode === 'register' && (
@@ -261,8 +280,8 @@ export function SignInDialog() {
                   </div>
                 )}
                 {error && <p id="sign-in-error" className="oc-sign-in-error" role="alert">{error}</p>}
-                <button className="oc-sign-in-submit" type="submit" disabled={busy}>
-                  {busy ? 'Sending code…' : mode === 'register' ? 'Send verification code' : 'Send sign-in code'}
+                <button className="oc-sign-in-submit" type="submit" disabled={busy || !emailAuthEnabled}>
+                  {busy ? 'Sending code…' : mode === 'register' ? 'Send verification code' : mode === 'reset-password' ? 'Send reset code' : 'Send sign-in code'}
                   <ArrowRight size={18} aria-hidden="true" />
                 </button>
               </>
@@ -283,9 +302,36 @@ export function SignInDialog() {
                       onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, '').slice(0, 6))} />
                   </div>
                 </div>
+                {mode === 'reset-password' && (
+                  <>
+                    <div className="oc-sign-in-field">
+                      <label htmlFor="reset-new-password">New password (minimum 8 characters)</label>
+                      <div className="oc-sign-in-input">
+                        <LockKeyhole size={18} aria-hidden="true" />
+                        <input id="reset-new-password" name="new-password" type={passwordVisible ? 'text' : 'password'}
+                          autoComplete="new-password" required minLength={8} maxLength={1024} value={password}
+                          onChange={(event) => setPassword(event.target.value)} />
+                        <button className="oc-sign-in-visibility" type="button"
+                          aria-label={passwordVisible ? 'Hide passwords' : 'Show passwords'}
+                          onClick={() => setPasswordVisible((visible) => !visible)}>
+                          {passwordVisible ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="oc-sign-in-field">
+                      <label htmlFor="reset-confirm-password">Confirm new password</label>
+                      <div className="oc-sign-in-input">
+                        <LockKeyhole size={18} aria-hidden="true" />
+                        <input id="reset-confirm-password" name="confirm-password" type={passwordVisible ? 'text' : 'password'}
+                          autoComplete="new-password" required minLength={8} maxLength={1024} value={confirmPassword}
+                          onChange={(event) => setConfirmPassword(event.target.value)} />
+                      </div>
+                    </div>
+                  </>
+                )}
                 {error && <p id="sign-in-error" className="oc-sign-in-error" role="alert">{error}</p>}
                 <button className="oc-sign-in-submit" type="submit" disabled={busy || otpCode.length !== 6}>
-                  {busy ? 'Verifying…' : mode === 'register' ? 'Verify & create account' : 'Verify & sign in'}
+                  {busy ? 'Verifying…' : mode === 'register' ? 'Verify & create account' : mode === 'reset-password' ? 'Reset password' : 'Verify & sign in'}
                   <ArrowRight size={18} aria-hidden="true" />
                 </button>
                 <div className="oc-sign-in-actions">
@@ -293,7 +339,10 @@ export function SignInDialog() {
                     {cooldown > 0 ? `Resend code (${cooldown}s)` : 'Resend code'}
                   </button>
                   <button type="button" className="oc-sign-in-link" disabled={busy}
-                    onClick={() => { setOtpStep('request'); setOtpCode(''); setError(''); setStatusMessage(''); }}>
+                    onClick={() => {
+                      setOtpStep('request'); setOtpCode(''); setError(''); setStatusMessage('');
+                      if (mode === 'reset-password') { setPassword(''); setConfirmPassword(''); setPasswordVisible(false); }
+                    }}>
                     {mode === 'register' ? 'Edit details' : 'Use another email'}
                   </button>
                 </div>

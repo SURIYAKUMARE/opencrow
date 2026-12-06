@@ -37,9 +37,13 @@ export function LandingPage() {
                   <LayoutDashboard size={18} aria-hidden="true" /> Open dashboard
                 </Link>
               ) : (
-                <button className="oc-home-hero-primary" type="button" disabled={loadingWorkspace} onClick={() => setAuthModalOpen(true)}>
-                  Sign in <ArrowRight size={18} aria-hidden="true" />
-                </button>
+                <>
+                  <button className="oc-home-hero-primary" type="button" disabled={loadingWorkspace} onClick={() => setAuthModalOpen(true)}>
+                    Sign in <ArrowRight size={18} aria-hidden="true" />
+                  </button>
+                  <button className="oc-home-hero-secondary" type="button" disabled={loadingWorkspace}
+                    onClick={() => setAuthModalOpen(true, 'register')}>Create account</button>
+                </>
               )}
               <a className="oc-home-hero-secondary" href="#home-partners">Meet our partners <ArrowDown size={16} aria-hidden="true" /></a>
             </div>

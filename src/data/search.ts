@@ -40,6 +40,7 @@ export const SEARCH_SHORTCUTS: SearchResult[] = [
   { id: 'technologies', group: 'pages', title: 'Technology directory', detail: 'Models, frameworks, and engineering topics', to: '/technologies' },
   { id: 'projects', group: 'pages', title: 'AI projects', detail: 'Published projects and technical guides', to: '/articles' },
   { id: 'ebooks', group: 'pages', title: 'AI ebooks', detail: 'Read textbooks from the official sites', to: '/ebooks' },
+  { id: 'repositories', group: 'pages', title: 'GitHub repositories', detail: 'Browse source code, examples, and project-based courses', to: '/repositories' },
   { id: 'ai-knowledge', group: 'pages', title: 'AI knowledge & ethics', detail: 'AI concepts, responsible AI, and Wikimedia references', to: '/ai-knowledge' },
   { id: 'discussions', group: 'pages', title: 'Discussions', detail: 'Questions and answers from the community', to: '/forums' },
   { id: 'learning', group: 'pages', title: 'Learning tracks', detail: 'Guided AI learning', to: '/learn' },

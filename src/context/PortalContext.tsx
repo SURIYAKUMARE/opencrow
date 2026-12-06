@@ -7,6 +7,9 @@ import type { CatalogEntry, CatalogSection } from '../data/library';
 import type { PracticeRunIntent } from '../data/practice';
 
 export type AccountRole = 'user' | 'admin' | 'superadmin';
+type AuthEntryMode = 'password' | 'register';
+type SignInOtpPurpose = 'sign-in' | 'register';
+type AuthOtpRequest = { purpose: SignInOtpPurpose | 'reset-password'; email: string; name?: string; password?: string };
 
 export function isAdministrator(role?: AccountRole) {
   return role === 'admin' || role === 'superadmin';
@@ -97,8 +100,9 @@ interface PortalContextValue extends Workspace {
   setThemeMode: (mode: 'dark' | 'light') => void;
   loadingWorkspace: boolean;
   signIn: (username: string, password: string) => Promise<UserSession>;
-  sendAuthOtp: (input: { purpose: 'sign-in' | 'register'; email: string; name?: string; password?: string }) => Promise<{ message: string; cooldownSeconds: number }>;
-  verifyAuthOtp: (input: { purpose: 'sign-in' | 'register'; email: string; code: string }) => Promise<UserSession>;
+  sendAuthOtp: (input: AuthOtpRequest) => Promise<{ message: string; cooldownSeconds: number }>;
+  verifyAuthOtp: (input: { purpose: SignInOtpPurpose; email: string; code: string }) => Promise<UserSession>;
+  resetPassword: (input: { email: string; code: string; password: string }) => Promise<{ ok: boolean }>;
   signOut: () => Promise<boolean>;
   updateProfile: (profile: ProfileDetails) => Promise<ProfileDetails>;
   runPracticeCompiler: (input: { id: string; language: string; source: string; intent: PracticeRunIntent }, signal: AbortSignal) => Promise<CompilerResult>;
@@ -111,8 +115,8 @@ interface PortalContextValue extends Workspace {
   toggleLike: (id: string) => void;
   toggleBookmark: (id: string) => void;
   submitInquiry: (input: Pick<Inquiry, 'category' | 'subject' | 'message' | 'email'>) => Promise<boolean>;
-  authModalOpen: boolean;
-  setAuthModalOpen: (open: boolean) => void;
+  authModalMode: AuthEntryMode | null;
+  setAuthModalOpen: (open: boolean, mode?: AuthEntryMode) => void;
   contributeModalOpen: boolean;
   setContributeModalOpen: (open: boolean) => void;
   contributeDefaultType: Contribution;
@@ -161,7 +165,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   });
   const [workspace, setWorkspace] = useState(EMPTY_WORKSPACE);
   const [loadingWorkspace, setLoadingWorkspace] = useState(true);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<AuthEntryMode | null>(null);
   const [contributeModalOpen, setContributeModalOpen] = useState(false);
   const [contributeDefaultType, setContributeDefaultType] = useState<Contribution>('article');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -202,11 +206,15 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
   }
 
-  function sendAuthOtp(input: { purpose: 'sign-in' | 'register'; email: string; name?: string; password?: string }) {
+  function setAuthModalOpen(open: boolean, mode: AuthEntryMode = 'password') {
+    setAuthModalMode(open ? mode : null);
+  }
+
+  function sendAuthOtp(input: AuthOtpRequest) {
     return enqueue(() => request<{ ok: boolean; message: string; cooldownSeconds: number }>('auth-otp-send', input));
   }
 
-  function verifyAuthOtp(input: { purpose: 'sign-in' | 'register'; email: string; code: string }) {
+  function verifyAuthOtp(input: { purpose: SignInOtpPurpose; email: string; code: string }) {
     return enqueue(async () => {
       const updated = await request<Workspace>('auth-otp-verify', input);
       if (!updated.user) throw new Error('Verification failed.');
@@ -214,6 +222,10 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setAuthModalOpen(false);
       return updated.user;
     });
+  }
+
+  function resetPassword(input: { email: string; code: string; password: string }) {
+    return enqueue(() => request<{ ok: boolean }>('auth-otp-verify', { ...input, purpose: 'reset-password' }));
   }
 
   async function signOut() {
@@ -279,7 +291,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   return (
     <PortalContext.Provider value={{
-      ...workspace, theme, setThemeMode, loadingWorkspace, signIn, sendAuthOtp, verifyAuthOtp, signOut,
+      ...workspace, theme, setThemeMode, loadingWorkspace, signIn, sendAuthOtp, verifyAuthOtp, resetPassword, signOut,
       updateProfile: (profile) => mutate<ProfileDetails>('profile', profile),
       runPracticeCompiler: (input, signal) => request<CompilerResult>('practice-run', input, signal),
       addPost: (input) => mutate<PostItem>('post', input),
@@ -296,7 +308,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       eventAction: (operation, fields, confirmation) => perform('community-event', { ...fields, operation }, confirmation),
       createUser,
       updateUserAccess: (id, change) => perform('admin', { id, ...change, operation: 'user-access' }, 'Account access updated'),
-      authModalOpen, setAuthModalOpen, contributeModalOpen, setContributeModalOpen,
+      authModalMode, setAuthModalOpen, contributeModalOpen, setContributeModalOpen,
       contributeDefaultType, openContribute, toastMessage, showToast,
     }}>
       {children}

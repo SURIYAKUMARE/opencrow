@@ -192,4 +192,58 @@ describe('Resend OTP registration and sign-in', () => {
     });
     assert.equal(disabledRes.status, 503);
   });
+
+  it('resets an existing password with a dedicated code, invalidates sessions, and preserves the account role', async () => {
+    const email = 'recovery@example.test';
+    const original = 'original-password';
+    const replacement = 'replacement-password';
+    process.env.OPENCROW_ADMIN_USERNAME = email;
+    process.env.OPENCROW_ADMIN_PASSWORD = original;
+    try {
+      const signIn = (password) => makeRequest({ action: 'sign-in', body: { username: email, password } });
+      const signedIn = await signIn(original);
+      assert.equal(signedIn.status, 200);
+      const session = sessionCookieFrom(signedIn);
+      const originalSalt = readStore().accounts[0].salt;
+      const sent = [];
+      const mailer = async (message) => { sent.push(message); return { ok: true }; };
+      const send = (target) => makeRequest({
+        action: 'auth-otp-send', body: { email: target, purpose: 'reset-password' }, sendOtpEmail: mailer,
+      });
+      const verify = (purpose, code, password = replacement) => makeRequest({
+        action: 'auth-otp-verify', body: { email, purpose, code, password },
+      });
+
+      const unknown = await send('unknown@example.test');
+      const known = await send(email);
+      const repeated = await send(email);
+      assert.equal(known.status, 200);
+      assert.deepEqual(unknown.body, known.body);
+      assert.deepEqual(repeated.body, known.body);
+      assert.equal(sent.length, 1);
+      assert.equal(sent[0].purpose, 'reset-password');
+      const { code } = sent[0];
+      assert.equal((await verify('sign-in', code)).status, 401);
+      assert.equal((await verify('reset-password', code, 'short')).status, 400);
+
+      const done = await verify('reset-password', code);
+      assert.equal(done.status, 200);
+      assert.deepEqual(done.body, { ok: true });
+      assert.equal(done.headers['Set-Cookie'], undefined);
+      assert.notEqual(readStore().accounts[0].salt, originalSalt);
+      assert.equal((await makeRequest({ method: 'GET', action: 'workspace', cookie: session })).body.user, null);
+      assert.equal((await verify('reset-password', code)).status, 401);
+      assert.equal((await signIn(original)).status, 401);
+      const recovered = await signIn(replacement);
+      assert.equal(recovered.status, 200);
+      assert.equal(recovered.body.user.id, signedIn.body.user.id);
+      assert.equal(recovered.body.user.role, 'admin');
+
+      process.env.OPENCROW_ADMIN_PASSWORD = 'rotated-deployment-password';
+      assert.equal((await signIn('rotated-deployment-password')).status, 200);
+    } finally {
+      delete process.env.OPENCROW_ADMIN_USERNAME;
+      delete process.env.OPENCROW_ADMIN_PASSWORD;
+    }
+  });
 });

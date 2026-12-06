@@ -9,7 +9,7 @@ import { ContentKind } from '../types/portal';
 export const Modals: React.FC = () => {
   const {
     user,
-    authModalOpen,
+    authModalMode,
     contributeModalOpen,
     setContributeModalOpen,
     contributeDefaultType,
@@ -76,7 +76,7 @@ export const Modals: React.FC = () => {
 
   return (
     <>
-      {authModalOpen && <SignInDialog />}
+      {authModalMode && <SignInDialog initialMode={authModalMode} />}
 
       {/* Contribute Modal */}
       {contributeModalOpen && user && (

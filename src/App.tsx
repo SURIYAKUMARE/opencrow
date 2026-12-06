@@ -29,6 +29,7 @@ import {
   ForumsPage,
   InterviewQuestionsPage,
   JobsPage,
+  RepositoriesPage,
 } from './pages/CommunityHubPages';
 import {
   CertificationPage,
@@ -56,11 +57,13 @@ import {
 
 const ScrollToTop: React.FC = () => {
   const { pathname, hash } = useLocation();
+  const { loadingWorkspace } = usePortal();
   useEffect(() => {
+    if (loadingWorkspace) return;
     const destination = hash && document.getElementById(hash.slice(1));
     if (destination) destination.scrollIntoView();
     else window.scrollTo(0, 0);
-  }, [pathname, hash]);
+  }, [pathname, hash, loadingWorkspace]);
   return null;
 };
 
@@ -196,6 +199,7 @@ function PortalRoutes() {
           <Route path="/forums" element={<ForumsPage />} />
           <Route path="/forums/:id" element={<ForumsPage />} />
           <Route path="/ebooks" element={<EbooksPage />} />
+          <Route path="/repositories" element={<RepositoriesPage />} />
           <Route path="/ai-knowledge" element={<KnowledgePage />} />
           <Route path="/communities" element={<CommunitiesPage />} />
           <Route path="/events" element={<EventsPage />} />

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   Award, Bookmark, BookOpen, Box, CalendarDays, Code2, Compass, GraduationCap, LayoutGrid, Newspaper,
-  BriefcaseBusiness, ChevronDown, ClipboardList, Database, FileText, Globe, LifeBuoy, MessageSquare, Radio, Search, Sparkles, Trophy, Users, Video, X,
+  BriefcaseBusiness, ChevronDown, ClipboardList, Database, FileText, Github, Globe, LifeBuoy, MessageSquare, Radio, Search, Sparkles, Trophy, Users, Video, X,
 } from 'lucide-react';
 import { dashboardPath, usePortal } from '../context/PortalContext';
 
@@ -62,6 +62,7 @@ export const WORKSPACE_NAV = [
     icon: BookOpen,
     links: [
       { label: 'Ebooks', to: '/ebooks', icon: BookOpen },
+      { label: 'GitHub repositories', to: '/repositories', icon: Github },
       { label: 'Videos', to: '/videos', icon: Video },
       { label: 'AI knowledge & ethics', to: '/ai-knowledge', icon: Globe },
       { label: 'Engineering blogs', to: '/blogs', icon: FileText },

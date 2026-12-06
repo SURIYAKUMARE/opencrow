@@ -29,7 +29,7 @@ function escapeHtml(value) {
   })[char]);
 }
 
-export function createOtpChallenge({ purpose, email, name, passwordSalt, passwordHash }) {
+export function createOtpChallenge({ purpose, email, name, passwordSalt, passwordHash, account }) {
   const code = String(randomInt(100000, 1000000));
   const codeSalt = randomBytes(16).toString('hex');
   const now = Date.now();
@@ -41,6 +41,7 @@ export function createOtpChallenge({ purpose, email, name, passwordSalt, passwor
       email,
       ...(name ? { name } : {}),
       ...(passwordSalt && passwordHash ? { passwordSalt, passwordHash } : {}),
+      ...(account ? { accountId: account.id, credentialHash: account.hash } : {}),
       codeSalt,
       codeHash: hashOtp(codeSalt, code),
       sentAt: now,
@@ -66,11 +67,20 @@ export async function sendAuthOtpEmail({ email, code, purpose, name }, fetcher =
   const startedAt = performance.now();
   const cleanName = typeof name === 'string' ? name.replace(/[\r\n]+/g, ' ').trim() : '';
   const greeting = cleanName ? `Hi ${cleanName},` : 'Hi,';
-  const isRegister = purpose === 'register';
-  const subject = isRegister ? 'Verify your OpenCrow account' : 'Your OpenCrow sign-in code';
-  const actionLine = isRegister
-    ? 'Use this 6-digit code to verify your email and finish creating your OpenCrow account:'
-    : 'Use this 6-digit code to sign in to your OpenCrow workspace:';
+  const { subject, actionLine } = {
+    register: {
+      subject: 'Verify your OpenCrow account',
+      actionLine: 'Use this 6-digit code to verify your email and finish creating your OpenCrow account:',
+    },
+    'sign-in': {
+      subject: 'Your OpenCrow sign-in code',
+      actionLine: 'Use this 6-digit code to sign in to your OpenCrow workspace:',
+    },
+    'reset-password': {
+      subject: 'Reset your OpenCrow password',
+      actionLine: 'Use this 6-digit code to choose a new password for your OpenCrow account:',
+    },
+  }[purpose];
   const text = [
     greeting,
     '',

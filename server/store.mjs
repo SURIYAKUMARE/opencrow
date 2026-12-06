@@ -78,7 +78,7 @@ export function syncEnvAccounts(store) {
       account.envSlot = spec.role;
       changed = true;
     }
-    const expectedDigest = accountFingerprint(account.salt, username, name, password);
+    const expectedDigest = accountFingerprint(account.envDigestSalt ?? account.salt, username, name, password);
     if (account.envDigest === expectedDigest) continue;
 
     const currentMatches = typeof account.salt === 'string' && typeof account.hash === 'string'
@@ -97,6 +97,10 @@ export function syncEnvAccounts(store) {
     const updatedDigest = accountFingerprint(account.salt, username, name, password);
     if (account.envDigest !== updatedDigest) {
       account.envDigest = updatedDigest;
+      changed = true;
+    }
+    if (account.envDigestSalt) {
+      delete account.envDigestSalt;
       changed = true;
     }
   }

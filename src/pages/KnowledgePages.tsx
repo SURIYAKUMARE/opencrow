@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { PageHeading } from '../components/PageHeading';
+import { CatalogSearch } from '../components/CatalogSearch';
 import { SourceCards } from '../components/SourceCards';
 import { useCatalog } from '../context/PortalContext';
 
@@ -10,17 +11,16 @@ const topics = [
 ];
 
 export function KnowledgePage() {
-  const resources = useCatalog('reference');
   return (
     <div className="oc-workspace-page">
-      <PageHeading title="AI knowledge & ethics" description="Understand the fundamentals, explore responsible AI, and find Wikipedia and Wikimedia references." />
+      <PageHeading title="AI knowledge & ethics" description="Find AI courses, official tutorials, responsible AI guidance, and Wikimedia references." />
       <div className="mb-6 grid gap-4 lg:grid-cols-3">
         {topics.map((topic) => <article key={topic.title} className="cc-card p-5">
           <h2 className="cc-heading font-semibold">{topic.title}</h2>
           <p className="cc-muted mt-2 text-sm leading-relaxed">{topic.text}</p>
         </article>)}
       </div>
-      <SourceCards resources={resources} action="Open reference" />
+      <CatalogSearch section="reference" label="Search learning resources" action="Open resource" />
     </div>
   );
 }
