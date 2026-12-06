@@ -1,10 +1,10 @@
 import React from 'react';
 
 const brands = {
-  rathinam: { file: 'rathinam-group.png', name: 'Rathinam Group', width: 512, height: 445 },
+  rathinam: { file: 'rathinam-group-ecosystem.png', name: 'Rathinam Group', width: 512, height: 445 },
   university: { file: 'rathinam-global-university-lockup.jpeg', name: 'Rathinam Global University', width: 1863, height: 513 },
   campus: { file: 'rathinam-technical-campus.jpg', name: 'Rathinam Technical Campus', width: 500, height: 250 },
-  aic: { file: 'aic-raise.png', name: 'AIC RAISE', width: 512, height: 512 },
+  aic: { file: 'aic-raise-ecosystem.png', name: 'AIC RAISE', width: 512, height: 512 },
   aveeranex: { file: 'aveeranex.png', name: 'AveeraNex', width: 1024, height: 682 },
   canspirit: { file: 'canspirit.jpg', name: 'CanSpirit', width: 200, height: 200 },
   eval8: { file: 'eval8-ai.png', name: 'Eval8 AI', width: 170, height: 170 },
