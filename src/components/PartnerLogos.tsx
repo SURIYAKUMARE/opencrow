@@ -1,4 +1,5 @@
-import { ArrowUpRight } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowDown, ArrowUpRight, Pause, Play } from 'lucide-react';
 
 const partnerLogos = [
   { file: 'rathinam-group-ecosystem.png', name: 'Rathinam Group', website: 'https://rathinam.global/', width: 512, height: 445 },
@@ -9,6 +10,36 @@ const partnerLogos = [
   { file: 'canspirit.jpg', name: 'CanSpirit', website: 'https://www.canspirit.ai/', width: 200, height: 200 },
   { file: 'eval8-ai.png', name: 'Eval8 AI', website: 'https://www.eval8.ai/', width: 170, height: 170 },
 ];
+
+export function PartnerLogoStrip() {
+  const [paused, setPaused] = useState(false);
+
+  return (
+    <section className="oc-partner-strip" aria-label="Partner logo strip" data-paused={paused}>
+      <a className="oc-partner-strip-link" href="#home-partners" aria-label="Browse ecosystem partners">
+        Partners <ArrowDown size={14} aria-hidden="true" />
+      </a>
+      <div className="oc-partner-strip-window">
+        <div className="oc-partner-strip-track" aria-hidden="true">
+          {[false, true].map((repeat) => (
+            <div className="oc-partner-strip-group" key={String(repeat)} data-repeat={repeat}>
+              {partnerLogos.map(({ file, width, height }) => (
+                <div className="oc-partner-strip-tile" key={file}>
+                  <img src={'/hero-logos/' + file} alt="" width={width} height={height} decoding="async" />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      <button className="oc-icon-button oc-partner-strip-toggle" type="button"
+        aria-label={paused ? 'Resume partner logo motion' : 'Pause partner logo motion'}
+        onClick={() => setPaused((current) => !current)}>
+        {paused ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}
+      </button>
+    </section>
+  );
+}
 
 export function PartnerLogos() {
   return (

@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowRight, BookOpen, Code2, Moon, Sun, Trophy } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
 import { Footer } from '../components/Footer';
-import { PartnerLogos } from '../components/PartnerLogos';
+import { PartnerLogos, PartnerLogoStrip } from '../components/PartnerLogos';
 import { dashboardPath, usePortal } from '../context/PortalContext';
 
 const workspaceFeatures = [
@@ -27,6 +27,7 @@ export function LandingPage() {
         </button>
       </header>
       <main id="main-content" tabIndex={-1} className="oc-landing-main oc-workspace-page">
+        <PartnerLogoStrip />
         {settings.announcement && <p className="oc-site-announcement">{settings.announcement}</p>}
         <section className="oc-home-hero" aria-labelledby="home-hero-heading">
           <div className="oc-home-hero-content">
