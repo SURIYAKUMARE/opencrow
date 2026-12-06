@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { preparePracticeRun, runPracticeCompiler } from './practice-compiler.mjs';
 import catalog from '../src/data/coding-exercises.json' with { type: 'json' };
@@ -10,6 +14,70 @@ const field = (input, key, max) => {
   return input[key];
 };
 const base64 = (value) => Buffer.from(value).toString('base64');
+
+test('authenticated practice jobs can exceed the former minute quota', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'opencrow-compiler-test-'));
+  const environment = {
+    OPENCROW_DATA_DIR: directory,
+    OPENCROW_JUDGE0_URL: 'https://compiler.example.test',
+    VERCEL: '0',
+  };
+  const originals = Object.fromEntries(Object.keys(environment).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, environment);
+  t.after(() => {
+    for (const [key, value] of Object.entries(originals)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    rmSync(directory, { recursive: true, force: true });
+  });
+
+  const { handlePortalRequest } = await import('./portal-core.mjs');
+  const { readStore, saveStore } = await import('./store.mjs');
+  const token = 'a'.repeat(64);
+  const sessionKey = createHash('sha256').update(token).digest('hex');
+  const expires = Date.now() + 60000;
+  const formerQuota = { count: 5, expires };
+  saveStore({
+    ...readStore(),
+    accounts: [{ id: 'learner', hash: 'fixture-hash' }],
+    sessions: { [sessionKey]: { accountId: 'learner', credentialHash: 'fixture-hash', expires } },
+    preferences: { learner: { compilerQuota: formerQuota } },
+  });
+
+  const requests = [];
+  const exercise = catalog.exercises.find(({ id }) => id === 'count-passes');
+  t.mock.method(globalThis, 'fetch', async (_url, { method, body }) => {
+    if (method === 'POST') {
+      const { submissions } = JSON.parse(body);
+      requests.push(submissions[0].language_id);
+      return Response.json(submissions.map((_, index) => ({ token: `case-${index}` })));
+    }
+    return Response.json({ submissions: exercise.tests.slice(0, catalog.sampleCount).map(({ expected }, index) => ({
+      token: `case-${index}`, status: { id: 3 }, stdout: base64(String(expected)),
+    })) });
+  });
+
+  const run = (language, signedIn = true) => handlePortalRequest({
+    method: 'POST',
+    action: 'practice-run',
+    getHeader: (name) => ({
+      'content-type': 'application/json',
+      'x-opencrow-request': '1',
+      cookie: signedIn ? `opencrow_session=${token}` : undefined,
+    })[name.toLowerCase()],
+    readBodyText: async () => JSON.stringify({ id: 'count-passes', language, source: 'example source', intent: 'sample' }),
+    remoteAddress: '127.0.0.1',
+  });
+  assert.equal((await run('c', false)).status, 401);
+  for (const language of ['c', 'cpp', 'python', 'java', 'c', 'cpp']) {
+    const result = await run(language);
+    assert.equal(result.status, 200);
+    assert.equal(result.body.checks[0].passed, true);
+  }
+  assert.deepEqual(requests, [50, 54, 71, 62, 50, 54]);
+  assert.deepEqual(readStore().preferences.learner.compilerQuota, formerQuota);
+});
 
 test('all remote languages use the exercise-owned inputs and sandbox limits', async (t) => {
   const originalUrl = process.env.OPENCROW_JUDGE0_URL;
@@ -63,6 +131,10 @@ test('all remote languages use the exercise-owned inputs and sandbox limits', as
   assert.throws(() => preparePracticeRun({ id: 'count-passes', language: 'c', source: 'test' }, { fail, field }), { status: 503 });
   process.env.OPENCROW_JUDGE0_RAPIDAPI_KEY = 'rapid-fixture-only';
   process.env.OPENCROW_JUDGE0_URL = 'https://compiler.example.test';
+  const privateRun = preparePracticeRun({ id: 'count-passes', language: 'python', source: 'test' }, { fail, field });
+  assert.equal(privateRun.endpoint, 'https://compiler.example.test');
+  assert.deepEqual(privateRun.fallbacks, []);
+  delete process.env.OPENCROW_JUDGE0_URL;
   const rapid = preparePracticeRun({ id: 'count-passes', language: 'python', source: 'test' }, { fail, field });
   assert.equal(rapid.endpoint, 'https://judge0-ce.p.rapidapi.com');
   assert.deepEqual(rapid.authHeaders, { 'X-RapidAPI-Host': 'judge0-ce.p.rapidapi.com', 'X-RapidAPI-Key': 'rapid-fixture-only' });

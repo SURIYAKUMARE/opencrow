@@ -42,12 +42,14 @@ Organizers can choose **Run full evaluation** for a submission. A successful ini
 
 ### Coding practice
 
-OpenCrow includes original exercises and links to the [LeetCode problem catalog](https://leetcode.com/problemset/). JavaScript and SQLite run in browser workers. C, C++, Python, and Java use one of these server configurations:
+OpenCrow includes original exercises and links to the [LeetCode problem catalog](https://leetcode.com/problemset/). JavaScript and SQLite use local runtimes. C, C++, Python, and Java use the compiler configurations below.
 
-- **OneCompiler:** Set `OPENCROW_ONECOMPILER_API_KEY` to an API Console key with code execution enabled. OneCompiler takes precedence when configured and sends each exercise's test cases in one batch. [OneCompiler Code Execution API](https://onecompiler.com/apis/code-execution)
-- **JDoodle:** Set `OPENCROW_JDOODLE_CLIENT_ID` and `OPENCROW_JDOODLE_CLIENT_SECRET`. When both are set, JDoodle takes precedence over Judge0. Each test case uses one execution credit. [JDoodle Compiler API](https://www.jdoodle.com/docs/api/rest)
-- **Hosted Judge0 CE:** Set `OPENCROW_JUDGE0_RAPIDAPI_KEY` to a key subscribed to [Judge0 CE on RapidAPI](https://rapidapi.com/judge0-official/api/judge0-ce). The key is sent only to the official Judge0 CE RapidAPI host.
-- **Private Judge0 CE:** Set `OPENCROW_JUDGE0_URL` to the HTTPS base URL, and set `OPENCROW_JUDGE0_TOKEN` if that instance requires the default `X-Auth-Token` header. Use an isolated worker with network access disabled, batch API support, and language IDs 50, 54, 71, and 62. [Judge0 CE API documentation](https://ce.judge0.com/docs)
+- **Private Judge0 CE.** Set `OPENCROW_JUDGE0_URL` to your self-hosted instance's HTTPS base URL, and set `OPENCROW_JUDGE0_TOKEN` for the instance's `X-Auth-Token` header. This setting routes all remote runs to your own worker, with capacity determined by that server. Use isolated workers with network access disabled, batch API support, and language IDs 50, 54, 71, and 62. [Judge0 CE API documentation](https://ce.judge0.com/docs)
+- **OneCompiler.** Set `OPENCROW_ONECOMPILER_API_KEY` to an API Console key with code execution enabled. OneCompiler is the first hosted provider and sends each exercise's test cases in one batch. [OneCompiler Code Execution API](https://onecompiler.com/apis/code-execution)
+- **JDoodle.** Set `OPENCROW_JDOODLE_CLIENT_ID` and `OPENCROW_JDOODLE_CLIENT_SECRET`. JDoodle precedes hosted Judge0. Each test case uses one execution credit. [JDoodle Compiler API](https://www.jdoodle.com/docs/api/rest)
+- **Hosted Judge0 CE.** Set `OPENCROW_JUDGE0_RAPIDAPI_KEY` to a key subscribed to [Judge0 CE on RapidAPI](https://rapidapi.com/judge0-official/api/judge0-ce). The key is sent only to the official Judge0 CE RapidAPI host.
+
+OpenCrow does not enforce a per-user run quota. Hosted compiler accounts still apply their own usage limits, and individual executions remain bounded by runtime and memory limits.
 
 For Vercel, add the settings to the Production environment and redeploy. Store provider keys as sensitive environment variables.
 

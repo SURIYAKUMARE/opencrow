@@ -802,22 +802,9 @@ export async function handlePortalRequest({
     }
 
     if (action === 'practice-run') {
-      const prepared = await updateWorkspaceStore((store) => {
-        const account = sessionAccount(store, previousKey);
-        if (!account) fail(401, 'Sign in to continue.');
-        const job = preparePracticeRun(input, { fail, field });
-        const preferences = store.preferences[account.id] ??= {};
-        const now = Date.now();
-        const quota = preferences.compilerQuota?.expires > now
-          ? preferences.compilerQuota : { count: 0, expires: now + 60000 };
-        if (quota.count >= 5) {
-          fail(429, 'The compiler allows five runs per minute.', {
-            'Retry-After': String(Math.ceil((quota.expires - now) / 1000)),
-          });
-        }
-        preferences.compilerQuota = { ...quota, count: quota.count + 1 };
-        return job;
-      });
+      const store = await loadWorkspaceStore();
+      if (!sessionAccount(store, previousKey)) fail(401, 'Sign in to continue.');
+      const prepared = preparePracticeRun(input, { fail, field });
       return { status: 200, headers: buildResponseHeaders(), body: await runPracticeCompiler(prepared) };
     }
 

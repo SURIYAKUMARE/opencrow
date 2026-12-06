@@ -22,6 +22,14 @@ const jdoodleLanguages = new Map([
 ]);
 
 function compilerConnections() {
+  try {
+    const url = new URL(process.env.OPENCROW_JUDGE0_URL);
+    if (url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash) {
+      const token = process.env.OPENCROW_JUDGE0_TOKEN?.trim();
+      return [{ endpoint: url.href.replace(/\/$/, ''), authHeaders: token ? { 'X-Auth-Token': token } : {} }];
+    }
+  } catch { /* No private compiler URL was configured. */ }
+
   const connections = [];
   const oneCompilerKey = process.env.OPENCROW_ONECOMPILER_API_KEY?.trim();
   if (oneCompilerKey) connections.push({ oneCompilerKey });
@@ -33,15 +41,7 @@ function compilerConnections() {
   const rapidKey = process.env.OPENCROW_JUDGE0_RAPIDAPI_KEY?.trim();
   if (rapidKey) {
     connections.push({ endpoint: 'https://' + rapidHost, authHeaders: { 'X-RapidAPI-Host': rapidHost, 'X-RapidAPI-Key': rapidKey } });
-    return connections;
   }
-  try {
-    const url = new URL(process.env.OPENCROW_JUDGE0_URL);
-    if (url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash) {
-      const token = process.env.OPENCROW_JUDGE0_TOKEN?.trim();
-      connections.push({ endpoint: url.href.replace(/\/$/, ''), authHeaders: token ? { 'X-Auth-Token': token } : {} });
-    }
-  } catch { /* Compiler has not been configured. */ }
   return connections;
 }
 
