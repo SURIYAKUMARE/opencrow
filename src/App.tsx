@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { BrowserRouter, NavLink, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
-import { BookOpen, ClipboardList, Code2, LayoutDashboard } from 'lucide-react';
+import { BookOpen, ClipboardList, Code2, Database, LayoutDashboard } from 'lucide-react';
 import { dashboardPath, isAdministrator, PortalProvider, usePortal } from './context/PortalContext';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -72,11 +72,8 @@ const ScrollToTop: React.FC = () => {
 
 function WorkspaceLayout({ onOpenSearch }: { onOpenSearch: () => void }) {
   const { user, loadingWorkspace } = usePortal();
-  const { pathname } = useLocation();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [dashboardMenuOpen, setDashboardMenuOpen] = useState(false);
-  const memberDashboard = user?.role === 'user' && pathname === '/dashboard';
 
   if (loadingWorkspace) {
     return (
@@ -90,24 +87,22 @@ function WorkspaceLayout({ onOpenSearch }: { onOpenSearch: () => void }) {
 
   function toggleNavigation() {
     if (window.matchMedia('(min-width: 1024px)').matches) {
-      if (memberDashboard) setDashboardMenuOpen((open) => !open);
-      else setSidebarCollapsed((collapsed) => !collapsed);
+      setSidebarCollapsed((collapsed) => !collapsed);
     } else {
       setMobileSidebarOpen(true);
     }
   }
 
   return (
-    <div className={'oc-workspace-shell flex min-h-screen' + (memberDashboard ? ' oc-member-shell' : '')
-      + (memberDashboard && !dashboardMenuOpen ? ' oc-member-menu-closed' : '')}>
+    <div className="oc-workspace-shell flex min-h-screen">
       <Sidebar
         mobileOpen={mobileSidebarOpen}
-        collapsed={!memberDashboard && sidebarCollapsed}
+        collapsed={sidebarCollapsed}
         onCloseMobile={() => setMobileSidebarOpen(false)}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Header onToggleNavigation={toggleNavigation} sidebarCollapsed={memberDashboard ? !dashboardMenuOpen : sidebarCollapsed}
-          onOpenSearch={onOpenSearch} memberDashboard={memberDashboard} />
+        <Header onToggleNavigation={toggleNavigation} sidebarCollapsed={sidebarCollapsed}
+          onOpenSearch={onOpenSearch} mobileNavigationOpen={mobileSidebarOpen} />
         <main id="main-content" tabIndex={-1} className="flex-1"><Outlet /></main>
         <Footer />
       </div>
@@ -115,6 +110,7 @@ function WorkspaceLayout({ onOpenSearch }: { onOpenSearch: () => void }) {
         <NavLink to={dashboardPath(user.role)} end><LayoutDashboard size={20} aria-hidden="true" />Dashboard</NavLink>
         <NavLink to="/challenges"><ClipboardList size={20} aria-hidden="true" />MCQ</NavLink>
         <NavLink to="/practice/coding"><Code2 size={20} aria-hidden="true" />Coding</NavLink>
+        <NavLink to="/practice/sql"><Database size={20} aria-hidden="true" />SQL</NavLink>
         <NavLink to="/notes"><BookOpen size={20} aria-hidden="true" />Notes</NavLink>
       </nav>
     </div>

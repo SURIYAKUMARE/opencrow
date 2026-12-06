@@ -57,10 +57,10 @@ export const DashboardPage: React.FC = () => {
   ];
   const openThreads = threads.filter((thread) => thread.status === 'Open').length;
   const stats = [
-    { label: 'AI projects', value: projectLinks.length, detail: 'Community builds and official tutorials', to: '/articles', icon: Code2 },
-    { label: 'Learning tracks', value: LEARNING_PATHS.length, detail: 'Guided learning paths', to: '/learn', icon: GraduationCap },
-    { label: 'Workshops & events', value: upcoming.length, detail: 'Upcoming and open schedules', to: '/events', icon: CalendarDays },
-    { label: 'Practice solved', value: completed, detail: 'Exercises with a perfect score in your saved activity', to: '/practice/activity', icon: Trophy },
+    { label: 'AI projects', value: projectLinks.length, detail: 'Community builds and official tutorials', to: '/articles', icon: Code2, tone: 'crimson' },
+    { label: 'Learning tracks', value: LEARNING_PATHS.length, detail: 'Guided learning paths', to: '/learn', icon: GraduationCap, tone: 'teal' },
+    { label: 'Workshops & events', value: upcoming.length, detail: 'Upcoming and open schedules', to: '/events', icon: CalendarDays, tone: 'amber' },
+    { label: 'Practice solved', value: completed, detail: 'Exercises with a perfect score in your saved activity', to: '/practice/activity', icon: Trophy, tone: 'violet' },
   ];
   const leaders = Object.values(authors).filter((author) => author.points > 0)
     .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name)).slice(0, 3);
@@ -84,7 +84,7 @@ export const DashboardPage: React.FC = () => {
           <div className="oc-member-welcome-copy">
             <p className="oc-member-date"><CalendarDays size={18} aria-hidden="true" />{date}</p>
             <h1 id="member-welcome">Welcome back,<br />{user?.name}</h1>
-            <p>Explore AI resources and see what’s happening in OpenCrow.</p>
+            <p>{draft ? 'Pick up your saved practice or explore the library.' : 'Practice a skill, build a project, or explore the resource library.'}</p>
             <div className="oc-member-hero-actions">
               {resumePath ? <Link className="oc-dashboard-primary" to={resumePath}><Play size={17} aria-hidden="true" /> Resume practice <ArrowRight size={17} aria-hidden="true" /></Link>
                 : <a className="oc-dashboard-primary" href="#practice-shortcuts"><Play size={17} aria-hidden="true" /> Browse practice <ArrowRight size={17} aria-hidden="true" /></a>}
@@ -96,10 +96,11 @@ export const DashboardPage: React.FC = () => {
           </div>
         </section>
         <section className="oc-member-stats" aria-label="Workspace at a glance">
-          {stats.map(({ label, value, detail, to, icon: Icon }) => (
+          {stats.map(({ label, value, detail, to, icon: Icon, tone }) => (
             <Link className="oc-member-stat" key={label} to={to} title={detail}>
-              <Icon className="oc-metric-icon" size={40} aria-hidden="true" />
+              <Icon className={'oc-metric-icon oc-tone-' + tone} size={36} aria-hidden="true" />
               <span><span>{label}</span><strong>{value.toLocaleString()}</strong></span>
+              <ArrowUpRight className="oc-member-stat-arrow" size={14} aria-hidden="true" />
             </Link>
           ))}
         </section>

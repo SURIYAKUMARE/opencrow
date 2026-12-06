@@ -11,10 +11,10 @@ interface HeaderProps {
   onToggleNavigation: () => void;
   sidebarCollapsed: boolean;
   onOpenSearch: () => void;
-  memberDashboard: boolean;
+  mobileNavigationOpen: boolean;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarCollapsed, onOpenSearch, memberDashboard }) => {
+export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarCollapsed, onOpenSearch, mobileNavigationOpen }) => {
   const { theme, setThemeMode, user, signOut, setAuthModalOpen, openContribute, bookmarkedIds } = usePortal();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -23,13 +23,15 @@ export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarColla
   const accountButton = useRef<HTMLButtonElement>(null);
 
   const segment = '/' + pathname.split('/')[1];
-  const item = WORKSPACE_NAV.flatMap((group) => group.links).find((link) => link.to === pathname || link.to === segment);
+  const links = WORKSPACE_NAV.flatMap((group) => group.links);
+  const item = links.find((link) => link.to === pathname) ?? links.find((link) => link.to === segment);
   const pageName = item?.label ?? ({
     '/admin': 'Admin dashboard',
-    '/dashboard': 'User dashboard',
+    '/dashboard': 'Dashboard',
     '/article': 'Project & article',
     '/profile': 'Edit profile',
     '/saved': 'Saved resources',
+    '/my-certificates': 'My Certificates',
     '/search': 'Search',
   } as Record<string, string>)[segment] ?? segment.slice(1).replace(/-/g, ' ');
   const themeLabel = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
@@ -50,14 +52,12 @@ export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarColla
   return (
     <header className="oc-topbar">
       <div className="oc-topbar-title">
-        <button className="oc-icon-button oc-mobile-menu" type="button" onClick={onToggleNavigation} aria-label="Open navigation"><Menu size={20} /></button>
+        <button className="oc-icon-button oc-mobile-menu" type="button" onClick={onToggleNavigation}
+          aria-label="Open navigation" aria-controls="mobile-navigation" aria-expanded={mobileNavigationOpen}><Menu size={20} /></button>
         <button className="oc-icon-button oc-desktop-menu" type="button" onClick={onToggleNavigation}
           aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-controls="workspace-navigation" aria-expanded={!sidebarCollapsed}>
-          {memberDashboard ? <Menu size={20} /> : sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          {sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
         </button>
-        <Link className="oc-mobile-brand" to="/" aria-label="OpenCrow home">
-          <img src={theme === 'dark' ? '/opencrow-logo-dark.png' : '/opencrow-logo-light.png'} alt="" className="oc-mobile-brand-logo" />
-        </Link>
         <nav className="oc-breadcrumb" aria-label="Breadcrumb">
           <Link to={dashboardPath(user?.role)}>{user ? 'Workspace' : 'Home'}</Link><ChevronRight size={14} aria-hidden="true" />
           <span aria-current="page">{pageName}</span>
@@ -92,13 +92,9 @@ export const Header: React.FC<HeaderProps> = ({ onToggleNavigation, sidebarColla
             <button className="oc-account" type="button" ref={accountButton} aria-label="Account"
               aria-expanded={accountOpen} aria-controls={accountOpen ? 'workspace-account' : undefined}
               onClick={() => setAccountOpen((open) => !open)}>
-              {memberDashboard ? (
-                <>
-                  <span className="oc-member-account-avatar" aria-hidden="true">{user.initials}</span>
-                  <span className="oc-member-account-name">{user.name}<small>Community member</small></span>
-                  <ChevronDown size={15} aria-hidden="true" />
-                </>
-              ) : user.initials}
+              <span className="oc-account-avatar" aria-hidden="true">{user.initials}</span>
+              <span className="oc-account-name">{user.name}<small>{accountRoleLabels[user.role]}</small></span>
+              <ChevronDown className="oc-account-chevron" size={15} aria-hidden="true" />
             </button>
             {accountOpen && (
               <div className="oc-popover" id="workspace-account">
