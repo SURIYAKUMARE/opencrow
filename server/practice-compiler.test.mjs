@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { preparePracticeRun, runPracticeCompiler } from './practice-compiler.mjs';
+import catalog from '../src/data/coding-exercises.json' with { type: 'json' };
 
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 const field = (input, key, max) => {
@@ -141,4 +142,38 @@ test('OneCompiler is selected when configured and runs each language as a batch'
     const quota = await runPracticeCompiler(job, async () => Response.json({ status: 'failed', error: 'E002: API quota exceeded' }));
     assert.match(quota.error, /usage limit/);
   }
+});
+
+test('the coding catalog has distinct IDs and every exercise has additional full tests', () => {
+  assert.equal(new Set(catalog.exercises.map(({ id }) => id)).size, catalog.exercises.length);
+  for (const exercise of catalog.exercises) {
+    assert.ok(exercise.tests.length > catalog.sampleCount, exercise.id);
+    for (const { args, expected } of exercise.tests) {
+      assert.equal(args.length, exercise.parameters.split(',').length, exercise.id);
+      assert.ok(typeof expected === 'string' || Number.isSafeInteger(expected), exercise.id);
+    }
+  }
+});
+
+test('sample runs send only example cases and submissions send the entire suite', async (t) => {
+  const key = 'OPENCROW_ONECOMPILER_API_KEY';
+  const original = process.env[key];
+  process.env[key] = 'fixture-sample-and-full';
+  t.after(() => {
+    if (original === undefined) delete process.env[key];
+    else process.env[key] = original;
+  });
+  const request = { id: 'count-passes', language: 'python', source: 'fixture' };
+  for (const [intent, outputs] of [['sample', ['2', '0']], ['full', ['2', '0', '3']]]) {
+    const job = preparePracticeRun({ ...request, intent }, { fail, field });
+    const result = await runPracticeCompiler(job, async (url, options) => {
+      const { stdin } = JSON.parse(options.body);
+      assert.equal(stdin.length, outputs.length);
+      return Response.json(outputs.map((stdout) => ({ status: 'success', stdout, exception: null })));
+    });
+    assert.equal(result.checks.length, outputs.length);
+    assert.ok(result.checks.every(({ passed }) => passed));
+    if (intent === 'full') assert.equal(result.checks[2].label, 'Test 3');
+  }
+  assert.throws(() => preparePracticeRun({ ...request, intent: 'invalid' }, { fail, field }), { status: 400 });
 });

@@ -1,4 +1,8 @@
-export { default as CODING_EXERCISES } from './coding-exercises.json';
+import codingCatalog from './coding-exercises.json';
+
+export const CODING_EXERCISES = codingCatalog.exercises;
+export const CODING_SAMPLE_COUNT = codingCatalog.sampleCount;
+export type PracticeRunIntent = 'sample' | 'full';
 
 export const SQL_SCHEMA = `
   CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT);

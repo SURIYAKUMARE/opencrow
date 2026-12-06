@@ -1,5 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import exercises from '../src/data/coding-exercises.json' with { type: 'json' };
+import codingCatalog from '../src/data/coding-exercises.json' with { type: 'json' };
 
 const languages = new Map([['c', 50], ['cpp', 54], ['python', 71], ['java', 62]]);
 const resultFields = 'token,status,stdout,stderr,compile_output';
@@ -41,13 +41,16 @@ export function practiceCompilerConfigured() {
 }
 
 export function preparePracticeRun(input, { fail, field }) {
-  const exercise = exercises.find((item) => item.id === input.id);
+  const exercise = codingCatalog.exercises.find((item) => item.id === input.id);
   const languageId = languages.get(input.language);
   if (!exercise || !languageId) fail(400, 'Choose a supported language and exercise.');
+  if (input.intent !== undefined && input.intent !== 'sample' && input.intent !== 'full') {
+    fail(400, 'Choose sample tests or the full test suite.');
+  }
   const source = field(input, 'source', 10000);
   const connection = compilerConnection();
   if (!connection) fail(503, 'The compiler service is not configured.');
-  return { ...connection, exercise, languageId, source, language: input.language };
+  return { ...connection, exercise, languageId, source, language: input.language, intent: input.intent ?? 'full' };
 }
 
 function encode(value) {
@@ -59,7 +62,7 @@ function decode(value) {
 }
 
 export async function runPracticeCompiler({
-  endpoint, authHeaders, exercise, languageId, language, source, jdoodleCredentials, oneCompilerKey,
+  endpoint, authHeaders, exercise, languageId, language, source, jdoodleCredentials, oneCompilerKey, intent,
 }, fetchImpl = fetch) {
   const signal = AbortSignal.timeout(18000);
   const headers = { 'Content-Type': 'application/json', ...authHeaders };
@@ -74,10 +77,12 @@ export async function runPracticeCompiler({
   }
 
   const allowedToken = /^[a-zA-Z0-9-]{1,64}$/;
-  const testInputs = exercise.tests.map(({ args, expected }) => ({
+  const tests = intent === 'sample' ? exercise.tests.slice(0, codingCatalog.sampleCount) : exercise.tests;
+  const testInputs = tests.map(({ args, expected }) => ({
     stdin: args.map((arg) => Array.isArray(arg) ? arg.join(' ') : String(arg)).join('\n') + '\n',
     expected: String(expected),
   }));
+  const testLabel = (index) => 'Test ' + (index + 1) + (index < codingCatalog.sampleCount ? ' → ' + JSON.stringify(testInputs[index].expected) : '');
 
   try {
     if (oneCompilerKey) {
@@ -106,7 +111,7 @@ export async function runPracticeCompiler({
         const expected = testInputs[index].expected;
         const output = stdout?.trim() ?? '';
         const passed = !exception && output === expected;
-        const label = `Test ${index + 1} → ${JSON.stringify(expected)}`;
+        const label = testLabel(index);
         const diagnostic = [exception, stderr, output].find((value) => typeof value === 'string' && value.trim());
         return { label, passed, ...(passed ? {} : { detail: diagnostic?.slice(0, 500) || 'No output.' }) };
       }) };
@@ -133,7 +138,7 @@ export async function runPracticeCompiler({
         const output = result.output?.trim() ?? '';
         const expected = testInputs[index].expected;
         const passed = !result.error && result.isExecutionSuccess !== false && result.isCompiled !== false && output === expected;
-        const label = `Test ${index + 1} → ${JSON.stringify(expected)}`;
+        const label = testLabel(index);
         const detail = (result.error || output).slice(0, 500) || 'No output.';
         return { label, passed, ...(passed ? {} : { detail }) };
       }) };
@@ -168,7 +173,7 @@ export async function runPracticeCompiler({
           const detail = (decode(result.compile_output) || decode(result.stderr) || output).slice(0, 500);
           const passed = result.status.id === 3 && output === testInputs[index].expected;
           const fallback = result.status.id === 5 ? 'Time limit exceeded.' : result.status.id === 3 ? 'No output.' : 'The program could not run.';
-          return { label: `Test ${index + 1} → ${JSON.stringify(testInputs[index].expected)}`, passed, ...(passed ? {} : { detail: detail || fallback }) };
+          return { label: testLabel(index), passed, ...(passed ? {} : { detail: detail || fallback }) };
         }) };
       }
       await delay(600, undefined, { signal });

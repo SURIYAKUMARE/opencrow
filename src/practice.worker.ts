@@ -1,19 +1,25 @@
 /// <reference types="vite/client" />
 
-import { CODING_EXERCISES, SQL_EXERCISES, SQL_SCHEMA } from './data/practice';
+import { CODING_EXERCISES, CODING_SAMPLE_COUNT, SQL_EXERCISES, SQL_SCHEMA } from './data/practice';
+import type { PracticeRunIntent } from './data/practice';
 
 interface PracticeRequest {
   mode: 'code' | 'sql';
   id: string;
   source: string;
+  intent: PracticeRunIntent;
 }
 
-async function runCoding({ id, source }: PracticeRequest) {
+async function runCoding({ id, source, intent }: PracticeRequest) {
   const exercise = CODING_EXERCISES.find((item) => item.id === id);
   if (!exercise) throw new Error('Exercise unavailable.');
   const { getQuickJS } = await import('quickjs-emscripten');
   const engine = await getQuickJS();
-  const checks = exercise.tests.map(({ args, expected }) => {
+  const tests = intent === 'sample' ? exercise.tests.slice(0, CODING_SAMPLE_COUNT) : exercise.tests;
+  const checks = tests.map(({ args, expected }, index) => {
+    const label = index < CODING_SAMPLE_COUNT
+      ? 'solve(' + args.map((arg) => JSON.stringify(arg)).join(', ') + ') → ' + JSON.stringify(expected)
+      : 'Test ' + (index + 1);
     const runtime = engine.newRuntime();
     runtime.setMemoryLimit(16 * 1024 * 1024);
     runtime.setMaxStackSize(256 * 1024);
@@ -24,16 +30,16 @@ async function runCoding({ id, source }: PracticeRequest) {
       const program = context.evalCode(source);
       if (program.error) {
         program.error.dispose();
-        throw new Error('Your code could not run. Check its syntax and loops.');
+        return { label, passed: false, detail: 'The code could not start. Check its syntax and loops.' };
       }
       program.value.dispose();
       const result = context.evalCode('solve(...' + JSON.stringify(args) + ') === ' + JSON.stringify(expected) + ' ? 1 : 0');
       if (result.error) {
         result.error.dispose();
-        throw new Error('The solve function failed or took too long.');
+        return { label, passed: false, detail: 'The solve function failed or took too long.' };
       }
       try {
-        return { label: 'solve(' + args.map((arg) => JSON.stringify(arg)).join(', ') + ') → ' + JSON.stringify(expected), passed: context.getNumber(result.value) === 1 };
+        return { label, passed: context.getNumber(result.value) === 1 };
       } finally {
         result.value.dispose();
       }

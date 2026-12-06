@@ -4,6 +4,7 @@ import type { Hackathon } from '../types/hackathon';
 import type { CommunityEvent } from '../types/community-event';
 import { catalogResources } from '../data/library';
 import type { CatalogEntry, CatalogSection } from '../data/library';
+import type { PracticeRunIntent } from '../data/practice';
 
 interface UserSession {
   id: string;
@@ -84,7 +85,7 @@ interface PortalContextValue extends Workspace {
   loadingWorkspace: boolean;
   signIn: (username: string, password: string) => Promise<UserSession>;
   signOut: () => Promise<boolean>;
-  runPracticeCompiler: (input: { id: string; language: string; source: string }, signal: AbortSignal) => Promise<CompilerResult>;
+  runPracticeCompiler: (input: { id: string; language: string; source: string; intent: PracticeRunIntent }, signal: AbortSignal) => Promise<CompilerResult>;
   addPost: (input: PostInput) => Promise<PostItem>;
   addThread: (input: ThreadInput) => Promise<ForumThread>;
   addComment: (id: string, body: string) => Promise<boolean>;

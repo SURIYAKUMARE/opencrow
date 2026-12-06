@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, CheckCircle2, CircleX, Download, Play, RotateCcw } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, CircleX, Download, Play, RotateCcw, Send } from 'lucide-react';
 import { PageHeading } from '../components/PageHeading';
-import { CODING_EXERCISES, SQL_EXERCISES, STUDY_NOTES } from '../data/practice';
+import { CODING_EXERCISES, CODING_SAMPLE_COUNT, SQL_EXERCISES, STUDY_NOTES } from '../data/practice';
+import type { PracticeRunIntent } from '../data/practice';
 import { ALGOTUTOR_NOTES, ALGOTUTOR_NOTES_PORTAL } from '../data/algotutor';
 import { PRACTICE_MODES, usePracticeActivity } from '../data/practice-activity';
 import type { PracticeMode } from '../data/practice-activity';
@@ -44,14 +45,18 @@ function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId:
     : SQL_EXERCISES;
   const [id, setId] = useState(exercises.find((exercise) => exercise.id === initialId)?.id ?? exercises[0].id);
   const exercise = exercises.find((item) => item.id === id) ?? exercises[0];
-  const topics = Array.from(new Set(exercises.map((item) => item.topic)));
+  const [search, setSearch] = useState('');
+  const query = search.trim().toLowerCase();
+  const visibleExercises = exercises.filter(({ title, topic }) => (title + ' ' + topic).toLowerCase().includes(query));
+  const topics = Array.from(new Set(visibleExercises.map((item) => item.topic)));
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const draftKey = id + ':' + language;
   const source = drafts[draftKey] ?? exercise.starter;
   const remoteCompiler = mode === 'code' && language !== 'javascript';
-  const example = 'tests' in exercise ? exercise.tests[0] : null;
-  const [result, setResult] = useState<PracticeResult | null>(null);
-  const [running, setRunning] = useState(false);
+  const examples = 'tests' in exercise ? exercise.tests.slice(0, CODING_SAMPLE_COUNT) : [];
+  const [result, setResult] = useState<(PracticeResult & { intent: PracticeRunIntent }) | null>(null);
+  const [running, setRunning] = useState<PracticeRunIntent | null>(null);
+  const runDisabled = Boolean(running) || !source.trim() || (remoteCompiler && !practiceCompilerEnabled);
   const active = useRef<{ worker: Worker; timeout: number } | null>(null);
   const remoteRun = useRef<AbortController | null>(null);
 
@@ -76,27 +81,26 @@ function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId:
     setResult(null);
   }
 
-  function showResult(next: PracticeResult) {
-    setRunning(false);
-    setResult(next);
-    if (next.checks?.length) recordAttempt({
+  function showResult(next: PracticeResult, intent: PracticeRunIntent) {
+    setRunning(null);
+    setResult({ ...next, intent });
+    if (intent === 'full' && next.checks?.length) recordAttempt({
       mode, exercise: id, title: exercise.title,
       score: next.checks.filter((check) => check.passed).length, total: next.checks.length,
     });
   }
 
-  function run(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (active.current || remoteRun.current || !source.trim() || (remoteCompiler && !practiceCompilerEnabled)) return;
+  function run(intent: PracticeRunIntent) {
+    if (active.current || remoteRun.current || runDisabled) return;
     setResult(null);
-    setRunning(true);
+    setRunning(intent);
     if (remoteCompiler) {
       const controller = new AbortController();
       remoteRun.current = controller;
-      void runPracticeCompiler({ id, language, source }, controller.signal)
-        .then((next) => { if (!controller.signal.aborted) showResult(next); })
+      void runPracticeCompiler({ id, language, source, intent }, controller.signal)
+        .then((next) => { if (!controller.signal.aborted) showResult(next, intent); })
         .catch((error: unknown) => {
-          if (!controller.signal.aborted) showResult({ error: error instanceof Error ? error.message : 'The compiler could not run your code.' });
+          if (!controller.signal.aborted) showResult({ error: error instanceof Error ? error.message : 'The compiler could not run your code.' }, intent);
         })
         .finally(() => { remoteRun.current = null; });
       return;
@@ -108,43 +112,55 @@ function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId:
         window.clearTimeout(active.current.timeout);
         worker.terminate();
         active.current = null;
-        showResult(next);
+        showResult(next, intent);
       }
       const timeout = window.setTimeout(() => finish({ error: 'The run timed out. Check for long-running loops or queries and try again.' }), 8000);
       active.current = { worker, timeout };
       worker.onmessage = ({ data }: MessageEvent<PracticeResult>) => finish(data);
       worker.onerror = () => finish({ error: 'The practice runner could not start. Refresh the page and try again.' });
-      worker.postMessage({ mode, id, source });
+      worker.postMessage({ mode, id, source, intent });
     } catch {
       if (active.current) {
         active.current.worker.terminate();
         window.clearTimeout(active.current.timeout);
         active.current = null;
       }
-      setRunning(false);
-      setResult({ error: 'The practice runner could not start in this browser.' });
+      showResult({ error: 'The practice runner could not start in this browser.' }, intent);
     }
   }
 
   return (
     <div className="oc-workspace-page">
       <PageHeading title={mode === 'code' ? 'Coding practice' : 'SQL practice'}
-        description={mode === 'code' ? 'Choose an exercise and run your solution against test cases.' : 'Write SQLite queries against a fresh practice database.'}>
+        description={mode === 'code' ? 'Run sample tests as you work. Submit to run the full suite and save your score.' : 'Write SQLite queries against a fresh practice database.'}>
         <Link className="oc-secondary-button" to="/practice/activity">Practice activity <ArrowUpRight size={16} aria-hidden="true" /></Link>
       </PageHeading>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(230px,1fr)_minmax(0,2fr)]">
-        <section className="oc-panel p-5" aria-labelledby="practice-task">
+        <section className="oc-panel min-w-0 p-5" aria-labelledby="practice-task">
+          {mode === 'code' && (
+            <label className="cc-heading mb-4 grid gap-2 text-sm font-semibold">
+              Find an exercise
+              <input type="search" className="oc-practice-field font-normal" value={search}
+                placeholder="Search by title or topic" onChange={(event) => setSearch(event.target.value)} />
+            </label>
+          )}
           <label className="cc-heading block text-sm font-semibold" htmlFor="practice-exercise">Exercise</label>
-          <select id="practice-exercise" className="oc-practice-field mt-2" disabled={running} value={id} onChange={(event) => select(event.target.value)}>
+          <select id="practice-exercise" className="oc-practice-field mt-2" disabled={Boolean(running)} value={id} onChange={(event) => select(event.target.value)}>
+            {!visibleExercises.some((item) => item.id === id) && <option value={id}>{exercise.title} · Current</option>}
             {topics.map((topic) => (
               <optgroup key={topic} label={topic}>
-                {exercises.filter((item) => item.topic === topic).map((item) => {
+                {visibleExercises.filter((item) => item.topic === topic).map((item) => {
                   const solved = attempts.some((attempt) => attempt.mode === mode && attempt.exercise === item.id && attempt.score === attempt.total);
                   return <option key={item.id} value={item.id}>{item.title}{solved ? ' · Solved' : ''}</option>;
                 })}
               </optgroup>
             ))}
           </select>
+          {mode === 'code' && (
+            <p className="cc-muted mt-2 text-xs" role="status">
+              {query ? `${visibleExercises.length} of ${exercises.length} exercises` : `${exercises.length} exercises`}
+            </p>
+          )}
           <h2 className="cc-heading mt-5 text-lg font-bold" id="practice-task">{exercise.title}</h2>
           <p className="cc-muted mt-2 text-sm leading-6">{exercise.prompt}</p>
           {mode === 'sql' && (
@@ -156,27 +172,37 @@ function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId:
               </dl>
             </details>
           )}
-          {example && (remoteCompiler && 'parameters' in exercise ? (
+          {!!examples.length && (
             <div className="cc-muted mt-4 space-y-2 text-sm">
-              <p>Read one argument per line in this order: <code>{exercise.parameters}</code>. Lists contain space-separated integers and can be blank.</p>
-              <p className="font-semibold">Example input</p>
-              <pre className="oc-field overflow-auto whitespace-pre-wrap p-3">{example.args.map((arg) => Array.isArray(arg) ? arg.join(' ') : String(arg)).join('\n') + '\n'}</pre>
-              <p>Expected output: <code>{example.expected === '' ? '(empty output)' : String(example.expected)}</code></p>
+              <h3 className="cc-heading font-semibold">Sample tests</h3>
+              {remoteCompiler && 'parameters' in exercise && (
+                <p>Read one argument per line in this order: <code>{exercise.parameters}</code>. Lists contain space-separated integers and can be blank.</p>
+              )}
+              <ol className="space-y-3">
+                {examples.map(({ args, expected }, index) => (
+                  <li key={index}>
+                    {remoteCompiler ? <>
+                      <pre className="oc-field overflow-auto whitespace-pre-wrap p-3" aria-label={'Sample ' + (index + 1) + ' input'}>
+                        {args.map((arg) => Array.isArray(arg) ? arg.join(' ') : String(arg)).join('\n') + '\n'}
+                      </pre>
+                      <p className="mt-1">Expected output: <code>{expected === '' ? '(empty output)' : String(expected)}</code></p>
+                    </> : <code className="break-words">solve({args.map((arg) => JSON.stringify(arg)).join(', ')}) → {JSON.stringify(expected)}</code>}
+                  </li>
+                ))}
+              </ol>
             </div>
-          ) : (
-            <p className="cc-muted mt-4 break-words text-sm"><code>solve({example.args.map((arg) => JSON.stringify(arg)).join(', ')}) → {JSON.stringify(example.expected)}</code></p>
-          ))}
+          )}
           {mode === 'code' && (
             <a className="oc-text-link mt-5 inline-flex items-center gap-1 text-sm" href="https://leetcode.com/problemset/" target="_blank" rel="noreferrer">
               Browse problems on LeetCode <ArrowUpRight size={15} aria-hidden="true" />
             </a>
           )}
         </section>
-        <form className="oc-panel min-w-0 p-5" onSubmit={run}>
+        <form className="oc-panel min-w-0 p-5" onSubmit={(event) => { event.preventDefault(); run('full'); }}>
           {mode === 'code' && (
             <label className="cc-heading mb-4 grid max-w-xs gap-2 text-sm font-semibold">
               Language
-              <select className="oc-practice-field" disabled={running} value={language} onChange={(event) => {
+              <select className="oc-practice-field" disabled={Boolean(running)} value={language} onChange={(event) => {
                 setLanguage(event.target.value as Compiler);
                 setResult(null);
               }}>
@@ -186,27 +212,41 @@ function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId:
           )}
           <label className="cc-heading block font-semibold" htmlFor="practice-source">{mode === 'code' ? COMPILERS[language].label + ' solution' : 'SQL query'}</label>
           <textarea id="practice-source" className="oc-practice-field mt-2 min-h-60 font-mono" spellCheck={false} autoCapitalize="off" maxLength={10000}
-            disabled={running} value={source} onChange={(event) => changeSource(event.target.value)} />
+            disabled={Boolean(running)} value={source} onChange={(event) => changeSource(event.target.value)} />
           {remoteCompiler && <p className="cc-muted mt-2 text-sm">
             {practiceCompilerEnabled ? 'Running this solution sends its source code to the configured compiler service.' : 'The compiler service is not configured. JavaScript runs in your browser.'}
           </p>}
           <div className="mt-3 flex flex-wrap gap-2">
-            <button className="oc-dashboard-primary" disabled={running || !source.trim() || (remoteCompiler && !practiceCompilerEnabled)}><Play size={16} aria-hidden="true" />{running ? 'Running…' : 'Run and check'}</button>
-            <button className="oc-secondary-button" type="button" disabled={running} onClick={() => changeSource(exercise.starter)}><RotateCcw size={16} aria-hidden="true" /> Reset editor</button>
+            {mode === 'code' ? <>
+              <button className="oc-secondary-button" type="button" disabled={runDisabled} onClick={() => run('sample')}>
+                <Play size={16} aria-hidden="true" />{running === 'sample' ? 'Running samples…' : 'Run'}
+              </button>
+              <button className="oc-dashboard-primary" type="submit" disabled={runDisabled}>
+                <Send size={16} aria-hidden="true" />{running === 'full' ? 'Submitting…' : 'Submit'}
+              </button>
+            </> : (
+              <button className="oc-dashboard-primary" type="submit" disabled={runDisabled}><Play size={16} aria-hidden="true" />{running ? 'Running…' : 'Run and check'}</button>
+            )}
+            <button className="oc-secondary-button" type="button" disabled={Boolean(running)} onClick={() => changeSource(exercise.starter)}><RotateCcw size={16} aria-hidden="true" /> Reset editor</button>
           </div>
-          <div className="mt-4" aria-live="polite" aria-busy={running}>
+          <div className="mt-4" aria-live="polite" aria-busy={Boolean(running)}>
             {result?.error && <p className="text-sm text-[var(--oc-danger)]">{result.error}</p>}
             {result?.checks && (
-              <ul className="space-y-2 text-sm">
-                {result.checks.map(({ label, passed, detail }) => (
-                  <li className="flex items-start gap-2 break-all" key={label}>
-                    {passed ? <CheckCircle2 className="cc-mint shrink-0" size={18} /> : <CircleX className="shrink-0 text-[var(--oc-danger)]" size={18} />}
-                    <div><strong>{passed ? 'Passed' : 'Check your answer'}</strong> · {label}
-                      {detail && <pre className="mt-1 whitespace-pre-wrap cc-muted">{detail}</pre>}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <>
+                {mode === 'code' && <p className="cc-heading mb-3 text-sm font-semibold">
+                  {result.intent === 'sample' ? 'Sample tests' : 'Full test suite'} · {result.checks.filter((check) => check.passed).length}/{result.checks.length} passed
+                </p>}
+                <ul className="space-y-2 text-sm">
+                  {result.checks.map(({ label, passed, detail }, index) => (
+                    <li className="flex items-start gap-2 break-words" key={index}>
+                      {passed ? <CheckCircle2 className="cc-mint shrink-0" size={18} /> : <CircleX className="shrink-0 text-[var(--oc-danger)]" size={18} />}
+                      <div className="min-w-0"><strong>{passed ? 'Passed' : 'Check your answer'}</strong> · {label}
+                        {detail && <pre className="mt-1 whitespace-pre-wrap cc-muted">{detail}</pre>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
             {!!result?.columns?.length && (
               <div className="mt-4 max-w-full overflow-auto">
