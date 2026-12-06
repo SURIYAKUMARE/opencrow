@@ -1,13 +1,14 @@
-import { ArrowDown, ArrowRight, BookOpen, Code2, Moon, Sun, Trophy } from 'lucide-react';
+import { ArrowDown, ArrowRight, BookOpen, BriefcaseBusiness, Code2, Moon, Sun, Trophy } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
 import { Footer } from '../components/Footer';
 import { PartnerLogos, PartnerLogoStrip } from '../components/PartnerLogos';
 import { dashboardPath, usePortal } from '../context/PortalContext';
 
 const workspaceFeatures = [
-  { title: 'Practice and track progress', detail: 'Solve coding and SQL exercises, take quizzes, and prepare for interviews.', icon: Code2 },
-  { title: 'Find learning resources', detail: 'Browse books, study notes, videos, and GitHub projects.', icon: BookOpen },
-  { title: 'Join programs', detail: 'Find upcoming workshops and hackathons and manage your registrations.', icon: Trophy },
+  { title: 'Practice and track progress', detail: 'Solve multi-language coding and SQL exercises, take topic MCQs, and track your scores.', icon: Code2 },
+  { title: 'Company preparation', detail: 'Work through curated coding, SQL, and AI interview Q&A tracks by company and topic.', icon: BriefcaseBusiness },
+  { title: 'Find learning resources', detail: 'Browse AI books, topic study notes, video lessons, and open GitHub projects.', icon: BookOpen },
+  { title: 'Career & programs', detail: 'Build a clean printable resume, discover AI jobs, and join hackathons & workshops.', icon: Trophy },
 ];
 
 export function LandingPage() {
@@ -43,14 +44,14 @@ export function LandingPage() {
             </div>
           </div>
           <img className="oc-home-hero-art" src="/opencrow-landing-crimson.webp"
-            alt="" width={1600} height={900} fetchPriority="high" />
+            alt="" width={1600} height={900} {...({ fetchpriority: 'high' } as Record<string, string>)} />
         </section>
 
         <section className="mt-8" aria-labelledby="home-workspace-heading">
           <h2 id="home-workspace-heading" className="cc-heading mb-4 text-xl font-bold">Inside OpenCrow</h2>
-          <ul className="grid gap-3 md:grid-cols-3">
-            {workspaceFeatures.map(({ title, detail, icon: Icon }) => <li className="oc-panel flex min-w-0 items-start gap-3 p-4" key={title}>
-              <Icon className="oc-list-icon shrink-0" size={20} aria-hidden="true" />
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {workspaceFeatures.map(({ title, detail, icon: Icon }) => <li className="cc-card flex min-w-0 flex-col items-start gap-3 p-5" key={title}>
+              <div className="oc-session-icon"><Icon size={20} aria-hidden="true" /></div>
               <div><h3 className="cc-heading font-semibold">{title}</h3><p className="cc-muted mt-1 text-sm leading-relaxed">{detail}</p></div>
             </li>)}
           </ul>

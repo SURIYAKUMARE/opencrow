@@ -92,6 +92,10 @@ body {
   color: var(--bodyText);
 }
 
+code, pre, kbd, .font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 .cc-surface { background: var(--surfaceBg); border-color: var(--borderColor); }
 .cc-card { min-width: 0; background: var(--cardBg); border: 1px solid var(--borderColor); border-radius: 16px; box-shadow: var(--oc-card-shadow); }
 .cc-heading { color: var(--headingColor); }
@@ -199,6 +203,7 @@ html { scrollbar-color: color-mix(in srgb, var(--oc-accent) 34%, var(--oc-divide
 .oc-rail-link.active {
   color: white;
   background: var(--oc-active-fill);
+  box-shadow: var(--oc-shadow);
 }
 .oc-rail-link.active svg { opacity: 1; }
 .oc-rail-footer { padding: 10px 12px 14px; border-top: 1px solid var(--borderColor); }
@@ -1284,13 +1289,13 @@ a.oc-metric:hover, .oc-resource-card:focus-within, .oc-hack-card:focus-within { 
 .oc-member-section-heading h2, #library-heading { scroll-margin-top: 90px; }
 .oc-member-section-heading h2 { color: var(--headingColor); font-size: 1.26rem; font-weight: 750; letter-spacing: -.03em; }
 .oc-next-practice { display: grid; gap: 10px; margin-top: 22px; }
-.oc-practice-shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.oc-practice-shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px; }
 .oc-practice-shortcuts > a {
   display: flex;
   align-items: center;
   gap: 9px;
   min-width: 0;
-  padding: 13px 11px;
+  padding: 13px 12px;
   border: 1px solid var(--borderColor);
   border-radius: 13px;
   background: var(--cardBg);
@@ -1310,10 +1315,114 @@ a.oc-metric:hover, .oc-resource-card:focus-within, .oc-hack-card:focus-within { 
 }
 @media (prefers-reduced-motion: no-preference) {
   .oc-metric, .oc-member-stat, .oc-resource-card, .oc-practice-shortcuts > a, .oc-rail-link,
-  .oc-secondary-button, .oc-dashboard-primary, .oc-btn-gradient, .oc-field, .oc-practice-field {
-    transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  .oc-secondary-button, .oc-dashboard-primary, .oc-btn-gradient, .oc-field, .oc-practice-field,
+  .oc-partner-link, .oc-tech-card {
+    transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+  :is(a.oc-metric, .oc-member-stat, .oc-resource-card, .oc-practice-shortcuts > a, .oc-partner-link, .oc-tech-card):hover {
+    transform: translateY(-2px);
   }
 }
 .oc-workspace-loading { display: flex; align-items: center; gap: 12px; }
 .oc-search-trigger kbd { color: var(--oc-accent); background: var(--oc-accent-soft); }
 :is(.oc-field, .oc-practice-field):focus-visible { outline: 2px solid var(--oc-accent); outline-offset: 1px; }
+
+.oc-toast {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(26rem, calc(100vw - 32px));
+  padding: 11px 15px;
+  border: 1px solid var(--borderColor);
+  border-radius: 12px;
+  background: var(--surfaceBg);
+  color: var(--headingColor);
+  font-size: .86rem;
+  font-weight: 650;
+  box-shadow: var(--oc-shadow);
+}
+@media (max-width: 767px) {
+  .oc-toast { bottom: calc(74px + env(safe-area-inset-bottom)); }
+}
+
+.oc-editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--borderColor);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: var(--elevatedBg);
+  color: var(--mutedText);
+  font-size: .76rem;
+}
+.oc-editor-textarea {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  line-height: 1.6;
+  tab-size: 2;
+}
+.oc-schema-card {
+  padding: 12px;
+  border: 1px solid var(--borderColor);
+  border-radius: 10px;
+  background: var(--elevatedBg);
+  font-size: .8rem;
+}
+.oc-resume-sheet {
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid var(--borderColor);
+  border-radius: 12px;
+  background: var(--surfaceBg);
+  color: var(--bodyText);
+}
+.oc-resume-sheet-header {
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--oc-accent);
+}
+.oc-resume-sheet-header h3 {
+  color: var(--headingColor);
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -.03em;
+}
+.oc-resume-section {
+  margin-top: 16px;
+}
+.oc-resume-section h4 {
+  color: var(--oc-accent);
+  font-size: .74rem;
+  font-weight: 750;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+.oc-resume-section p {
+  white-space: pre-wrap;
+  font-size: .88rem;
+  line-height: 1.6;
+}
+.oc-quiz-progress {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+@media print {
+  .oc-desktop-rail, .oc-topbar, .oc-compact-footer, .oc-mobile-shortcuts,
+  .oc-page-heading, .oc-resume-form-col, .oc-resume-preview-actions, .oc-toast {
+    display: none !important;
+  }
+  .oc-workspace-page { padding: 0 !important; max-width: none !important; }
+  .oc-resume-grid { display: block !important; }
+  .oc-resume-preview-panel { border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+  .oc-resume-sheet { border: 0 !important; padding: 0 !important; background: #fff !important; color: #111 !important; }
+  .oc-resume-sheet h3, .oc-resume-sheet p { color: #111 !important; }
+}

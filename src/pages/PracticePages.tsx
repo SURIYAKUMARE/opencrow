@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, CheckCircle2, CircleX, Download, Play, RotateCcw, Send } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, ChevronLeft, ChevronRight, CircleX, Copy, Download, Play, Printer, RotateCcw, Send, Trash2 } from 'lucide-react';
 import { PageHeading } from '../components/PageHeading';
 import { CODING_EXERCISES, CODING_SAMPLE_COUNT, COMPANY_SQL_EXERCISES, SQL_EXERCISES, STUDY_NOTES } from '../data/practice';
 import type { PracticeRunIntent } from '../data/practice';
@@ -87,6 +87,10 @@ function PracticeSession({ mode, initialId, initialLanguage, question, backTo, t
   const runDisabled = Boolean(running) || !source.trim() || (remoteCompiler && !practiceCompilerEnabled);
   const sampleDisabled = runDisabled || (remoteCompiler && retrySeconds > 0);
   const submitDisabled = runDisabled || (usesRemoteRunner && retrySeconds > 0);
+  const solvedExerciseCount = exercises.filter((item) =>
+    best.some((attempt) => attempt.mode === mode && attempt.exercise === item.id && attempt.score === attempt.total)).length;
+  const visibleIndex = visibleExercises.findIndex((item) => item.id === id);
+  const lineCount = source.split('\n').length;
   const active = useRef<{ worker: Worker; timeout: number } | null>(null);
   const remoteRun = useRef<AbortController | null>(null);
 
@@ -216,11 +220,25 @@ function PracticeSession({ mode, initialId, initialLanguage, question, backTo, t
                   </optgroup>
                 ))}
               </select>
-              {mode === 'code' && (
-                <p className="cc-muted mt-2 text-xs" role="status">
-                  {query ? `${visibleExercises.length} of ${exercises.length} exercises` : `${exercises.length} exercises`}
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <p className="cc-muted text-xs" role="status">
+                  {query ? `${visibleExercises.length} of ${exercises.length} exercises` : `${solvedExerciseCount} of ${exercises.length} solved`}
                 </p>
-              )}
+                {visibleExercises.length > 1 && (
+                  <div className="flex items-center gap-1">
+                    <button type="button" className="oc-secondary-button" aria-label="Previous exercise"
+                      disabled={Boolean(running) || visibleIndex <= 0}
+                      onClick={() => select(visibleExercises[visibleIndex - 1].id)}>
+                      <ChevronLeft size={15} aria-hidden="true" /> Prev
+                    </button>
+                    <button type="button" className="oc-secondary-button" aria-label="Next exercise"
+                      disabled={Boolean(running) || visibleIndex === -1 || visibleIndex >= visibleExercises.length - 1}
+                      onClick={() => select(visibleExercises[visibleIndex + 1].id)}>
+                      Next <ChevronRight size={15} aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+              </div>
             </>
           )}
           {question && <p className="oc-category-tag">{question.topic} · {question.difficulty}</p>}
@@ -231,13 +249,13 @@ function PracticeSession({ mode, initialId, initialLanguage, question, backTo, t
             <ul className="cc-muted mt-1 list-disc space-y-1 pl-5">{companyCoding.constraints.map((constraint) => <li key={constraint}>{constraint}</li>)}</ul>
           </div>}
           {mode === 'sql' && (
-            <details className="mt-4 text-sm">
-              <summary className="cursor-pointer font-semibold">Database tables and rows</summary>
-              <dl className="cc-muted mt-3 space-y-2">
-                <div><dt className="font-mono">courses (id, title)</dt><dd>1 Python · 2 Statistics · 3 Web development</dd></div>
-                <div><dt className="font-mono">attempts (id, course_id, score)</dt><dd>(1, 1, 72), (2, 2, 91), (3, 1, 84), (4, 2, 77), (5, 1, 60)</dd></div>
+            <div className="oc-schema-card mt-4">
+              <h3 className="cc-heading font-semibold">Practice database schema</h3>
+              <dl className="cc-muted mt-2 space-y-2">
+                <div><dt className="font-mono text-[var(--headingColor)]">courses (id, title)</dt><dd>1 Python · 2 Statistics · 3 Web development</dd></div>
+                <div><dt className="font-mono text-[var(--headingColor)]">attempts (id, course_id, score)</dt><dd>(1, 1, 72), (2, 2, 91), (3, 1, 84), (4, 2, 77), (5, 1, 60)</dd></div>
               </dl>
-            </details>
+            </div>
           )}
           {!!examples.length && (
             <div className="cc-muted mt-4 space-y-2 text-sm">
@@ -283,7 +301,11 @@ function PracticeSession({ mode, initialId, initialLanguage, question, backTo, t
             </label>
           )}
           <label className="cc-heading block font-semibold" htmlFor="practice-source">{mode === 'code' ? COMPILERS[language].label + ' solution' : 'SQL query'}</label>
-          <textarea id="practice-source" className="oc-practice-field mt-2 min-h-60 font-mono" spellCheck={false} autoCapitalize="off" maxLength={10000}
+          <div className="oc-editor-bar mt-2">
+            <span>{mode === 'code' ? COMPILERS[language].label : 'SQLite'} · {lineCount} {lineCount === 1 ? 'line' : 'lines'} · {source.length} chars</span>
+            <span>{mode === 'sql' ? 'Ctrl+Enter to run' : 'Ctrl+Enter Run · Ctrl+Shift+Enter Submit'}</span>
+          </div>
+          <textarea id="practice-source" className="oc-practice-field oc-editor-textarea min-h-64 font-mono text-sm" spellCheck={false} autoCapitalize="off" maxLength={10000}
             disabled={Boolean(running)} value={source} aria-describedby="practice-draft-status" onChange={(event) => changeSource(event.target.value)}
             onKeyDown={(event) => {
               if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.repeat || event.nativeEvent.isComposing) return;
@@ -317,23 +339,32 @@ function PracticeSession({ mode, initialId, initialLanguage, question, backTo, t
           </p>}
           <div className="mt-4" aria-live="polite" aria-busy={Boolean(running)}>
             {result?.error && <p className="text-sm text-[var(--oc-danger)]">{result.error}</p>}
-            {result?.checks && (
-              <>
-                {mode === 'code' && <p className="cc-heading mb-3 text-sm font-semibold">
-                  {result.intent === 'sample' ? 'Sample tests' : 'Full test suite'} · {result.checks.filter((check) => check.passed).length}/{result.checks.length} passed
-                </p>}
-                <ul className="space-y-2 text-sm">
-                  {result.checks.map(({ label, passed, detail }, index) => (
-                    <li className="flex items-start gap-2 break-words" key={index}>
-                      {passed ? <CheckCircle2 className="cc-mint shrink-0" size={18} /> : <CircleX className="shrink-0 text-[var(--oc-danger)]" size={18} />}
-                      <div className="min-w-0"><strong>{passed ? 'Passed' : 'Check your answer'}</strong> · {label}
-                        {detail && <pre className="mt-1 whitespace-pre-wrap cc-muted">{detail}</pre>}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
+            {result?.checks && (() => {
+              const passedCount = result.checks.filter((check) => check.passed).length;
+              const allPassed = passedCount === result.checks.length;
+              return (
+                <>
+                  <div className={`mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm font-semibold ${
+                    allPassed
+                      ? 'border-emerald-500/40 bg-emerald-500/10 text-[var(--brandMint)]'
+                      : 'border-[var(--borderColor)] bg-[var(--elevatedBg)] text-[var(--headingColor)]'
+                  }`}>
+                    <span>{mode === 'code' ? (result.intent === 'sample' ? 'Sample tests' : 'Full test suite') : 'Query check'}</span>
+                    <span>{passedCount} / {result.checks.length} passed</span>
+                  </div>
+                  <ul className="space-y-2 text-sm">
+                    {result.checks.map(({ label, passed, detail }, index) => (
+                      <li className="flex items-start gap-2 break-words" key={index}>
+                        {passed ? <CheckCircle2 className="cc-mint shrink-0" size={18} /> : <CircleX className="shrink-0 text-[var(--oc-danger)]" size={18} />}
+                        <div className="min-w-0"><strong>{passed ? 'Passed' : 'Check your answer'}</strong> · {label}
+                          {detail && <pre className="mt-1 whitespace-pre-wrap cc-muted">{detail}</pre>}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              );
+            })()}
             {!!result?.columns?.length && (
               <div className="mt-4 max-w-full overflow-auto">
                 <table className="oc-practice-results">
@@ -416,20 +447,52 @@ export function PracticeActivityPage() {
 
 export function StudyNotesPage() {
   const [params, setParams] = useSearchParams();
+  const [subject, setSubject] = useState('All');
   const search = params.get('q') ?? '';
   const query = search.trim().toLowerCase();
-  const notes = STUDY_NOTES.filter((note) => [note.title, note.subject, ...note.points].join(' ').toLowerCase().includes(query));
-  const imported = ALGOTUTOR_NOTES.filter((note) => [note.title, note.subject, 'AlgoTutor'].join(' ').toLowerCase().includes(query));
+  const subjects = ['All', ...Array.from(new Set([
+    ...STUDY_NOTES.map((note) => note.subject),
+    ...ALGOTUTOR_NOTES.map((note) => note.subject),
+  ])).sort()];
+  const notes = STUDY_NOTES.filter((note) =>
+    (subject === 'All' || note.subject === subject)
+    && [note.title, note.subject, ...note.points].join(' ').toLowerCase().includes(query));
+  const imported = ALGOTUTOR_NOTES.filter((note) =>
+    (subject === 'All' || note.subject === subject)
+    && [note.title, note.subject, 'AlgoTutor'].join(' ').toLowerCase().includes(query));
+  const hasFilters = Boolean(query) || subject !== 'All';
+
   return (
     <div className="oc-workspace-page">
       <PageHeading title="Study notes" description="Review programming, SQL, AI evaluation, and interview fundamentals.">
         <Link to="/learn" className="oc-secondary-button">Learning tracks <ArrowUpRight size={16} aria-hidden="true" /></Link>
       </PageHeading>
-      <label className="grid max-w-sm gap-2 text-sm font-semibold">Search notes
-          <input className="oc-practice-field" type="search" value={search}
+      <div className="oc-toolbar mb-5">
+        <label className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold">
+          <span className="sr-only">Search notes</span>
+          <input className="oc-field w-full max-w-sm px-3 py-2 text-sm font-normal" type="search" value={search}
+            placeholder="Search notes by keyword or topic"
             onChange={(event) => setParams(event.target.value ? { q: event.target.value } : {}, { replace: true })} />
-      </label>
-      <div className="mt-5 grid gap-4 md:grid-cols-2">
+        </label>
+        <p className="cc-muted text-xs" role="status">
+          Showing {notes.length} quick notes and {imported.length} PDF guides
+        </p>
+      </div>
+      <div className="oc-search-filters mb-5" role="group" aria-label="Filter notes by subject">
+        {subjects.map((item) => (
+          <button key={item} type="button" className="oc-chip-button" aria-pressed={subject === item}
+            onClick={() => setSubject(item)}>
+            {item}
+          </button>
+        ))}
+        {hasFilters && (
+          <button type="button" className="oc-secondary-button" onClick={() => {
+            setSubject('All');
+            setParams({}, { replace: true });
+          }}>Clear filters</button>
+        )}
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
         {notes.map((note) => (
           <article className="oc-panel p-5" key={note.title}>
             <span className="oc-category-tag">{note.subject}</span>
@@ -439,42 +502,81 @@ export function StudyNotesPage() {
             </ul>
           </article>
         ))}
-          {!notes.length && !imported.length && <p className="cc-muted">No notes match your search.</p>}
-      </div>
-        {imported.length > 0 && (
-          <section className="mt-7" aria-labelledby="algotutor-notes">
-            <h2 className="cc-heading mb-3 text-xl font-bold" id="algotutor-notes">AlgoTutor notes</h2>
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {imported.map((note) => (
-                <li key={note.id} className="oc-panel flex flex-col items-start gap-3 p-5">
-                  <span className="oc-category-tag">{note.subject}</span>
-                  <h3 className="cc-heading font-semibold">{note.title}</h3>
-                  <a className="oc-secondary-button mt-auto" href={note.pdf ?? ALGOTUTOR_NOTES_PORTAL}
-                    target="_blank" rel="noreferrer">
-                    {note.pdf ? 'Open PDF' : 'Open AlgoTutor notes'} <ArrowUpRight size={15} aria-hidden="true" />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
+        {!notes.length && !imported.length && (
+          <div className="oc-panel p-6 md:col-span-2">
+            <p className="cc-muted">No notes match your current search or subject filter.</p>
+          </div>
         )}
+      </div>
+      {imported.length > 0 && (
+        <section className="mt-7" aria-labelledby="algotutor-notes">
+          <h2 className="cc-heading mb-3 text-xl font-bold" id="algotutor-notes">Topic PDF guides</h2>
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {imported.map((note) => (
+              <li key={note.id} className="oc-panel oc-resource-card flex flex-col items-start gap-3 p-5">
+                <span className="oc-category-tag">{note.subject}</span>
+                <h3 className="cc-heading font-semibold">{note.title}</h3>
+                <a className="oc-secondary-button mt-auto" href={note.pdf ?? ALGOTUTOR_NOTES_PORTAL}
+                  target="_blank" rel="noreferrer">
+                  {note.pdf ? 'Open PDF' : 'Open AlgoTutor notes'} <ArrowUpRight size={15} aria-hidden="true" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
 
 const RESUME_SECTIONS = [
-  { key: 'name', label: 'Full name' },
-  { key: 'contact', label: 'Contact details' },
-  { key: 'summary', label: 'Professional summary' },
-  { key: 'skills', label: 'Skills' },
-  { key: 'projects', label: 'Projects and experience' },
-  { key: 'education', label: 'Education' },
+  { key: 'name', label: 'Full name', placeholder: 'e.g. Suriya Kumar' },
+  { key: 'contact', label: 'Contact details', placeholder: 'Email · Phone · GitHub · LinkedIn · City' },
+  { key: 'summary', label: 'Professional summary', placeholder: '2-3 lines summarizing your focus, strengths, and target role.' },
+  { key: 'skills', label: 'Skills', placeholder: 'Languages, frameworks, databases, tools, and ML/AI stack' },
+  { key: 'projects', label: 'Projects and experience', placeholder: 'Project or role title, stack, and measurable impact' },
+  { key: 'education', label: 'Education', placeholder: 'Degree, institution, graduation year, and key coursework' },
 ] as const;
 
+type ResumeKey = typeof RESUME_SECTIONS[number]['key'];
+type ResumeData = Partial<Record<ResumeKey, string>>;
+
+function readStoredResume(storageKey: string): ResumeData {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as ResumeData : {};
+  } catch {
+    return {};
+  }
+}
+
 export function ResumeBuilderPage() {
-  const [sections, setSections] = useState<Partial<Record<typeof RESUME_SECTIONS[number]['key'], string>>>({});
+  const { user, showToast } = usePortal();
+  const storageKey = 'opencrow_resume_v1_' + (user?.id ?? 'guest');
+  const [sections, setSections] = useState<ResumeData>(() => readStoredResume(storageKey));
+
+  useEffect(() => {
+    setSections(readStoredResume(storageKey));
+  }, [storageKey]);
+
+  function updateSection(key: ResumeKey, value: string) {
+    setSections((current) => {
+      const next = { ...current, [key]: value };
+      try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Storage may be disabled. */ }
+      return next;
+    });
+  }
+
+  function clearResume() {
+    setSections({});
+    try { localStorage.removeItem(storageKey); } catch { /* Storage may be disabled. */ }
+    showToast('Resume draft cleared');
+  }
+
+  const bodySections = RESUME_SECTIONS.slice(2).filter(({ key }) => Boolean(sections[key]?.trim()));
   const resume = [sections.name, sections.contact,
-    ...RESUME_SECTIONS.slice(2).flatMap(({ key, label }) => sections[key]?.trim() ? [label.toUpperCase() + '\n' + sections[key]?.trim()] : []),
+    ...bodySections.map(({ key, label }) => label.toUpperCase() + '\n' + sections[key]?.trim()),
   ].filter(Boolean).join('\n\n');
 
   function download(event: FormEvent<HTMLFormElement>) {
@@ -486,26 +588,62 @@ export function ResumeBuilderPage() {
     link.download = 'opencrow-resume.txt';
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Resume downloaded');
+  }
+
+  async function copyResume() {
+    if (!resume) return;
+    try {
+      await navigator.clipboard.writeText(resume);
+      showToast('Resume copied to clipboard');
+    } catch {
+      showToast('Unable to copy automatically — select text from preview');
+    }
   }
 
   return (
     <div className="oc-workspace-page">
-      <PageHeading title="Resume builder" description="Draft a resume and download a text copy. Your entries stay in this tab." />
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <form className="oc-panel grid gap-4 p-5" onSubmit={download}>
-          {RESUME_SECTIONS.map(({ key, label }, index) => (
+      <PageHeading title="Resume builder" description="Draft a structured resume saved in this browser, then export as text or print to PDF." />
+      <div className="oc-resume-grid grid items-start gap-4 lg:grid-cols-2">
+        <form className="oc-resume-form-col oc-panel grid gap-4 p-5" onSubmit={download}>
+          {RESUME_SECTIONS.map(({ key, label, placeholder }, index) => (
             <label key={key} className="grid gap-2 text-sm font-semibold">
               {label}
               {index < 2
-                ? <input className="oc-practice-field" required={key === 'name'} maxLength={240} value={sections[key] ?? ''} onChange={(event) => setSections({ ...sections, [key]: event.target.value })} />
-                : <textarea className="oc-practice-field min-h-20" maxLength={3000} value={sections[key] ?? ''} onChange={(event) => setSections({ ...sections, [key]: event.target.value })} />}
+                ? <input className="oc-practice-field font-normal" required={key === 'name'} maxLength={240}
+                    placeholder={placeholder} value={sections[key] ?? ''} onChange={(event) => updateSection(key, event.target.value)} />
+                : <textarea className="oc-practice-field min-h-24 font-normal" maxLength={3000}
+                    placeholder={placeholder} value={sections[key] ?? ''} onChange={(event) => updateSection(key, event.target.value)} />}
             </label>
           ))}
-          <button type="submit" className="oc-dashboard-primary justify-self-start" disabled={!sections.name?.trim()}><Download size={17} aria-hidden="true" /> Download resume</button>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" className="oc-dashboard-primary" disabled={!sections.name?.trim()}><Download size={17} aria-hidden="true" /> Download .txt</button>
+            <button type="button" className="oc-secondary-button" disabled={!resume} onClick={() => window.print()}><Printer size={16} aria-hidden="true" /> Print / PDF</button>
+            <button type="button" className="oc-secondary-button" disabled={!resume} onClick={() => void copyResume()}><Copy size={16} aria-hidden="true" /> Copy text</button>
+            <button type="button" className="oc-secondary-button" disabled={!resume} onClick={clearResume}><Trash2 size={16} aria-hidden="true" /> Clear</button>
+          </div>
         </form>
-        <section className="oc-panel min-w-0 p-5" aria-labelledby="resume-preview">
-          <h2 id="resume-preview" className="cc-heading text-lg font-bold">Resume preview</h2>
-          <pre className="cc-muted mt-4 whitespace-pre-wrap break-words font-sans text-sm leading-6">{resume || 'Fill in your details to preview the resume.'}</pre>
+        <section className="oc-resume-preview-panel oc-panel min-w-0 p-5" aria-labelledby="resume-preview">
+          <div className="oc-resume-preview-actions mb-4 flex items-center justify-between gap-2">
+            <h2 id="resume-preview" className="cc-heading text-lg font-bold">Live resume preview</h2>
+            <span className="cc-muted text-xs">Auto-saved in browser</span>
+          </div>
+          {resume ? (
+            <article className="oc-resume-sheet">
+              <header className="oc-resume-sheet-header">
+                <h3>{sections.name?.trim() || 'Your Name'}</h3>
+                {sections.contact?.trim() && <p className="cc-muted mt-1 text-sm">{sections.contact.trim()}</p>}
+              </header>
+              {bodySections.map(({ key, label }) => (
+                <section className="oc-resume-section" key={key}>
+                  <h4>{label}</h4>
+                  <p>{sections[key]?.trim()}</p>
+                </section>
+              ))}
+            </article>
+          ) : (
+            <p className="cc-muted text-sm">Fill in your name and sections on the left to preview your formatted resume.</p>
+          )}
         </section>
       </div>
     </div>

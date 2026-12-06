@@ -263,54 +263,102 @@ export const CertificationPage: React.FC = () => {
 
 export const ChallengesPage: React.FC = () => {
   const { user } = usePortal();
-  const { attempts } = usePracticeActivity(user?.id);
+  const { best } = usePracticeActivity(user?.id);
   const [active, setActive] = useState<SkillChallenge | null>(null);
+  const [search, setSearch] = useState('');
+  const [difficulty, setDifficulty] = useState('All');
   const [params, setParams] = useSearchParams();
   const topics = Array.from(new Set(CHALLENGES.map((challenge) => challenge.technology))).sort();
+  const difficulties = ['All', ...Array.from(new Set(CHALLENGES.map((challenge) => challenge.difficulty)))];
   const topic = topics.find((item) => item === params.get('topic')) ?? '';
-  const visible = topic ? CHALLENGES.filter((challenge) => challenge.technology === topic) : CHALLENGES;
+  const query = search.trim().toLowerCase();
+  const visible = CHALLENGES.filter((challenge) => {
+    if (topic && challenge.technology !== topic) return false;
+    if (difficulty !== 'All' && challenge.difficulty !== difficulty) return false;
+    if (query && ![challenge.title, challenge.technology, challenge.difficulty].join(' ').toLowerCase().includes(query)) return false;
+    return true;
+  });
+  const solvedCount = CHALLENGES.filter((ch) =>
+    best.some((attempt) => attempt.mode === 'quiz' && attempt.exercise === ch.id && attempt.score === attempt.total)).length;
 
   if (active) return <PracticeQuiz key={active.id} active={active} onBack={() => setActive(null)} />;
 
   return (
     <div className="oc-workspace-page">
       <PageHeading title="MCQ practice" description="Choose a topic, answer the questions, and review each explanation.">
+        <span className="oc-category-tag">{solvedCount} of {CHALLENGES.length} passed</span>
         <Link className="oc-secondary-button" to="/practice/activity">Practice activity <ArrowUpRight size={16} aria-hidden="true" /></Link>
       </PageHeading>
       {!CHALLENGES.length && <EmptyState icon={Zap} title="No active skill challenges"><Link className="oc-secondary-button" to="/ideas">Explore community ideas</Link></EmptyState>}
 
-      <label className="mb-5 grid max-w-xs gap-2 text-sm font-semibold">Topic
-        <select className="oc-practice-field" value={topic}
-          onChange={(event) => setParams(event.target.value ? { topic: event.target.value } : {}, { replace: true })}>
-          <option value="">All topics</option>
-          {topics.map((item) => <option key={item}>{item}</option>)}
-        </select>
-      </label>
-      <div className="grid gap-5 md:grid-cols-3">
-        {visible.map((ch) => (
-          <div key={ch.id} id={ch.id} className="cc-card scroll-mt-24 flex flex-col justify-between p-5">
-            <div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-[var(--oc-accent)]">{ch.technology}</span>
-                <span className="rounded bg-[var(--oc-accent-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--oc-accent)]">
-                  {ch.difficulty}
-                </span>
-              </div>
-              <h2 className="cc-heading mt-2.5 text-base font-bold">{ch.title}</h2>
-              <p className="mt-3 text-xs cc-muted">{ch.questions.length} questions</p>
-              {attempts.some((attempt) => attempt.mode === 'quiz' && attempt.exercise === ch.id) &&
-                <p className="cc-mint mt-2 text-xs font-semibold">Attempted</p>}
-            </div>
-            <button
-              type="button"
-              onClick={() => setActive(ch)}
-              className="mt-5 w-full rounded-lg oc-btn-gradient py-2 text-xs font-bold text-white"
-            >
-              Start quiz
+      <div className="oc-toolbar mb-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            type="search"
+            aria-label="Search quizzes"
+            placeholder="Search MCQ topics or titles"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className="oc-field px-3 py-2 text-sm"
+          />
+          <select aria-label="Filter by topic" className="oc-field px-3 py-2 text-sm" value={topic}
+            onChange={(event) => setParams(event.target.value ? { topic: event.target.value } : {}, { replace: true })}>
+            <option value="">All topics</option>
+            {topics.map((item) => <option key={item}>{item}</option>)}
+          </select>
+        </div>
+        <div className="oc-search-filters" role="group" aria-label="Difficulty filter">
+          {difficulties.map((level) => (
+            <button key={level} type="button" className="oc-chip-button" aria-pressed={difficulty === level}
+              onClick={() => setDifficulty(level)}>
+              {level}
             </button>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
+
+      {!visible.length ? (
+        <EmptyState icon={Zap} title="No matching quizzes" description="Try another topic, difficulty, or search term.">
+          <button className="oc-secondary-button" type="button" onClick={() => {
+            setSearch('');
+            setDifficulty('All');
+            setParams({}, { replace: true });
+          }}>Clear filters</button>
+        </EmptyState>
+      ) : (
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {visible.map((ch) => {
+            const bestAttempt = best.find((attempt) => attempt.mode === 'quiz' && attempt.exercise === ch.id);
+            const isPerfect = Boolean(bestAttempt && bestAttempt.score === bestAttempt.total);
+            return (
+              <div key={ch.id} id={ch.id} className="cc-card oc-resource-card scroll-mt-24 flex flex-col justify-between p-5">
+                <div>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-[var(--oc-accent)]">{ch.technology}</span>
+                    <span className="rounded bg-[var(--oc-accent-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--oc-accent)]">
+                      {ch.difficulty}
+                    </span>
+                  </div>
+                  <h2 className="cc-heading mt-2.5 text-base font-bold">{ch.title}</h2>
+                  <p className="mt-2 text-xs cc-muted">{ch.questions.length} questions</p>
+                  {bestAttempt && (
+                    <p className="cc-mint mt-2 text-xs font-semibold">
+                      {isPerfect ? `Passed · ${bestAttempt.score}/${bestAttempt.total}` : `Best score: ${bestAttempt.score}/${bestAttempt.total}`}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActive(ch)}
+                  className="mt-5 w-full rounded-lg oc-btn-gradient py-2.5 text-xs font-bold text-white"
+                >
+                  {bestAttempt ? 'Retake quiz' : 'Start quiz'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };

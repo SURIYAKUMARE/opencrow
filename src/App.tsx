@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { BrowserRouter, NavLink, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
-import { Bookmark, BookOpen, Code2, LayoutDashboard } from 'lucide-react';
+import { BookOpen, ClipboardList, Code2, LayoutDashboard } from 'lucide-react';
 import { dashboardPath, isAdministrator, PortalProvider, usePortal } from './context/PortalContext';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -113,9 +113,9 @@ function WorkspaceLayout({ onOpenSearch }: { onOpenSearch: () => void }) {
       </div>
       <nav className="oc-mobile-shortcuts" aria-label="Quick navigation">
         <NavLink to={dashboardPath(user.role)} end><LayoutDashboard size={20} aria-hidden="true" />Dashboard</NavLink>
+        <NavLink to="/challenges"><ClipboardList size={20} aria-hidden="true" />MCQ</NavLink>
         <NavLink to="/practice/coding"><Code2 size={20} aria-hidden="true" />Coding</NavLink>
-        <NavLink to="/ebooks"><BookOpen size={20} aria-hidden="true" />Ebooks</NavLink>
-        <NavLink to="/saved"><Bookmark size={20} aria-hidden="true" />Saved</NavLink>
+        <NavLink to="/notes"><BookOpen size={20} aria-hidden="true" />Notes</NavLink>
       </nav>
     </div>
   );

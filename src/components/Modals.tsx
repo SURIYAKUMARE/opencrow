@@ -220,9 +220,9 @@ export const Modals: React.FC = () => {
 
       {/* Global Toast */}
       {toastMessage && (
-        <div role="status" className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-lg border border-[var(--borderColor)] bg-[var(--surfaceBg)] px-4 py-2.5 text-sm font-semibold text-[var(--headingColor)] shadow-lg">
-          <CheckCircle2 className="h-4 w-4 text-[var(--brandMint)]" />
-          {toastMessage}
+        <div role="status" className="oc-toast">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--brandMint)]" />
+          <span>{toastMessage}</span>
         </div>
       )}
     </>

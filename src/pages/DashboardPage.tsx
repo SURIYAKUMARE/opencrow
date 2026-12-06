@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, ArrowUpRight, Bookmark, BookOpen, CalendarDays, ClipboardList, Code2, Database, GraduationCap, MessageSquare, Play, Trophy,
+  ArrowRight, ArrowUpRight, Bookmark, BookOpen, BriefcaseBusiness, CalendarDays, ClipboardList, Code2, Database, FileText, GraduationCap, MessageSquare, Play, Trophy,
 } from 'lucide-react';
 import { usePortal } from '../context/PortalContext';
 import { CHALLENGES, LEARNING_PATHS } from '../data/community';
@@ -23,7 +23,9 @@ const CATEGORY_COLORS = ['var(--chart-blue)', 'var(--chart-teal)', 'var(--chart-
 const PRACTICE_LINKS = [
   { title: 'MCQ practice', detail: 'Quizzes by topic', to: '/challenges', icon: ClipboardList },
   { title: 'Coding practice', detail: 'Write and test solutions', to: '/practice/coding', icon: Code2 },
+  { title: 'Company preparation', detail: 'Track-based interview prep', to: '/interview-questions', icon: BriefcaseBusiness },
   { title: 'SQL practice', detail: 'Query a practice database', to: '/practice/sql', icon: Database },
+  { title: 'Study notes', detail: 'Quick revision & PDFs', to: '/notes', icon: FileText },
 ];
 const TOPIC_GROUPS = Array.from(new Set(TECHNOLOGIES.map((topic) => topic.category))).map((label, index) => ({
   label,

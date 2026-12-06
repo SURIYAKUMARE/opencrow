@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  ArrowUpRight,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -13,9 +14,8 @@ import {
   ThumbsUp,
 } from 'lucide-react';
 import { INTERVIEW_QUESTIONS } from '../data/community';
-import { SourceCards } from '../components/SourceCards';
 import { CatalogSearch } from '../components/CatalogSearch';
-import { useCatalog, usePortal } from '../context/PortalContext';
+import { usePortal } from '../context/PortalContext';
 import { CodeSnippet } from '../components/CodeSnippet';
 
 export const ForumsPage: React.FC = () => {
@@ -302,7 +302,10 @@ export const InterviewQuestionsPage: React.FC = () => {
 
 export const JobsPage: React.FC = () => (
   <div className="oc-workspace-page">
-    <PageHeading title="AI jobs" description="Find current openings on official AI and research career sites." />
-    <SourceCards resources={useCatalog('careers')} action="Browse openings" />
+    <PageHeading title="AI jobs" description="Find current openings on official AI and research career sites.">
+      <Link className="oc-secondary-button" to="/resume">Build resume <ArrowUpRight size={16} aria-hidden="true" /></Link>
+      <Link className="oc-secondary-button" to="/interview-questions">Company prep <ArrowUpRight size={16} aria-hidden="true" /></Link>
+    </PageHeading>
+    <CatalogSearch section="careers" label="Search career portals & openings" action="Browse openings" />
   </div>
 );
