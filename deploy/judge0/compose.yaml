@@ -1,0 +1,91 @@
+x-judge0: &judge0
+  image: judge0/judge0:1.13.1
+  privileged: true
+  restart: unless-stopped
+  logging:
+    # The upstream startup scripts print their environment, including credentials.
+    driver: none
+  environment:
+    AUTHN_TOKEN: ${JUDGE0_AUTH_TOKEN:?Set JUDGE0_AUTH_TOKEN}
+    SECRET_KEY_BASE: ${JUDGE0_SECRET_KEY_BASE:?Set JUDGE0_SECRET_KEY_BASE}
+    POSTGRES_HOST: db
+    POSTGRES_DB: judge0
+    POSTGRES_USER: judge0
+    POSTGRES_PASSWORD: ${JUDGE0_POSTGRES_PASSWORD:?Set JUDGE0_POSTGRES_PASSWORD}
+    REDIS_HOST: redis
+    REDIS_PASSWORD: ${JUDGE0_REDIS_PASSWORD:?Set JUDGE0_REDIS_PASSWORD}
+    JUDGE0_TELEMETRY_ENABLE: "false"
+    ENABLE_BATCHED_SUBMISSIONS: "true"
+    ENABLE_NETWORK: "false"
+    ALLOW_ENABLE_NETWORK: "false"
+    ENABLE_CALLBACKS: "false"
+    ENABLE_ADDITIONAL_FILES: "false"
+    ENABLE_COMPILER_OPTIONS: "false"
+    ENABLE_COMMAND_LINE_ARGUMENTS: "false"
+    COUNT: ${JUDGE0_WORKER_COUNT:-2}
+  networks: [judge]
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  api:
+    <<: *judge0
+
+  workers:
+    <<: *judge0
+    command: ["/api/scripts/workers"]
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: judge0
+      POSTGRES_USER: judge0
+      POSTGRES_PASSWORD: ${JUDGE0_POSTGRES_PASSWORD:?Set JUDGE0_POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "judge0", "-d", "judge0"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    volumes:
+      - database:/var/lib/postgresql/data
+    networks: [judge]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${JUDGE0_REDIS_PASSWORD:?Set JUDGE0_REDIS_PASSWORD}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\""]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -qx PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [judge]
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      JUDGE0_HOSTNAME: ${JUDGE0_HOSTNAME:?Set JUDGE0_HOSTNAME}
+      JUDGE0_AUTH_TOKEN: ${JUDGE0_AUTH_TOKEN:?Set JUDGE0_AUTH_TOKEN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls:/data
+    networks: [edge, judge]
+
+networks:
+  edge:
+  judge:
+    internal: true
+
+volumes:
+  database:
+  tls:

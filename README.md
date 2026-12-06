@@ -53,6 +53,8 @@ OpenCrow does not enforce a per-user run quota. Hosted compiler accounts still a
 
 For Vercel, add the settings to the Production environment and redeploy. Store provider keys as sensitive environment variables.
 
+To host Judge0 separately from the Vercel app, use the [Judge0 deployment files](deploy/judge0/README.md).
+
 The compiler receives the solution and test input. OpenCrow checks the resulting standard output against each expected value and records attempts in the learner's browser. For the native runners, each argument occupies one line and integer lists use spaces. Exercises live in `src/data/coding-exercises.json`.
 
 Published content, account hashes, submissions, preferences, and sessions are stored locally in `.opencrow/workspace.json`. The storage directory is ignored by Git. Set `OPENCROW_DATA_DIR` to use a separate persistent directory. Run one OpenCrow server per local data directory.

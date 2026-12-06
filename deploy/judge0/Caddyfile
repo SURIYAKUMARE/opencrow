@@ -1,0 +1,16 @@
+{$JUDGE0_HOSTNAME} {
+	@batch {
+		path /submissions/batch
+		method GET POST
+	}
+	handle @batch {
+		@authorized header X-Auth-Token {$JUDGE0_AUTH_TOKEN}
+		route {
+			reverse_proxy @authorized api:2358
+			respond 401
+		}
+	}
+	handle {
+		respond 404
+	}
+}
