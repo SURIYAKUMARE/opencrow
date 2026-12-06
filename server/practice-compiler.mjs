@@ -4,8 +4,19 @@ import exercises from '../src/data/coding-exercises.json' with { type: 'json' };
 const languages = new Map([['c', 50], ['cpp', 54], ['python', 71], ['java', 62]]);
 const resultFields = 'token,status,stdout,stderr,compile_output';
 const rapidHost = 'judge0-ce.p.rapidapi.com';
+const jdoodleUrl = 'https://api.jdoodle.com/v1/execute';
+const jdoodleLanguages = new Map([
+  ['c', { language: 'c', versionIndex: '7' }],
+  ['cpp', { language: 'cpp17', versionIndex: '3' }],
+  ['python', { language: 'python3', versionIndex: '6' }],
+  ['java', { language: 'java', versionIndex: '5' }],
+]);
 
 function compilerConnection() {
+  const clientId = process.env.OPENCROW_JDOODLE_CLIENT_ID?.trim();
+  const clientSecret = process.env.OPENCROW_JDOODLE_CLIENT_SECRET?.trim();
+  if (clientId && clientSecret) return { jdoodleCredentials: { clientId, clientSecret } };
+
   const rapidKey = process.env.OPENCROW_JUDGE0_RAPIDAPI_KEY?.trim();
   if (rapidKey) {
     return { endpoint: 'https://' + rapidHost, authHeaders: { 'X-RapidAPI-Host': rapidHost, 'X-RapidAPI-Key': rapidKey } };
@@ -31,7 +42,7 @@ export function preparePracticeRun(input, { fail, field }) {
   const source = field(input, 'source', 10000);
   const connection = compilerConnection();
   if (!connection) fail(503, 'The compiler service is not configured.');
-  return { ...connection, exercise, languageId, source };
+  return { ...connection, exercise, languageId, source, language: input.language };
 }
 
 function encode(value) {
@@ -42,7 +53,7 @@ function decode(value) {
   return typeof value === 'string' ? Buffer.from(value, 'base64').toString('utf8') : '';
 }
 
-export async function runPracticeCompiler({ endpoint, authHeaders, exercise, languageId, source }, fetchImpl = fetch) {
+export async function runPracticeCompiler({ endpoint, authHeaders, exercise, languageId, language, source, jdoodleCredentials }, fetchImpl = fetch) {
   const signal = AbortSignal.timeout(18000);
   const headers = { 'Content-Type': 'application/json', ...authHeaders };
 
@@ -62,6 +73,33 @@ export async function runPracticeCompiler({ endpoint, authHeaders, exercise, lan
   }));
 
   try {
+    if (jdoodleCredentials) {
+      const runtime = jdoodleLanguages.get(language);
+      const results = await Promise.all(testInputs.map(async ({ stdin }) => {
+        const response = await fetchImpl(jdoodleUrl, {
+          method: 'POST', headers, signal, redirect: 'error',
+          body: JSON.stringify({ ...jdoodleCredentials, ...runtime, script: source, stdin }),
+        });
+        if (response.status === 429) return { quotaExceeded: true };
+        if (!response.ok) throw new Error('Compiler service returned an error.');
+        const result = await response.json();
+        if (result?.statusCode === 429) return { quotaExceeded: true };
+        if (result?.statusCode !== 200 || (typeof result.output !== 'string' && typeof result.error !== 'string')) {
+          throw new Error('Invalid compiler result.');
+        }
+        return result;
+      }));
+      if (results.some((result) => result.quotaExceeded)) return { error: 'The compiler has used its daily credits. Try again after they reset.' };
+      return { checks: results.map((result, index) => {
+        const output = result.output?.trim() ?? '';
+        const expected = testInputs[index].expected;
+        const passed = !result.error && result.isExecutionSuccess !== false && result.isCompiled !== false && output === expected;
+        const label = `Test ${index + 1} → ${JSON.stringify(expected)}`;
+        const detail = (result.error || output).slice(0, 500) || 'No output.';
+        return { label, passed, ...(passed ? {} : { detail }) };
+      }) };
+    }
+
     const submitted = await providerRequest('base64_encoded=true', testInputs.map(({ stdin }) => ({
       language_id: languageId,
       source_code: encode(source),

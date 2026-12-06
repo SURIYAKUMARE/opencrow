@@ -44,6 +44,7 @@ Organizers can choose **Run full evaluation** for a submission. A successful ini
 
 OpenCrow includes original exercises and links to the [LeetCode problem catalog](https://leetcode.com/problemset/). JavaScript and SQLite run in browser workers. C, C++, Python, and Java use one of these server configurations:
 
+- **JDoodle:** Set `OPENCROW_JDOODLE_CLIENT_ID` and `OPENCROW_JDOODLE_CLIENT_SECRET`. When both are set, JDoodle takes precedence. Each test case uses one execution credit. [JDoodle Compiler API](https://www.jdoodle.com/docs/api/rest)
 - **Hosted Judge0 CE:** Set `OPENCROW_JUDGE0_RAPIDAPI_KEY` to a key subscribed to [Judge0 CE on RapidAPI](https://rapidapi.com/judge0-official/api/judge0-ce). The key is sent only to the official Judge0 CE RapidAPI host.
 - **Private Judge0 CE:** Set `OPENCROW_JUDGE0_URL` to the HTTPS base URL, and set `OPENCROW_JUDGE0_TOKEN` if that instance requires the default `X-Auth-Token` header. Use an isolated worker with network access disabled, batch API support, and language IDs 50, 54, 71, and 62. [Judge0 CE API documentation](https://ce.judge0.com/docs)
 

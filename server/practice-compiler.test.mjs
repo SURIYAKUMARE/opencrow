@@ -70,3 +70,37 @@ test('compiler provider failures return an actionable error', async () => {
   }, async () => new Response('Private provider details', { status: 502 }));
   assert.match(result.error, /compiler service is unavailable/i);
 });
+
+test('JDoodle maps all four languages and handles case results and daily quota', async (t) => {
+  const names = ['OPENCROW_JDOODLE_CLIENT_ID', 'OPENCROW_JDOODLE_CLIENT_SECRET'];
+  const original = names.map((name) => process.env[name]);
+  t.after(() => names.forEach((name, index) => {
+    if (original[index] === undefined) delete process.env[name];
+    else process.env[name] = original[index];
+  }));
+  for (const name of names) process.env[name] = 'fixture-' + name;
+  for (const [language, apiLanguage, versionIndex] of [
+    ['c', 'c', '7'], ['cpp', 'cpp17', '3'], ['python', 'python3', '6'], ['java', 'java', '5'],
+  ]) {
+    const job = preparePracticeRun({ id: 'count-passes', language, source: 'fixture source' }, { fail, field });
+    assert.ok(job.jdoodleCredentials);
+    const outcome = await runPracticeCompiler(job, async (url, options) => {
+      assert.equal(url, 'https://api.jdoodle.com/v1/execute');
+      assert.equal(options.method, 'POST');
+      assert.equal(options.redirect, 'error');
+      const request = JSON.parse(options.body);
+      assert.equal(request.language, apiLanguage);
+      assert.equal(request.versionIndex, versionIndex);
+      assert.equal(request.clientSecret, process.env.OPENCROW_JDOODLE_CLIENT_SECRET);
+      assert.equal(request.script, 'fixture source');
+      if (request.stdin === '62 88 75\n75\n') return Response.json({ statusCode: 200, output: '2\n' });
+      if (request.stdin === '\n50\n') return Response.json({ statusCode: 200, output: '0\n' });
+      assert.equal(request.stdin, '3 3 2 4\n3\n');
+      return Response.json({ statusCode: 200, output: 'Compiler diagnostic' });
+    });
+    assert.deepEqual(outcome.checks.map(({ passed }) => passed), [true, true, false]);
+    assert.equal(outcome.checks[2].detail, 'Compiler diagnostic');
+    const quota = await runPracticeCompiler(job, async () => new Response(null, { status: 429 }));
+    assert.match(quota.error, /daily credits/);
+  }
+});

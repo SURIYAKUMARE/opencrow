@@ -20,7 +20,7 @@ const COMPILERS = {
   c: { label: 'C', starter: '#include <stdio.h>\n\nint main(void) {\n    // Read input from stdin and print your result.\n    return 0;\n}\n' },
   cpp: { label: 'C++', starter: '#include <iostream>\n#include <sstream>\n#include <string>\n\nint main() {\n    // Read input from stdin and print your result.\n    return 0;\n}\n' },
   python: { label: 'Python', starter: 'import sys\n\n# Read input from sys.stdin and print your result.\n' },
-  java: { label: 'Java', starter: 'import java.io.*;\n\nclass Main {\n    public static void main(String[] args) throws IOException {\n        // Read input from System.in and print your result.\n    }\n}\n' },
+  java: { label: 'Java', starter: 'import java.io.*;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        // Read input from System.in and print your result.\n    }\n}\n' },
 };
 type Compiler = keyof typeof COMPILERS;
 
@@ -188,7 +188,7 @@ function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId:
           <textarea id="practice-source" className="oc-practice-field mt-2 min-h-60 font-mono" spellCheck={false} autoCapitalize="off" maxLength={10000}
             disabled={running} value={source} onChange={(event) => changeSource(event.target.value)} />
           {remoteCompiler && <p className="cc-muted mt-2 text-sm">
-            {practiceCompilerEnabled ? 'Running this solution sends its source code to the configured Judge0 compiler.' : 'The compiler service is not configured. JavaScript runs in your browser.'}
+            {practiceCompilerEnabled ? 'Running this solution sends its source code to the configured compiler service.' : 'The compiler service is not configured. JavaScript runs in your browser.'}
           </p>}
           <div className="mt-3 flex flex-wrap gap-2">
             <button className="oc-dashboard-primary" disabled={running || !source.trim() || (remoteCompiler && !practiceCompilerEnabled)}><Play size={16} aria-hidden="true" />{running ? 'Running…' : 'Run and check'}</button>
