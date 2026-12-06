@@ -224,7 +224,7 @@ export const InterviewQuestionsPage: React.FC = () => {
 
   return (
     <div className="oc-workspace-page">
-      <PageHeading title="Company preparation" description="Prepare for technical screening and review common AI interview questions." />
+      <PageHeading title="AI interview Q&A" description="Review common technical questions about AI systems." />
       <div className="mb-5 grid gap-3 sm:grid-cols-3" aria-label="Interview preparation plan">
         <Link className="oc-metric" to="/practice/coding"><strong>Coding screen</strong><small>Practice writing functions and checking edge cases.</small></Link>
         <Link className="oc-metric" to="/practice/sql"><strong>Data interview</strong><small>Practice joins, filtering, and grouped results.</small></Link>

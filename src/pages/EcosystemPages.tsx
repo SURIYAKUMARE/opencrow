@@ -1,3 +1,4 @@
+import { PracticeQuiz } from '../components/PracticeQuiz';
 import { EmptyState } from '../components/EmptyState';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PageHeading } from '../components/PageHeading';
@@ -261,88 +262,15 @@ export const CertificationPage: React.FC = () => {
 };
 
 export const ChallengesPage: React.FC = () => {
-  const { user, showToast } = usePortal();
-  const { attempts, recordAttempt } = usePracticeActivity(user?.id);
+  const { user } = usePortal();
+  const { attempts } = usePracticeActivity(user?.id);
   const [active, setActive] = useState<SkillChallenge | null>(null);
-  const [picked, setPicked] = useState<Record<number, number>>({});
-  const [done, setDone] = useState(false);
   const [params, setParams] = useSearchParams();
   const topics = Array.from(new Set(CHALLENGES.map((challenge) => challenge.technology))).sort();
   const topic = topics.find((item) => item === params.get('topic')) ?? '';
   const visible = topic ? CHALLENGES.filter((challenge) => challenge.technology === topic) : CHALLENGES;
 
-  if (active) {
-    const score = active.questions.filter((q, i) => picked[i] === q.correctIndex).length;
-    return (
-      <div className="oc-workspace-page oc-workspace-page-narrow">
-        <button
-          type="button"
-          onClick={() => {
-            setActive(null);
-            setDone(false);
-            setPicked({});
-          }}
-          className="mb-4 text-xs font-semibold text-[var(--oc-accent)] hover:underline"
-        >
-          ← Back to MCQ practice
-        </button>
-        <div className="cc-card p-6">
-          <h1 className="oc-page-title">{active.title}</h1>
-          <p className="cc-muted mt-1 text-sm">{active.questions.length} practice questions</p>
-          <div className="mt-5 space-y-4">
-            {active.questions.map((q, idx) => (
-              <div key={idx} className="rounded-lg border border-[var(--borderColor)] p-4">
-                <div className="cc-heading mb-2 text-sm font-bold">{q.question}</div>
-                <div className="space-y-2">
-                  {q.options.map((o, oIdx) => (
-                    <button
-                      key={oIdx}
-                      type="button"
-                      disabled={done}
-                      aria-pressed={picked[idx] === oIdx}
-                      onClick={() => setPicked((p) => ({ ...p, [idx]: oIdx }))}
-                      className={`block w-full rounded-lg border px-3 py-2 text-left text-xs ${
-                        done && oIdx === q.correctIndex
-                          ? 'border-emerald-500 bg-emerald-500/15'
-                          : picked[idx] === oIdx
-                          ? 'border-[var(--oc-accent)] bg-[var(--oc-accent-soft)]'
-                          : 'border-[var(--borderColor)]'
-                      }`}
-                    >
-                      {o}
-                    </button>
-                  ))}
-                </div>
-                {done && <p className="mt-3 text-sm cc-muted">{q.explanation}</p>}
-              </div>
-            ))}
-          </div>
-          {!done ? (
-            <button
-              type="button"
-              disabled={Object.keys(picked).length !== active.questions.length}
-              onClick={() => {
-                setDone(true);
-                recordAttempt({ mode: 'quiz', exercise: active.id, title: active.title, score, total: active.questions.length });
-                showToast('Challenge completed');
-              }}
-              className="mt-5 w-full rounded-lg oc-btn-gradient py-2.5 text-xs font-bold text-white"
-            >
-              Complete Challenge
-            </button>
-          ) : (
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[var(--oc-accent-soft)] p-4 text-sm font-bold text-[var(--oc-accent)]">
-              <p role="status">Scored {score} of {active.questions.length}</p>
-              <div className="flex flex-wrap gap-2">
-                <button className="oc-secondary-button" type="button" onClick={() => { setPicked({}); setDone(false); }}>Retry quiz</button>
-                <Link className="oc-secondary-button" to="/practice/activity">View activity</Link>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
+  if (active) return <PracticeQuiz key={active.id} active={active} onBack={() => setActive(null)} />;
 
   return (
     <div className="oc-workspace-page">

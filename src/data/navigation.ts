@@ -19,7 +19,7 @@ export const PRIMARY_NAV: NavLinkItem[] = [
 
 export const MORE_MENU_ITEMS: NavLinkItem[] = [
   { label: 'AI Workshops & Learn', to: '/learn', description: 'Hands-on AI project labs & guided tracks' },
-  { label: 'AI Interview Q&A', to: '/interview-questions', description: 'LLM, RAG, MLOps & AI agent interview prep' },
+  { label: 'AI Interview Q&A', to: '/interview-questions/ai', description: 'LLM, RAG, MLOps & AI agent interview prep' },
   { label: 'AI Certifications', to: '/certification', description: 'Free verifiable AI engineering exams' },
   { label: 'AI Skill Challenges', to: '/challenges', description: 'Timed AI quizzes & community badges' },
   { label: 'AI Tech Jobs', to: '/jobs', description: 'AI Engineer, GenAI & MLOps roles worldwide' },
@@ -73,7 +73,7 @@ export const FOOTER_COLUMNS: { title: string; links: NavLinkItem[] }[] = [
       { label: 'AI Workshops & Learn', to: '/learn' },
       { label: 'Free AI Ebooks', to: '/ebooks' },
       { label: 'AI Knowledge & Ethics', to: '/ai-knowledge' },
-      { label: 'AI Interview Questions', to: '/interview-questions' },
+      { label: 'AI Interview Questions', to: '/interview-questions/ai' },
     ],
   },
   {

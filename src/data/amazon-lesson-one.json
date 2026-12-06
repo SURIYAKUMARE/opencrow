@@ -1,0 +1,644 @@
+[
+  {
+    "id": "amazon-l1-quiet-deliveries",
+    "title": "Count quiet delivery windows",
+    "topic": "Arrays",
+    "difficulty": "Easy",
+    "parameters": "loads, limit",
+    "prompt": "A depot marks a window as quiet when its recorded load is strictly below limit. Count quiet windows after the first reading, and count one only when the immediately preceding reading was at or above the limit.",
+    "constraints": [
+      "0 ≤ loads.length ≤ 100,000.",
+      "Loads and limit are integers between 0 and 1,000,000."
+    ],
+    "tests": [
+      {
+        "args": [
+          [
+            8,
+            3,
+            2,
+            6,
+            1
+          ],
+          5
+        ],
+        "expected": 2,
+        "explanation": "The pairs 8 → 3 and 6 → 1 both cross below the limit."
+      },
+      {
+        "args": [
+          [
+            2,
+            3,
+            4
+          ],
+          5
+        ],
+        "expected": 0,
+        "explanation": "Every reading is below the limit, so no reading starts a new quiet window."
+      }
+    ],
+    "solution": {
+      "explanation": "Scan from the second reading. Each qualifying pair marks the boundary from a busy window to a quiet one.",
+      "time": "O(n)",
+      "space": "O(1)",
+      "code": "function solve(loads, limit) {\n    let count = 0;\n    for (let i = 1; i < loads.length; i++) {\n      if (loads[i - 1] >= limit && loads[i] < limit) count++;\n    }\n    return count;\n  }"
+    }
+  },
+  {
+    "id": "amazon-l1-carousel-checkpoint",
+    "title": "Read a carousel checkpoint",
+    "topic": "Arrays",
+    "difficulty": "Easy",
+    "parameters": "slots, moves, position",
+    "prompt": "A carousel rotates left by moves positions. Return the value now at zero-based position. If the carousel is empty, return -1.",
+    "constraints": [
+      "0 ≤ slots.length ≤ 100,000.",
+      "Moves is an integer between 0 and 1,000,000,000. Position is valid when the list is nonempty."
+    ],
+    "tests": [
+      {
+        "args": [
+          [
+            40,
+            50,
+            60,
+            70
+          ],
+          1,
+          2
+        ],
+        "expected": 70,
+        "explanation": "After one left rotation the value at index 2 is 70."
+      },
+      {
+        "args": [
+          [
+            4,
+            9,
+            2
+          ],
+          7,
+          0
+        ],
+        "expected": 9,
+        "explanation": "Seven left rotations of three slots reduce to one, putting 9 first."
+      }
+    ],
+    "solution": {
+      "explanation": "A left rotation places the item at position + moves in the chosen position. Take the remainder to wrap around without moving the array.",
+      "time": "O(1)",
+      "space": "O(1)",
+      "code": "function solve(slots, moves, position) {\n    return slots.length ? slots[(position + moves) % slots.length] : -1;\n  }"
+    }
+  },
+  {
+    "id": "amazon-l1-badge-transitions",
+    "title": "Count badge transitions",
+    "topic": "Strings",
+    "difficulty": "Easy",
+    "parameters": "badges",
+    "prompt": "A sequence of badges is written as lowercase letters. Return the number of positions where the badge differs from the previous badge.",
+    "constraints": [
+      "0 ≤ badges.length ≤ 100,000.",
+      "Badges contains only lowercase ASCII letters."
+    ],
+    "tests": [
+      {
+        "args": [
+          "aabcccaa"
+        ],
+        "expected": 3,
+        "explanation": "The transitions are a → b, b → c, and c → a."
+      },
+      {
+        "args": [
+          "zzzz"
+        ],
+        "expected": 0,
+        "explanation": "Every badge matches its predecessor."
+      }
+    ],
+    "solution": {
+      "explanation": "Compare adjacent characters. The first character has no predecessor and is never counted.",
+      "time": "O(n)",
+      "space": "O(1)",
+      "code": "function solve(badges) {\n    let count = 0;\n    for (let i = 1; i < badges.length; i++) if (badges[i] !== badges[i - 1]) count++;\n    return count;\n  }"
+    }
+  },
+  {
+    "id": "amazon-l1-matching-label-edges",
+    "title": "Match label edges",
+    "topic": "Strings",
+    "difficulty": "Easy",
+    "parameters": "label",
+    "prompt": "Compare the first and last letters, then the second and second-to-last letters, continuing toward the middle. Return the number of matching mirrored pairs. An unpaired middle letter does not count.",
+    "constraints": [
+      "0 ≤ label.length ≤ 100,000.",
+      "Label contains lowercase ASCII letters."
+    ],
+    "tests": [
+      {
+        "args": [
+          "abxda"
+        ],
+        "expected": 1,
+        "explanation": "Only the outside pair a and a matches."
+      },
+      {
+        "args": [
+          "radar"
+        ],
+        "expected": 2,
+        "explanation": "The r pair and a pair match. The middle d does not count."
+      }
+    ],
+    "solution": {
+      "explanation": "Move indexes inward from both ends. Count equal characters until the indexes meet or cross.",
+      "time": "O(n)",
+      "space": "O(1)",
+      "code": "function solve(label) {\n    let count = 0;\n    for (let left = 0, right = label.length - 1; left < right; left++, right--) {\n      if (label[left] === label[right]) count++;\n    }\n    return count;\n  }"
+    }
+  },
+  {
+    "id": "amazon-l1-repeat-order-stamps",
+    "title": "Recover the second stamp",
+    "topic": "Hash maps",
+    "difficulty": "Easy",
+    "parameters": "stamps",
+    "prompt": "Scan order stamps left to right. Return the zero-based index where any value occurs for the second time. Return -1 if every stamp is distinct.",
+    "constraints": [
+      "0 ≤ stamps.length ≤ 100,000.",
+      "Each stamp is an integer between -1,000,000 and 1,000,000."
+    ],
+    "tests": [
+      {
+        "args": [
+          [
+            8,
+            3,
+            5,
+            3,
+            8
+          ]
+        ],
+        "expected": 3,
+        "explanation": "Stamp 3 repeats first, at index 3."
+      },
+      {
+        "args": [
+          [
+            7,
+            4,
+            0
+          ]
+        ],
+        "expected": -1,
+        "explanation": "All stamps are distinct."
+      }
+    ],
+    "solution": {
+      "explanation": "Keep a set of already-seen values. The first lookup that succeeds identifies the second occurrence encountered earliest.",
+      "time": "O(n) expected",
+      "space": "O(n)",
+      "code": "function solve(stamps) {\n    const seen = new Set();\n    for (let i = 0; i < stamps.length; i++) {\n      if (seen.has(stamps[i])) return i;\n      seen.add(stamps[i]);\n    }\n    return -1;\n  }"
+    }
+  },
+  {
+    "id": "amazon-l1-stockroom-match",
+    "title": "Measure stockroom overlap",
+    "topic": "Hash maps",
+    "difficulty": "Easy",
+    "parameters": "shelf, request",
+    "prompt": "Each item ID on shelf may fulfill at most one matching request. Return the total number of requests you can fulfill, including duplicates when stock is available.",
+    "constraints": [
+      "Each list has at most 100,000 IDs.",
+      "IDs are integers between -1,000,000 and 1,000,000."
+    ],
+    "tests": [
+      {
+        "args": [
+          [
+            1,
+            1,
+            2
+          ],
+          [
+            1,
+            2,
+            2,
+            1
+          ]
+        ],
+        "expected": 3,
+        "explanation": "Two copies of 1 and one copy of 2 fill three requests."
+      },
+      {
+        "args": [
+          [
+            9
+          ],
+          [
+            5,
+            5
+          ]
+        ],
+        "expected": 0,
+        "explanation": "The requested ID is absent."
+      }
+    ],
+    "solution": {
+      "explanation": "Count available units per ID. Each request with a positive count consumes one unit.",
+      "time": "O(n + m) expected",
+      "space": "O(n)",
+      "code": "function solve(shelf, request) {\n    const stock = new Map();\n    for (const id of shelf) stock.set(id, (stock.get(id) ?? 0) + 1);\n    let count = 0;\n    for (const id of request) {\n      const available = stock.get(id) ?? 0;\n      if (available) {\n        count++;\n        stock.set(id, available - 1);\n      }\n    }\n    return count;\n  }"
+    }
+  },
+  {
+    "id": "amazon-l1-sorted-ticket-pair",
+    "title": "Pair two sorted tickets",
+    "topic": "Two pointers",
+    "difficulty": "Easy",
+    "parameters": "prices, target",
+    "prompt": "Prices are sorted in nondecreasing order. Return 1 if two distinct positions hold prices that sum to target, otherwise return 0.",
+    "constraints": [
+      "0 ≤ prices.length ≤ 100,000.",
+      "Prices and target are integers with absolute value at most 1,000,000."
+    ],
+    "tests": [
+      {
+        "args": [
+          [
+            2,
+            5,
+            6,
+            10
+          ],
+          11
+        ],
+        "expected": 1,
+        "explanation": "Prices 5 and 6 make 11."
+      },
+      {
+        "args": [
+          [
+            4
+          ],
+          8
+        ],
+        "expected": 0,
+        "explanation": "A single ticket cannot be used twice."
+      }
+    ],
+    "solution": {
+      "explanation": "Start at opposite ends. Increase the left index when the sum is too small, and decrease the right index when it is too large.",
+      "time": "O(n)",
+      "space": "O(1)",
+      "code": "function solve(prices, target) {\n    let left = 0;\n    let right = prices.length - 1;\n    while (left < right) {\n      const total = prices[left] + prices[right];\n      if (total === target) return 1;\n      if (total < target) left++;\n      else right--;\n    }\n    return 0;\n  }"
+    }
+  },
+  {
+    "id": "amazon-l1-undo-transfer-log",
+    "title": "Read a transfer undo log",
+    "topic": "Stacks",
+    "difficulty": "Easy",
+    "parameters": "operations",
+    "prompt": "Read the operations left to right. A nonnegative integer pushes that value onto the stack. A -1 pops the most recent value if one exists. Return the top value at the end, or -1 for an empty stack.",
+    "constraints": [
+      "0 ≤ operations.length ≤ 100,000.",
+      "Each operation is -1 or an integer between 0 and 1,000,000."
+    ],
+    "tests": [
+      {
+        "args": [
+          [
+            8,
+            3,
+            -1,
+            6
+          ]
+        ],
+        "expected": 6,
+        "explanation": "Undo removes 3, and 6 becomes the new top."
+      },
+      {
+        "args": [
+          [
+            -1,
+            9,
+            -1
+          ]
+        ],
+        "expected": -1,
+        "explanation": "The leading undo is ignored. The final undo removes 9."
+      }
+    ],
+    "solution": {
+      "explanation": "Use a stack to store the transfers that have not been undone. Ignore undo operations when the stack is empty.",
+      "time": "O(n)",
+      "space": "O(n)",
+      "code": "function solve(operations) {\n    const stack = [];\n    for (const value of operations) {\n      if (value === -1) stack.pop();\n      else stack.push(value);\n    }\n    return stack.length ? stack[stack.length - 1] : -1;\n  }"
+    }
+  },
+  {
+    "id": "amazon-l1-team-leaf-count",
+    "title": "Count teams without reports",
+    "topic": "Trees",
+    "difficulty": "Easy",
+    "parameters": "parents",
+    "prompt": "Each index is a team in a rooted tree. Team 0 has parent -1. For every other team, parents[i] gives its direct parent. Return the number of teams with no children.",
+    "constraints": [
+      "0 ≤ parents.length ≤ 100,000.",
+      "Nonempty input describes one valid tree rooted at 0. Empty input has zero leaves."
+    ],
+    "tests": [
+      {
+        "args": [
+          [
+            -1,
+            0,
+            0,
+            2
+          ]
+        ],
+        "expected": 2,
+        "explanation": "Teams 1 and 3 have no children."
+      },
+      {
+        "args": [
+          [
+            -1
+          ]
+        ],
+        "expected": 1,
+        "explanation": "The root is the only team and has no children."
+      }
+    ],
+    "solution": {
+      "explanation": "Mark every node that appears as a parent. Each unmarked node is a leaf.",
+      "time": "O(n)",
+      "space": "O(n)",
+      "code": "function solve(parents) {\n    const hasChild = new Set(parents.slice(1));\n    return parents.length - hasChild.size;\n  }"
+    }
+  },
+  {
+    "id": "amazon-l1-credit-window-count",
+    "title": "Count target credit windows",
+    "topic": "Hash maps",
+    "difficulty": "Medium",
+    "parameters": "deltas, target",
+    "prompt": "Count nonempty contiguous windows of balance changes whose total equals target. Negative changes are allowed.",
+    "constraints": [
+      "0 ≤ deltas.length ≤ 100,000.",
+      "Each change and target is an integer with absolute value at most 1,000,000."
+    ],
+    "tests": [
+      {
+        "args": [
+          [
+            2,
+            -2,
+            2
+          ],
+          2
+        ],
+        "expected": 3,
+        "explanation": "The first and last single readings and the entire list each total 2."
+      },
+      {
+        "args": [
+          [
+            0,
+            0
+          ],
+          0
+        ],
+        "expected": 3,
+        "explanation": "Both single readings and their two-reading window total 0."
+      }
+    ],
+    "solution": {
+      "explanation": "Track how often each prefix sum has occurred. If the current prefix is p, each earlier prefix equal to p - target begins a valid window. Seed zero for windows starting at index 0.",
+      "time": "O(n) expected",
+      "space": "O(n)",
+      "code": "function solve(deltas, target) {\n    const counts = new Map([[0, 1]]);\n    let prefix = 0;\n    let windows = 0;\n    for (const delta of deltas) {\n      prefix += delta;\n      windows += counts.get(prefix - target) ?? 0;\n      counts.set(prefix, (counts.get(prefix) ?? 0) + 1);\n    }\n    return windows;\n  }"
+    }
+  },
+  {
+    "id": "amazon-l1-label-repair-window",
+    "title": "Find the longest repairable label run",
+    "topic": "Strings",
+    "difficulty": "Medium",
+    "parameters": "labels, repairs",
+    "prompt": "Change at most repairs characters. Return the longest contiguous substring you can make consist of a single letter.",
+    "constraints": [
+      "0 ≤ labels.length ≤ 100,000.",
+      "Labels contains lowercase ASCII letters. Repairs is a nonnegative integer at most labels.length."
+    ],
+    "tests": [
+      {
+        "args": [
+          "aaabaa",
+          1
+        ],
+        "expected": 6,
+        "explanation": "Repairing b makes all six letters equal."
+      },
+      {
+        "args": [
+          "abac",
+          1
+        ],
+        "expected": 3,
+        "explanation": "The prefix aba can become aaa with one repair."
+      }
+    ],
+    "solution": {
+      "explanation": "Maintain a sliding window and counts for the alphabet. Shrink the window when its length minus the largest letter count exceeds the repair budget.",
+      "time": "O(26n)",
+      "space": "O(26)",
+      "code": "function solve(labels, repairs) {\n    const counts = Array(26).fill(0);\n    let best = 0;\n    let left = 0;\n    for (let right = 0; right < labels.length; right++) {\n      counts[labels.charCodeAt(right) - 97]++;\n      while (right - left + 1 - Math.max(...counts) > repairs) {\n        counts[labels.charCodeAt(left) - 97]--;\n        left++;\n      }\n      best = Math.max(best, right - left + 1);\n    }\n    return best;\n  }"
+    }
+  },
+  {
+    "id": "amazon-l1-tight-delivery-span",
+    "title": "Find the tightest delivery span",
+    "topic": "Two pointers",
+    "difficulty": "Medium",
+    "parameters": "loads, target",
+    "prompt": "Return the minimum length of a contiguous window whose total load is at least target. Return 0 if no window qualifies.",
+    "constraints": [
+      "0 ≤ loads.length ≤ 100,000. Each load is a positive integer at most 1,000,000.",
+      "Target is a positive integer at most 1,000,000,000."
+    ],
+    "tests": [
+      {
+        "args": [
+          [
+            2,
+            4,
+            1,
+            5
+          ],
+          6
+        ],
+        "expected": 2,
+        "explanation": "The windows [2,4] and [1,5] both qualify with length 2."
+      },
+      {
+        "args": [
+          [
+            1,
+            2
+          ],
+          6
+        ],
+        "expected": 0,
+        "explanation": "Even the entire list falls short of 6."
+      }
+    ],
+    "solution": {
+      "explanation": "Expand a window until it meets the target. Positive loads let you shorten it from the left while it still qualifies, checking each valid length.",
+      "time": "O(n)",
+      "space": "O(1)",
+      "code": "function solve(loads, target) {\n    let left = 0;\n    let total = 0;\n    let best = Infinity;\n    for (let right = 0; right < loads.length; right++) {\n      total += loads[right];\n      while (total >= target) {\n        best = Math.min(best, right - left + 1);\n        total -= loads[left++];\n      }\n    }\n    return best === Infinity ? 0 : best;\n  }"
+    }
+  },
+  {
+    "id": "amazon-l1-upgrade-wait-total",
+    "title": "Sum waits for equipment upgrades",
+    "topic": "Stacks",
+    "difficulty": "Medium",
+    "parameters": "ratings",
+    "prompt": "For each equipment rating, find the next strictly larger rating to its right. Add the distance to that index, or add 0 if no larger rating follows.",
+    "constraints": [
+      "0 ≤ ratings.length ≤ 100,000.",
+      "Each rating is an integer with absolute value at most 1,000,000."
+    ],
+    "tests": [
+      {
+        "args": [
+          [
+            2,
+            1,
+            4,
+            3
+          ]
+        ],
+        "expected": 3,
+        "explanation": "The first two ratings wait 2 and 1 slots. The final two never see a larger value."
+      },
+      {
+        "args": [
+          [
+            5,
+            5,
+            5
+          ]
+        ],
+        "expected": 0,
+        "explanation": "Equal ratings are never upgrades."
+      }
+    ],
+    "solution": {
+      "explanation": "Maintain a stack of unresolved indexes with nonincreasing ratings. When a larger rating arrives, pop all smaller ratings and add their distances.",
+      "time": "O(n)",
+      "space": "O(n)",
+      "code": "function solve(ratings) {\n    const waiting = [];\n    let total = 0;\n    for (let i = 0; i < ratings.length; i++) {\n      while (waiting.length && ratings[waiting[waiting.length - 1]] < ratings[i]) total += i - waiting.pop();\n      waiting.push(i);\n    }\n    return total;\n  }"
+    }
+  },
+  {
+    "id": "amazon-l1-quietest-trunk",
+    "title": "Find the busiest tree level",
+    "topic": "Trees",
+    "difficulty": "Medium",
+    "parameters": "parents",
+    "prompt": "Return the largest number of teams at any depth of a rooted reporting tree. The root is at depth 0. Return 0 for an empty tree.",
+    "constraints": [
+      "0 ≤ parents.length ≤ 100,000.",
+      "For nonempty input, parents[0] is -1 and the other entries describe one valid rooted tree. Parent indexes need not come first."
+    ],
+    "tests": [
+      {
+        "args": [
+          [
+            -1,
+            0,
+            0,
+            1,
+            2,
+            2
+          ]
+        ],
+        "expected": 3,
+        "explanation": "The level sizes are 1, 2, and 3."
+      },
+      {
+        "args": [
+          [
+            -1,
+            0,
+            1,
+            2
+          ]
+        ],
+        "expected": 1,
+        "explanation": "This tree is a chain, so every level has one team."
+      }
+    ],
+    "solution": {
+      "explanation": "Build lists of children, then expand one level at a time from the root. Track the largest level size.",
+      "time": "O(n)",
+      "space": "O(n)",
+      "code": "function solve(parents) {\n    if (!parents.length) return 0;\n    const children = Array.from({ length: parents.length }, () => []);\n    for (let i = 1; i < parents.length; i++) children[parents[i]].push(i);\n    let level = [0];\n    let best = 0;\n    while (level.length) {\n      best = Math.max(best, level.length);\n      const next = [];\n      for (const node of level) for (const child of children[node]) next.push(child);\n      level = next;\n    }\n    return best;\n  }"
+    }
+  },
+  {
+    "id": "amazon-l1-tree-report-route",
+    "title": "Measure the route between two teams",
+    "topic": "Trees",
+    "difficulty": "Medium",
+    "parameters": "parents, start, end",
+    "prompt": "In a rooted reporting tree, return the number of edges on the unique route between two given teams. The route can move to parents or children.",
+    "constraints": [
+      "1 ≤ parents.length ≤ 100,000.",
+      "Parents describes a valid tree rooted at 0 with parents[0] = -1. Start and end are valid indexes."
+    ],
+    "tests": [
+      {
+        "args": [
+          [
+            -1,
+            0,
+            0,
+            1,
+            2
+          ],
+          3,
+          4
+        ],
+        "expected": 4,
+        "explanation": "The route 3 → 1 → 0 → 2 → 4 uses four edges."
+      },
+      {
+        "args": [
+          [
+            -1,
+            0,
+            1
+          ],
+          1,
+          2
+        ],
+        "expected": 1,
+        "explanation": "Team 1 is the direct parent of team 2."
+      }
+    ],
+    "solution": {
+      "explanation": "Record the distance from start to every ancestor. Walk upward from end to the first recorded ancestor, then add the two distances.",
+      "time": "O(h)",
+      "space": "O(h)",
+      "code": "function solve(parents, start, end) {\n    const fromStart = new Map();\n    for (let node = start, steps = 0; node !== -1; node = parents[node], steps++) fromStart.set(node, steps);\n    for (let node = end, steps = 0; node !== -1; node = parents[node], steps++) {\n      if (fromStart.has(node)) return steps + fromStart.get(node);\n    }\n    return -1;\n  }"
+    }
+  }
+]

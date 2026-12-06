@@ -1,8 +1,15 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import codingCatalog from '../src/data/coding-exercises.json' with { type: 'json' };
+import amazonLesson from '../src/data/amazon-lesson-one.json' with { type: 'json' };
+import amazonHiddenTests from './amazon-lesson-one-tests.json' with { type: 'json' };
+import companyCoding from '../src/data/company-coding-practice.json' with { type: 'json' };
+import companyHiddenTests from './company-coding-tests.json' with { type: 'json' };
+import { gradeJavaScript } from '../src/data/javascript-practice.mjs';
 
 const languages = new Map([['c', 50], ['cpp', 54], ['python', 71], ['java', 62]]);
 const resultFields = 'token,status,stdout,stderr,compile_output';
+const companyExercises = [...amazonLesson, ...Object.values(companyCoding).flat()];
+const privateCompanyTests = { ...amazonHiddenTests, ...companyHiddenTests };
 const rapidHost = 'judge0-ce.p.rapidapi.com';
 const jdoodleUrl = 'https://api.jdoodle.com/v1/execute';
 const oneCompilerUrl = 'https://api.onecompiler.com/v1/run';
@@ -41,16 +48,20 @@ export function practiceCompilerConfigured() {
 }
 
 export function preparePracticeRun(input, { fail, field }) {
-  const exercise = codingCatalog.exercises.find((item) => item.id === input.id);
+  const companyExercise = companyExercises.find((item) => item.id === input.id);
+  const exercise = companyExercise ?? codingCatalog.exercises.find((item) => item.id === input.id);
+  const localJavaScript = Boolean(companyExercise) && input.language === 'javascript';
   const languageId = languages.get(input.language);
-  if (!exercise || !languageId) fail(400, 'Choose a supported language and exercise.');
+  if (!exercise || (!languageId && !localJavaScript)) fail(400, 'Choose a supported language and exercise.');
   if (input.intent !== undefined && input.intent !== 'sample' && input.intent !== 'full') {
     fail(400, 'Choose sample tests or the full test suite.');
   }
   const source = field(input, 'source', 10000);
-  const connection = compilerConnection();
+  const connection = localJavaScript ? {} : compilerConnection();
   if (!connection) fail(503, 'The compiler service is not configured.');
-  return { ...connection, exercise, languageId, source, language: input.language, intent: input.intent ?? 'full' };
+  const intent = input.intent ?? 'full';
+  const tests = companyExercise && intent === 'full' ? [...exercise.tests, ...privateCompanyTests[exercise.id]] : exercise.tests;
+  return { ...connection, exercise: { ...exercise, tests }, languageId, source, language: input.language, intent, localJavaScript, privateTests: Boolean(companyExercise) };
 }
 
 function encode(value) {
@@ -62,7 +73,7 @@ function decode(value) {
 }
 
 export async function runPracticeCompiler({
-  endpoint, authHeaders, exercise, languageId, language, source, jdoodleCredentials, oneCompilerKey, intent,
+  endpoint, authHeaders, exercise, languageId, language, source, jdoodleCredentials, oneCompilerKey, intent, localJavaScript, privateTests,
 }, fetchImpl = fetch) {
   const signal = AbortSignal.timeout(18000);
   const headers = { 'Content-Type': 'application/json', ...authHeaders };
@@ -83,8 +94,13 @@ export async function runPracticeCompiler({
     expected: String(expected),
   }));
   const testLabel = (index) => 'Test ' + (index + 1) + (index < codingCatalog.sampleCount ? ' → ' + JSON.stringify(testInputs[index].expected) : '');
+  const canShowDetails = (index) => !privateTests || index < codingCatalog.sampleCount;
 
   try {
+    if (localJavaScript) {
+      const { checks } = await gradeJavaScript(source, tests, codingCatalog.sampleCount);
+      return { checks: checks.map((check, index) => canShowDetails(index) ? check : { label: check.label, passed: check.passed }) };
+    }
     if (oneCompilerKey) {
       const response = await fetchImpl(oneCompilerUrl, {
         method: 'POST', headers: { ...headers, 'X-API-Key': oneCompilerKey }, signal, redirect: 'error',
@@ -113,7 +129,7 @@ export async function runPracticeCompiler({
         const passed = !exception && output === expected;
         const label = testLabel(index);
         const diagnostic = [exception, stderr, output].find((value) => typeof value === 'string' && value.trim());
-        return { label, passed, ...(passed ? {} : { detail: diagnostic?.slice(0, 500) || 'No output.' }) };
+        return { label, passed, ...(!passed && canShowDetails(index) ? { detail: diagnostic?.slice(0, 500) || 'No output.' } : {}) };
       }) };
     }
 
@@ -140,7 +156,7 @@ export async function runPracticeCompiler({
         const passed = !result.error && result.isExecutionSuccess !== false && result.isCompiled !== false && output === expected;
         const label = testLabel(index);
         const detail = (result.error || output).slice(0, 500) || 'No output.';
-        return { label, passed, ...(passed ? {} : { detail }) };
+        return { label, passed, ...(!passed && canShowDetails(index) ? { detail } : {}) };
       }) };
     }
 
@@ -173,7 +189,7 @@ export async function runPracticeCompiler({
           const detail = (decode(result.compile_output) || decode(result.stderr) || output).slice(0, 500);
           const passed = result.status.id === 3 && output === testInputs[index].expected;
           const fallback = result.status.id === 5 ? 'Time limit exceeded.' : result.status.id === 3 ? 'No output.' : 'The program could not run.';
-          return { label: testLabel(index), passed, ...(passed ? {} : { detail: detail || fallback }) };
+          return { label: testLabel(index), passed, ...(!passed && canShowDetails(index) ? { detail: detail || fallback } : {}) };
         }) };
       }
       await delay(600, undefined, { signal });

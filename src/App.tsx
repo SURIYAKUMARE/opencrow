@@ -12,6 +12,7 @@ import { AdminPage } from './pages/AdminPage';
 import { HackathonsPage } from './pages/HackathonsPage';
 import { CertificatePage } from './pages/CertificatePage';
 import { PracticeActivityPage, PracticeEditor, ResumeBuilderPage, StudyNotesPage } from './pages/PracticePages';
+import { CompanyPreparationPage, CompanyQuestionPage, CompanyTrackPage } from './pages/CompanyPreparationPages';
 import { EventsPage } from './pages/EventsPage';
 import { CommunitiesPage, KnowledgePage } from './pages/KnowledgePages';
 import { ArticleDetailPage } from './pages/ArticleDetailPage';
@@ -197,7 +198,12 @@ function PortalRoutes() {
           <Route path="/events" element={<EventsPage />} />
           <Route path="/hackathons" element={<HackathonsPage />} />
           <Route path="/hackathons/:id" element={<HackathonsPage />} />
-          <Route path="/interview-questions" element={<InterviewQuestionsPage />} />
+          <Route path="/interview-questions" element={<CompanyPreparationPage />} />
+          <Route path="/interview-questions/ai" element={<InterviewQuestionsPage />} />
+          <Route path="/interview-questions/:company" element={<CompanyTrackPage />} />
+          <Route path="/interview-questions/:company/question/:questionId" element={<CompanyQuestionPage />} />
+          <Route path="/interview-questions/:company/lesson-1" element={<CompanyTrackPage lesson />} />
+          <Route path="/interview-questions/:company/lesson-1/question/:questionId" element={<CompanyQuestionPage lesson />} />
           <Route path="/jobs" element={<JobsPage />} />
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/certification" element={<CertificationPage />} />

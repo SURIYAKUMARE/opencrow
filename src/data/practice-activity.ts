@@ -33,17 +33,32 @@ function snapshot(key: string) {
   }
 }
 
-function parseAttempts(value: string): PracticeAttempt[] {
-  try {
-    const items: unknown = JSON.parse(value);
-    if (!Array.isArray(items)) return [];
-    return items.filter((item): item is PracticeAttempt => item && Object.prototype.hasOwnProperty.call(PRACTICE_MODES, item.mode)
+function validAttempts(items: unknown): PracticeAttempt[] {
+  if (!Array.isArray(items)) return [];
+  return items.filter((item): item is PracticeAttempt => item && Object.prototype.hasOwnProperty.call(PRACTICE_MODES, item.mode)
       && typeof item.exercise === 'string' && typeof item.title === 'string'
       && typeof item.at === 'string' && Number.isFinite(Date.parse(item.at))
       && Number.isInteger(item.score) && Number.isInteger(item.total)
       && item.score >= 0 && item.total > 0 && item.score <= item.total);
+}
+
+function bestAttempts(items: PracticeAttempt[]) {
+  const best = new Map<string, PracticeAttempt>();
+  for (const item of items) {
+    const key = item.mode + ':' + item.exercise;
+    const existing = best.get(key);
+    if (!existing || item.score * existing.total > existing.score * item.total) best.set(key, item);
+  }
+  return [...best.values()];
+}
+
+function parseActivity(value: string) {
+  try {
+    const saved = JSON.parse(value);
+    const attempts = validAttempts(Array.isArray(saved) ? saved : saved?.attempts);
+    return { attempts, best: bestAttempts([...attempts, ...validAttempts(saved?.best)]) };
   } catch {
-    return [];
+    return { attempts: [], best: [] };
   }
 }
 
@@ -51,10 +66,15 @@ export function usePracticeActivity(userId?: string) {
   const key = userId ? 'opencrow-practice:' + userId : '';
   const stored = useSyncExternalStore(subscribe, () => snapshot(key), () => '');
   return {
-    attempts: parseAttempts(stored),
+    ...parseActivity(stored),
     recordAttempt(attempt: Omit<PracticeAttempt, 'at'>) {
       if (!key) return;
-      const next = JSON.stringify([{ ...attempt, at: new Date().toISOString() }, ...parseAttempts(snapshot(key))].slice(0, 100));
+      const current = parseActivity(snapshot(key));
+      const entry = { ...attempt, at: new Date().toISOString() };
+      const next = JSON.stringify({
+        attempts: [entry, ...current.attempts].slice(0, 100),
+        best: bestAttempts([entry, ...current.best]),
+      });
       try {
         localStorage.setItem(key, next);
         memory.delete(key);

@@ -32,6 +32,33 @@ export const SQL_EXERCISES = [
   },
 ];
 
+export const COMPANY_SQL_EXERCISES = [
+  {
+    id: 'microsoft-course-best', title: 'Find each course’s highest score', topic: 'Aggregation',
+    prompt: 'Return each course title and its highest score, ordered by course ID. Include courses with no attempts, using NULL for their score.',
+    starter: 'SELECT courses.title, MAX(attempts.score) AS best_score\nFROM courses\n',
+    answer: 'SELECT courses.title, MAX(attempts.score) AS best_score FROM courses LEFT JOIN attempts ON attempts.course_id = courses.id GROUP BY courses.id ORDER BY courses.id',
+    example: 'Python | 84\nStatistics | 91\nWeb development | NULL',
+    explanation: 'A left join retains courses with no attempts. Group by course ID and use MAX to select the highest score in each group.',
+  },
+  {
+    id: 'amazon-repeat-attempts', title: 'Find courses with repeat attempts', topic: 'Aggregation',
+    prompt: 'Return each course title and its number of attempts only when the course has at least two attempts. Order the rows by course ID.',
+    starter: 'SELECT courses.title, COUNT(attempts.id) AS total\nFROM courses\n',
+    answer: 'SELECT courses.title, COUNT(attempts.id) AS total FROM courses JOIN attempts ON attempts.course_id = courses.id GROUP BY courses.id HAVING COUNT(attempts.id) >= 2 ORDER BY courses.id',
+    example: 'Python | 3\nStatistics | 2',
+    explanation: 'Join attempts to courses, then group by course ID. HAVING filters the aggregated counts after grouping.',
+  },
+  {
+    id: 'tcs-score-range', title: 'Find attempts in a score range', topic: 'Filtering',
+    prompt: 'Return attempt IDs and scores from 70 through 85, inclusive. List the rows by score ascending, then by attempt ID ascending.',
+    starter: 'SELECT id, score\nFROM attempts\n',
+    answer: 'SELECT id, score FROM attempts WHERE score BETWEEN 70 AND 85 ORDER BY score, id',
+    example: '1 | 72\n4 | 77\n3 | 84',
+    explanation: 'BETWEEN includes both endpoints. The second ORDER BY column sets a stable order when scores match.',
+  },
+];
+
 export const STUDY_NOTES = [
   { title: 'Choosing a data structure', subject: 'Programming', points: ['Use a set for fast membership checks when duplicates do not matter.', 'Use a map to count frequencies or associate a value with each key.', 'Use an array when order and indexed access are central to the problem.'] },
   { title: 'SQL joins and grouping', subject: 'Databases', points: ['An inner join returns matching pairs. A left join keeps each row on the left, even without a match.', 'COUNT(column) skips NULL values. COUNT(*) counts rows.', 'WHERE filters rows before grouping. HAVING filters groups after aggregation.'] },

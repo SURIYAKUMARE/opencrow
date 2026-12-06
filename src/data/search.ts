@@ -73,7 +73,7 @@ const CATALOG: SearchResult[] = [
   })),
   ...INTERVIEW_QUESTIONS.map((item): SearchResult => ({
     id: item.id, group: 'interview', title: item.question, detail: item.technology,
-    to: '/interview-questions', keywords: [item.level, item.answer],
+    to: '/interview-questions/ai', keywords: [item.level, item.answer],
   })),
   ...LEARNING_PATHS.map((item): SearchResult => ({
     id: item.id, group: 'learning', title: item.title, detail: item.description, to: '/learn?track=' + item.id,

@@ -19,18 +19,33 @@ export const WORKSPACE_NAV = [
     links: [
       { label: 'Workshops & events', to: '/events', icon: CalendarDays },
       { label: 'Hackathons', to: '/hackathons', icon: Trophy },
+      { label: 'Practice activity', to: '/practice/activity', icon: Award },
     ],
   },
   {
     label: 'Practice',
     icon: ClipboardList,
     links: [
-      { label: 'MCQ practice', to: '/challenges', icon: ClipboardList },
-      { label: 'Coding practice', to: '/practice/coding', icon: Code2 },
-      { label: 'Projects', to: '/articles', icon: Box },
-      { label: 'Company preparation', to: '/interview-questions', icon: BriefcaseBusiness },
-      { label: 'SQL practice', to: '/practice/sql', icon: Database },
-      { label: 'Practice activity', to: '/practice/activity', icon: Award },
+      { label: 'MCQ', to: '/challenges', icon: ClipboardList },
+      { label: 'Coding Practice', to: '/practice/coding', icon: Code2 },
+      { label: 'Project', to: '/articles', icon: Box },
+      { label: 'Company Preparation', to: '/interview-questions', icon: BriefcaseBusiness },
+      { label: 'SQL Practice', to: '/practice/sql', icon: Database },
+    ],
+  },
+  {
+    label: 'Learning Resources',
+    icon: BookOpen,
+    links: [
+      { label: 'Notes', to: '/notes', icon: FileText },
+    ],
+  },
+  {
+    label: 'Career',
+    icon: BriefcaseBusiness,
+    links: [
+      { label: 'Resume', to: '/resume', icon: FileText },
+      { label: 'Jobs', to: '/jobs', icon: Compass },
     ],
   },
   {
@@ -46,7 +61,6 @@ export const WORKSPACE_NAV = [
     label: 'Library',
     icon: BookOpen,
     links: [
-      { label: 'Study notes', to: '/notes', icon: FileText },
       { label: 'Ebooks', to: '/ebooks', icon: BookOpen },
       { label: 'Videos', to: '/videos', icon: Video },
       { label: 'AI knowledge & ethics', to: '/ai-knowledge', icon: Globe },
@@ -63,14 +77,6 @@ export const WORKSPACE_NAV = [
       { label: 'AI communities', to: '/communities', icon: Globe },
       { label: 'Leaderboard', to: '/members', icon: Users },
       { label: 'Project ideas', to: '/ideas', icon: Sparkles },
-    ],
-  },
-  {
-    label: 'Careers',
-    icon: BriefcaseBusiness,
-    links: [
-      { label: 'Resume builder', to: '/resume', icon: FileText },
-      { label: 'AI jobs', to: '/jobs', icon: Compass },
     ],
   },
 ];

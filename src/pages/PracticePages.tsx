@@ -3,8 +3,10 @@ import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, CheckCircle2, CircleX, Download, Play, RotateCcw, Send } from 'lucide-react';
 import { PageHeading } from '../components/PageHeading';
-import { CODING_EXERCISES, CODING_SAMPLE_COUNT, SQL_EXERCISES, STUDY_NOTES } from '../data/practice';
+import { CODING_EXERCISES, CODING_SAMPLE_COUNT, COMPANY_SQL_EXERCISES, SQL_EXERCISES, STUDY_NOTES } from '../data/practice';
 import type { PracticeRunIntent } from '../data/practice';
+import { COMPANY_CODING_EXERCISES, COMPANY_QUESTIONS, companyQuestionPath } from '../data/company-prep';
+import type { CompanyQuestion } from '../data/company-prep';
 import { ALGOTUTOR_NOTES, ALGOTUTOR_NOTES_PORTAL } from '../data/algotutor';
 import { PRACTICE_MODES, usePracticeActivity } from '../data/practice-activity';
 import type { PracticeMode } from '../data/practice-activity';
@@ -31,18 +33,27 @@ function codingStarter(parameters: string, language: Compiler) {
     : COMPILERS[language].starter;
 }
 
-export function PracticeEditor({ mode }: { mode: 'code' | 'sql' }) {
+type PracticeEditorProps = {
+  mode: 'code' | 'sql';
+  question?: CompanyQuestion;
+  backTo?: string;
+  trackLabel?: string;
+};
+
+export function PracticeEditor({ mode, question, backTo, trackLabel }: PracticeEditorProps) {
   const [params] = useSearchParams();
-  return <PracticeSession key={mode + ':' + (params.get('exercise') ?? '')} mode={mode} initialId={params.get('exercise')} />;
+  const initialId = question?.id ?? params.get('exercise');
+  return <PracticeSession key={mode + ':' + (initialId ?? '')} mode={mode} initialId={initialId}
+    question={question} backTo={backTo} trackLabel={trackLabel} />;
 }
 
-function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId: string | null }) {
+function PracticeSession({ mode, initialId, question, backTo, trackLabel }: PracticeEditorProps & { initialId: string | null }) {
   const { user, practiceCompilerEnabled, runPracticeCompiler } = usePortal();
-  const { attempts, recordAttempt } = usePracticeActivity(user?.id);
+  const { best, recordAttempt } = usePracticeActivity(user?.id);
   const [language, setLanguage] = useState<Compiler>('javascript');
   const exercises = mode === 'code'
-    ? CODING_EXERCISES.map((exercise) => ({ ...exercise, starter: codingStarter(exercise.parameters, language) }))
-    : SQL_EXERCISES;
+    ? (question ? COMPANY_CODING_EXERCISES : CODING_EXERCISES).map((exercise) => ({ ...exercise, starter: codingStarter(exercise.parameters, language) }))
+    : question ? COMPANY_SQL_EXERCISES : SQL_EXERCISES;
   const [id, setId] = useState(exercises.find((exercise) => exercise.id === initialId)?.id ?? exercises[0].id);
   const exercise = exercises.find((item) => item.id === id) ?? exercises[0];
   const [search, setSearch] = useState('');
@@ -53,9 +64,13 @@ function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId:
   const draftKey = id + ':' + language;
   const source = drafts[draftKey] ?? exercise.starter;
   const remoteCompiler = mode === 'code' && language !== 'javascript';
+  const companyCoding = question?.type === 'code' ? COMPANY_CODING_EXERCISES.find((item) => item.id === id) : undefined;
+  const companySql = mode === 'sql' && question ? COMPANY_SQL_EXERCISES.find((item) => item.id === id) : undefined;
   const examples = 'tests' in exercise ? exercise.tests.slice(0, CODING_SAMPLE_COUNT) : [];
   const [result, setResult] = useState<(PracticeResult & { intent: PracticeRunIntent }) | null>(null);
   const [running, setRunning] = useState<PracticeRunIntent | null>(null);
+  const [hasRun, setHasRun] = useState(false);
+  const attempted = hasRun || best.some((attempt) => attempt.mode === mode && attempt.exercise === id);
   const runDisabled = Boolean(running) || !source.trim() || (remoteCompiler && !practiceCompilerEnabled);
   const active = useRef<{ worker: Worker; timeout: number } | null>(null);
   const remoteRun = useRef<AbortController | null>(null);
@@ -84,6 +99,7 @@ function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId:
   function showResult(next: PracticeResult, intent: PracticeRunIntent) {
     setRunning(null);
     setResult({ ...next, intent });
+    if (next.checks?.length) setHasRun(true);
     if (intent === 'full' && next.checks?.length) recordAttempt({
       mode, exercise: id, title: exercise.title,
       score: next.checks.filter((check) => check.passed).length, total: next.checks.length,
@@ -94,7 +110,7 @@ function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId:
     if (active.current || remoteRun.current || runDisabled) return;
     setResult(null);
     setRunning(intent);
-    if (remoteCompiler) {
+    if (remoteCompiler || (companyCoding && intent === 'full')) {
       const controller = new AbortController();
       remoteRun.current = controller;
       void runPracticeCompiler({ id, language, source, intent }, controller.signal)
@@ -133,38 +149,48 @@ function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId:
 
   return (
     <div className="oc-workspace-page">
-      <PageHeading title={mode === 'code' ? 'Coding practice' : 'SQL practice'}
-        description={mode === 'code' ? 'Run sample tests as you work. Submit to run the full suite and save your score.' : 'Write SQLite queries against a fresh practice database.'}>
+      {backTo && <Link className="oc-text-link mb-4 inline-flex" to={backTo}>{question?.lesson ? '← Back to Lesson 1' : '← Back to track'}</Link>}
+      <PageHeading title={question?.title ?? (mode === 'code' ? 'Coding practice' : 'SQL practice')}
+        description={trackLabel ?? (mode === 'code' ? 'Run sample tests as you work. Submit to run the full suite and save your score.' : 'Write SQLite queries against a fresh practice database.')}>
         <Link className="oc-secondary-button" to="/practice/activity">Practice activity <ArrowUpRight size={16} aria-hidden="true" /></Link>
       </PageHeading>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(230px,1fr)_minmax(0,2fr)]">
         <section className="oc-panel min-w-0 p-5" aria-labelledby="practice-task">
-          {mode === 'code' && (
+          {!question && mode === 'code' && (
             <label className="cc-heading mb-4 grid gap-2 text-sm font-semibold">
               Find an exercise
               <input type="search" className="oc-practice-field font-normal" value={search}
                 placeholder="Search by title or topic" onChange={(event) => setSearch(event.target.value)} />
             </label>
           )}
-          <label className="cc-heading block text-sm font-semibold" htmlFor="practice-exercise">Exercise</label>
-          <select id="practice-exercise" className="oc-practice-field mt-2" disabled={Boolean(running)} value={id} onChange={(event) => select(event.target.value)}>
-            {!visibleExercises.some((item) => item.id === id) && <option value={id}>{exercise.title} · Current</option>}
-            {topics.map((topic) => (
-              <optgroup key={topic} label={topic}>
-                {visibleExercises.filter((item) => item.topic === topic).map((item) => {
-                  const solved = attempts.some((attempt) => attempt.mode === mode && attempt.exercise === item.id && attempt.score === attempt.total);
-                  return <option key={item.id} value={item.id}>{item.title}{solved ? ' · Solved' : ''}</option>;
-                })}
-              </optgroup>
-            ))}
-          </select>
-          {mode === 'code' && (
-            <p className="cc-muted mt-2 text-xs" role="status">
-              {query ? `${visibleExercises.length} of ${exercises.length} exercises` : `${exercises.length} exercises`}
-            </p>
+          {!question && (
+            <>
+              <label className="cc-heading block text-sm font-semibold" htmlFor="practice-exercise">Exercise</label>
+              <select id="practice-exercise" className="oc-practice-field mt-2" disabled={Boolean(running)} value={id} onChange={(event) => select(event.target.value)}>
+                {!visibleExercises.some((item) => item.id === id) && <option value={id}>{exercise.title} · Current</option>}
+                {topics.map((topic) => (
+                  <optgroup key={topic} label={topic}>
+                    {visibleExercises.filter((item) => item.topic === topic).map((item) => {
+                      const solved = best.some((attempt) => attempt.mode === mode && attempt.exercise === item.id && attempt.score === attempt.total);
+                      return <option key={item.id} value={item.id}>{item.title}{solved ? ' · Solved' : ''}</option>;
+                    })}
+                  </optgroup>
+                ))}
+              </select>
+              {mode === 'code' && (
+                <p className="cc-muted mt-2 text-xs" role="status">
+                  {query ? `${visibleExercises.length} of ${exercises.length} exercises` : `${exercises.length} exercises`}
+                </p>
+              )}
+            </>
           )}
-          <h2 className="cc-heading mt-5 text-lg font-bold" id="practice-task">{exercise.title}</h2>
+          {question && <p className="oc-category-tag">{question.topic} · {question.difficulty}</p>}
+          <h2 className="cc-heading mt-5 text-lg font-bold" id="practice-task">{question ? 'Problem statement' : exercise.title}</h2>
           <p className="cc-muted mt-2 text-sm leading-6">{exercise.prompt}</p>
+          {companyCoding && <div className="mt-4 text-sm">
+            <h3 className="cc-heading font-semibold">Constraints</h3>
+            <ul className="cc-muted mt-1 list-disc space-y-1 pl-5">{companyCoding.constraints.map((constraint) => <li key={constraint}>{constraint}</li>)}</ul>
+          </div>}
           {mode === 'sql' && (
             <details className="mt-4 text-sm">
               <summary className="cursor-pointer font-semibold">Database tables and rows</summary>
@@ -189,12 +215,17 @@ function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId:
                       </pre>
                       <p className="mt-1">Expected output: <code>{expected === '' ? '(empty output)' : String(expected)}</code></p>
                     </> : <code className="break-words">solve({args.map((arg) => JSON.stringify(arg)).join(', ')}) → {JSON.stringify(expected)}</code>}
+                    {companyCoding && <p className="mt-1">{companyCoding.tests[index].explanation}</p>}
                   </li>
                 ))}
               </ol>
             </div>
           )}
-          {mode === 'code' && (
+          {companySql && <div className="mt-4 text-sm">
+            <h3 className="cc-heading font-semibold">Example result</h3>
+            <pre className="oc-field mt-2 overflow-auto whitespace-pre-wrap p-3">{companySql.example}</pre>
+          </div>}
+          {!question && mode === 'code' && (
             <a className="oc-text-link mt-5 inline-flex items-center gap-1 text-sm" href="https://leetcode.com/problemset/" target="_blank" rel="noreferrer">
               Browse problems on LeetCode <ArrowUpRight size={15} aria-hidden="true" />
             </a>
@@ -263,6 +294,14 @@ function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId:
           </div>
         </form>
       </div>
+      {(companyCoding || companySql) && <section className="oc-panel mt-4 p-5" aria-label="Reference solution">
+        {attempted ? <details>
+          <summary className="cursor-pointer font-semibold">Reveal solution and explanation</summary>
+          <p className="cc-muted mt-3 text-sm leading-6">{companyCoding?.solution.explanation ?? companySql?.explanation}</p>
+          {companyCoding && <p className="cc-muted mt-2 text-sm">Time {companyCoding.solution.time} · Space {companyCoding.solution.space}</p>}
+          <pre className="oc-field mt-3 overflow-auto p-3 text-sm"><code>{companyCoding?.solution.code ?? companySql?.answer}</code></pre>
+        </details> : <p className="cc-muted text-sm">Attempt the problem to unlock its reference solution.</p>}
+      </section>}
     </div>
   );
 }
@@ -296,7 +335,8 @@ export function PracticeActivityPage() {
               <thead><tr><th scope="col">Exercise</th><th scope="col">Type</th><th scope="col">Score</th><th scope="col">Completed</th></tr></thead>
               <tbody>
                 {visible.map((attempt, index) => {
-                  const to = attempt.mode === 'quiz' ? '/challenges#' + attempt.exercise
+                  const companyQuestion = COMPANY_QUESTIONS.find((question) => question.id === attempt.exercise && question.type === attempt.mode);
+                  const to = companyQuestion ? companyQuestionPath(companyQuestion) : attempt.mode === 'quiz' ? '/challenges#' + attempt.exercise
                     : '/practice/' + (attempt.mode === 'code' ? 'coding' : 'sql') + '?exercise=' + encodeURIComponent(attempt.exercise);
                   return (
                     <tr key={attempt.at + ':' + index}>

@@ -1,0 +1,169 @@
+{
+  "microsoft-idle-deployments": [
+    {
+      "args": [
+        []
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          0
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          2,
+          0,
+          0
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": 4
+    }
+  ],
+  "microsoft-folder-visibility": [
+    {
+      "args": [
+        [
+          -1
+        ],
+        []
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -1,
+          2,
+          0,
+          2
+        ],
+        [
+          1
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          -1,
+          0,
+          1,
+          2
+        ],
+        [
+          1,
+          3,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          -1,
+          0,
+          0
+        ],
+        []
+      ],
+      "expected": 3
+    }
+  ],
+  "tcs-batch-recount": [
+    {
+      "args": [
+        [],
+        10
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          0
+        ],
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          0,
+          0
+        ],
+        0
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          9,
+          9,
+          8
+        ],
+        9
+      ],
+      "expected": 2
+    }
+  ],
+  "tcs-reconciliation-window": [
+    {
+      "args": [
+        []
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        [
+          0
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        [
+          5,
+          0,
+          0,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        [
+          -3,
+          1,
+          2,
+          -2,
+          2
+        ]
+      ],
+      "expected": 5
+    }
+  ]
+}
