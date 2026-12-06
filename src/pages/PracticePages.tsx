@@ -114,7 +114,9 @@ function PracticeSession({ mode, initialId }: { mode: 'code' | 'sql'; initialId:
         active.current = null;
         showResult(next, intent);
       }
-      const timeout = window.setTimeout(() => finish({ error: 'The run timed out. Check for long-running loops or queries and try again.' }), 8000);
+      // The JavaScript engine loads WebAssembly on the first run; each test has its own execution limit.
+      const timeout = window.setTimeout(() => finish({ error: 'The run timed out. Try again or check for long-running loops or queries.' }),
+        mode === 'code' ? 18000 : 8000);
       active.current = { worker, timeout };
       worker.onmessage = ({ data }: MessageEvent<PracticeResult>) => finish(data);
       worker.onerror = () => finish({ error: 'The practice runner could not start. Refresh the page and try again.' });
