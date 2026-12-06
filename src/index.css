@@ -600,7 +600,20 @@ html { scrollbar-color: color-mix(in srgb, var(--oc-accent) 34%, var(--oc-divide
   .oc-home-hero-actions { justify-content: center; margin-top: 17px; }
 }
 @media (max-width: 620px) {
-  .oc-partner-logos { --partner-width: calc((100% - var(--partner-gap)) / 2); }
+  .oc-partner-logos {
+    --partner-gap: 12px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    margin-inline: -6px;
+  }
+  .oc-partner-logos li { grid-column: span 2; }
+  .oc-partner-logos li:last-child:nth-child(odd) { grid-column: 2 / span 2; }
+  .oc-partner-logo {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    height: clamp(104px, 31vw, 148px);
+    padding: 4px;
+  }
   .oc-landing-brand { width: min(58vw, 290px); }
 }
 .oc-secondary-button {
