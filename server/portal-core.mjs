@@ -11,6 +11,7 @@ import { evaluateRepository } from './repository-evaluation.mjs';
 import { deliverHackathonEmail, finishHackathonEmail } from './hackathon-mail.mjs';
 import { communityEventSnapshot, writeCommunityEvent } from './community-events.mjs';
 import { practiceCompilerConfigured, preparePracticeRun, runPracticeCompiler } from './practice-compiler.mjs';
+import { readLearningPath, writeLearningPath } from './learning-path.mjs';
 
 const derive = promisify(scrypt);
 const sessionDuration = 8 * 60 * 60 * 1000;
@@ -28,7 +29,7 @@ const deletedAuthorName = 'Deleted member';
 export const ALLOWED_API_ACTIONS = new Set([
   'workspace', 'sign-in', 'auth-otp-send', 'auth-otp-verify', 'sign-out', 'post', 'thread',
   'comment', 'reply', 'idea', 'idea-vote', 'like', 'bookmark', 'inquiry', 'admin', 'hackathon', 'community-event', 'certificate-verify',
-  'profile', 'password-change', 'account-delete', 'practice-run',
+  'profile', 'password-change', 'account-delete', 'practice-run', 'learning-path',
 ]);
 
 function fail(status, message, headers) {
@@ -67,7 +68,7 @@ function initials(name) {
 
 const SIGNED_OUT_WORKSPACE = {
   user: null, authors: {}, posts: [], threads: [], ideas: [], likedIds: [], bookmarkedIds: [], inquiries: [],
-  catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null, users: [], hackathons: [], communityEvents: [],
+  catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null, users: [], hackathons: [], communityEvents: [], technologyPath: [],
   emailAuthEnabled: false,
 };
 
@@ -116,6 +117,7 @@ function snapshot(store, account) {
     user: { id: account.id, name, handle: '@' + account.username, role: account.role, initials: initials(name) },
     authors, posts, threads, ideas: store.ideas.filter((idea) => !idea.hidden),
     likedIds: preferences.likes ?? [], bookmarkedIds: (preferences.bookmarks ?? []).filter((id) => posts.some((post) => post.id === id)),
+    technologyPath: readLearningPath(preferences),
     inquiries: isAdmin ? store.inquiries : [],
     settings: store.settings,
     catalog: store.catalog.filter((item) => isAdmin || !store.hiddenCatalogIds.includes(item.id)),
@@ -274,6 +276,7 @@ function findVisibleRecord(records, id) {
 }
 
 function writeAction(action, store, account, input) {
+  if (action === 'learning-path') return writeLearningPath(store.preferences[account.id] ??= {}, input, fail);
   if (action === 'profile') {
     account.profile = {
       name: field(input, 'name', 100),

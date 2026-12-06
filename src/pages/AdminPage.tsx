@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, Inbox, MessageSquare, Plus, Settings2, ShieldCheck, Users } from 'lucide-react';
+import { BookOpen, CalendarDays, GraduationCap, Inbox, MessageSquare, Plus, Settings2, ShieldCheck, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { EmptyState } from '../components/EmptyState';
@@ -8,6 +8,7 @@ import { AdminControls } from '../components/AdminControls';
 import { UserManagement } from '../components/UserManagement';
 import { HackathonAdmin } from '../components/HackathonAdmin';
 import { CommunityEventAdmin } from '../components/CommunityEventAdmin';
+import { LearningPath } from '../components/LearningPath';
 
 const INQUIRY_LABELS = { contact: 'Contact', consulting: 'Consulting', bug: 'Bug report' };
 const ADMIN_SECTIONS = [
@@ -17,6 +18,7 @@ const ADMIN_SECTIONS = [
   { id: 'admin-catalog', label: 'Resource catalog', icon: BookOpen },
   { id: 'admin-moderation', label: 'Moderation', icon: ShieldCheck },
   { id: 'admin-inbox', label: 'Inbox', icon: Inbox },
+  { id: 'admin-learning', label: 'My learning path', icon: GraduationCap },
 ] as const;
 
 export function AdminPage() {
@@ -72,6 +74,7 @@ export function AdminPage() {
         ))}
       </nav>
       <div className="oc-admin-content">
+        {activeSection === 'admin-learning' && <LearningPath id="admin-learning" />}
         <div hidden={activeSection !== 'admin-users'}><UserManagement /></div>
         {programsOpen && <nav className="oc-program-nav" aria-label="Program type">
           <Link to="/admin#admin-events" aria-current={activeSection === 'admin-events' ? 'location' : undefined}>Workshops & events</Link>

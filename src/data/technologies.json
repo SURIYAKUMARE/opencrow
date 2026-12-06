@@ -1,0 +1,213 @@
+[
+  {
+    "slug": "ai-agents-mcp",
+    "name": "AI Agents & MCP",
+    "category": "AI & Data",
+    "description": "Autonomous tool-calling agents, Model Context Protocol (MCP) servers, state machines, and human-in-the-loop workflows.",
+    "badgeColor": "var(--oc-crimson)",
+    "featuredTopics": [
+      "MCP Servers",
+      "Tool Calling",
+      "Multi-Agent",
+      "Agent Memory",
+      "Guardrails"
+    ]
+  },
+  {
+    "slug": "llms-foundation-models",
+    "name": "LLMs & Reasoning",
+    "category": "AI & Data",
+    "description": "Reasoning models, chain-of-thought architectures, structured JSON outputs, context caching, and distillation.",
+    "badgeColor": "#67F5DC",
+    "featuredTopics": [
+      "Reasoning Models",
+      "Structured Outputs",
+      "Function Calling",
+      "Distillation"
+    ]
+  },
+  {
+    "slug": "rag-vector-search",
+    "name": "RAG & Vector Search",
+    "category": "AI & Data",
+    "description": "Hybrid BM25 + vector retrieval, GraphRAG, semantic chunking, cross-encoder rerankers, and citation grounding.",
+    "badgeColor": "#0086DC",
+    "featuredTopics": [
+      "Hybrid Search",
+      "GraphRAG",
+      "Reranking",
+      "Qdrant & pgvector",
+      "Chunking"
+    ]
+  },
+  {
+    "slug": "langgraph-crewai",
+    "name": "LangGraph & CrewAI",
+    "category": "Languages & Frameworks",
+    "description": "Stateful agent graphs, durable execution, supervisor-worker agent teams, and Microsoft Agent Framework.",
+    "badgeColor": "var(--oc-deep-crimson)",
+    "featuredTopics": [
+      "LangGraph",
+      "CrewAI",
+      "AutoGen",
+      "Checkpointing",
+      "Workflows"
+    ]
+  },
+  {
+    "slug": "pytorch-deep-learning",
+    "name": "PyTorch & Fine-Tuning",
+    "category": "AI & Data",
+    "description": "QLoRA & LoRA fine-tuning, DPO alignment, custom transformer layers, and synthetic dataset generation.",
+    "badgeColor": "#F59E0B",
+    "featuredTopics": [
+      "PyTorch 2.x",
+      "LoRA / QLoRA",
+      "DPO Alignment",
+      "Synthetic Data"
+    ]
+  },
+  {
+    "slug": "azure-ai-foundry",
+    "name": "Azure AI Foundry",
+    "category": "Cloud & DevOps",
+    "description": "Enterprise model catalogs, prompt flow, agent evaluation studio, AI Search, and responsible AI content filters.",
+    "badgeColor": "#0EA5E9",
+    "featuredTopics": [
+      "Model Catalog",
+      "AI Search",
+      "Eval Studio",
+      "Content Safety"
+    ]
+  },
+  {
+    "slug": "openai-anthropic-apis",
+    "name": "OpenAI & Claude APIs",
+    "category": "Languages & Frameworks",
+    "description": "Responses API, Realtime WebRTC streaming, prompt caching, batch inference, and computer-use agents.",
+    "badgeColor": "#10B981",
+    "featuredTopics": [
+      "Realtime API",
+      "Prompt Caching",
+      "Computer Use",
+      "Batch API"
+    ]
+  },
+  {
+    "slug": "prompt-eval-engineering",
+    "name": "AI Evals & Observability",
+    "category": "Architecture & Security",
+    "description": "LLM-as-a-judge harnesses, RAGAS groundedness metrics, OpenTelemetry AI traces, and CI/CD regression gates.",
+    "badgeColor": "var(--oc-burgundy)",
+    "featuredTopics": [
+      "LLM-as-Judge",
+      "Groundedness",
+      "OpenTelemetry",
+      "CI/CD Evals"
+    ]
+  },
+  {
+    "slug": "mlops-model-serving",
+    "name": "MLOps & vLLM Serving",
+    "category": "Cloud & DevOps",
+    "description": "High-throughput vLLM & TensorRT-LLM serving, continuous batching, GPU autoscaling on Kubernetes, and quantization.",
+    "badgeColor": "#3B82F6",
+    "featuredTopics": [
+      "vLLM",
+      "TensorRT-LLM",
+      "Kubernetes GPUs",
+      "FP8 Quantization"
+    ]
+  },
+  {
+    "slug": "computer-vision",
+    "name": "Computer Vision & VLMs",
+    "category": "AI & Data",
+    "description": "Vision-Language Models (VLMs), real-time object detection, OCR document parsing, and video understanding.",
+    "badgeColor": "#EC4899",
+    "featuredTopics": [
+      "Vision-Language",
+      "Document OCR",
+      "YOLO / SAM",
+      "Video Analytics"
+    ]
+  },
+  {
+    "slug": "local-edge-llms",
+    "name": "Local & Edge AI",
+    "category": "Web & Mobile",
+    "description": "Running Ollama, llama.cpp, ONNX Runtime, and WebGPU models privately on laptops, phones, and edge gateways.",
+    "badgeColor": "#14B8A6",
+    "featuredTopics": [
+      "Ollama",
+      "llama.cpp",
+      "WebGPU",
+      "ONNX Runtime"
+    ]
+  },
+  {
+    "slug": "voice-multimodal-ai",
+    "name": "Voice & Multimodal AI",
+    "category": "Web & Mobile",
+    "description": "Sub-300ms voice agents with WebRTC, Whisper ASR, neural TTS, and real-time audio-visual copilots.",
+    "badgeColor": "#F97316",
+    "featuredTopics": [
+      "WebRTC Voice",
+      "Speech-to-Speech",
+      "Whisper",
+      "Live Avatars"
+    ]
+  },
+  {
+    "slug": "ai-security-red-teaming",
+    "name": "AI Security & Red-Teaming",
+    "category": "Architecture & Security",
+    "description": "Defending against indirect prompt injection, data exfiltration, OWASP Top 10 for LLMs, and sandboxed tool execution.",
+    "badgeColor": "#EF4444",
+    "featuredTopics": [
+      "Prompt Injection",
+      "OWASP LLM",
+      "Sandbox Isolation",
+      "PII Redaction"
+    ]
+  },
+  {
+    "slug": "python-ai",
+    "name": "Python AI Stack",
+    "category": "Languages & Frameworks",
+    "description": "FastAPI AI backends, PydanticAI, asyncio streaming, uv packaging, and Hugging Face transformers.",
+    "badgeColor": "#EAB308",
+    "featuredTopics": [
+      "PydanticAI",
+      "FastAPI",
+      "Transformers",
+      "Async Streaming"
+    ]
+  },
+  {
+    "slug": "typescript-ai-ui",
+    "name": "TypeScript & Generative UI",
+    "category": "Web & Mobile",
+    "description": "Vercel AI SDK, streaming React server components, Copilot UIs, and interactive agentic canvases.",
+    "badgeColor": "#38BDF8",
+    "featuredTopics": [
+      "AI SDK",
+      "Generative UI",
+      "SSE Streaming",
+      "Agent Canvas"
+    ]
+  },
+  {
+    "slug": "sql-vector-dbs",
+    "name": "Vector & AI Databases",
+    "category": "AI & Data",
+    "description": "pgvector, SQL Server native vectors, Qdrant, Milvus, and hybrid sparse-dense retrieval pipelines.",
+    "badgeColor": "var(--oc-pink)",
+    "featuredTopics": [
+      "pgvector",
+      "Qdrant",
+      "SQL Vector",
+      "HNSW Tuning"
+    ]
+  }
+]

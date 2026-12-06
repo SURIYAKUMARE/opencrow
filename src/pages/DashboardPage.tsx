@@ -10,6 +10,7 @@ import { TECHNOLOGIES } from '../data/content';
 import { sessionDate } from '../data/community-events';
 import { practicePath, usePracticeActivity } from '../data/practice-activity';
 import { readPracticeDrafts } from '../data/practice-drafts';
+import { LearningPath } from '../components/LearningPath';
 
 const CONTENT_KINDS = [
   { kind: 'article', section: 'projects', label: 'Projects & guides', to: '/articles', color: 'var(--chart-blue)' },
@@ -119,6 +120,8 @@ export const DashboardPage: React.FC = () => {
             ))}
           </div>
         </section>
+
+        <LearningPath />
 
         <div className="oc-dashboard-grid">
           <section className="oc-panel" aria-labelledby="library-heading">

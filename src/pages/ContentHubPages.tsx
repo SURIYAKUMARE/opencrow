@@ -17,6 +17,7 @@ import { ContentKind } from '../types/portal';
 import { isAdministrator, useCatalog, usePortal } from '../context/PortalContext';
 import { PostCard } from '../components/PostCard';
 import { SourceCards } from '../components/SourceCards';
+import { learningPathHref } from '../components/LearningPath';
 
 const CURATED_FEEDS = {
   article: { section: 'projects', heading: 'Hands-on projects', action: 'Open project' },
@@ -232,12 +233,14 @@ export function SearchPage() {
 }
 
 export function SavedResourcesPage() {
-  const { user, posts, bookmarkedIds, setAuthModalOpen } = usePortal();
+  const { user, posts, bookmarkedIds, setAuthModalOpen, technologyPath } = usePortal();
   const saved = posts.filter((post) => bookmarkedIds.includes(post.id));
 
   return (
     <div className="oc-workspace-page">
-      <PageHeading title="Saved resources" />
+      <PageHeading title="Saved resources">
+        {user && <Link className="oc-secondary-button" to={learningPathHref(user.role)}>Saved technology hubs ({technologyPath.length})</Link>}
+      </PageHeading>
       {!user ? (
         <EmptyState icon={Bookmark} title="Sign in to view saved resources">
           <button type="button" className="oc-secondary-button" onClick={() => setAuthModalOpen(true)}>Sign in</button>

@@ -5,6 +5,7 @@ import type { CommunityEvent } from '../types/community-event';
 import { catalogResources } from '../data/library';
 import type { CatalogEntry, CatalogSection } from '../data/library';
 import type { PracticeRunIntent } from '../data/practice';
+import type { LearningPathChange, LearningPathStep } from '../types/learning-path';
 
 export type AccountRole = 'user' | 'admin' | 'superadmin';
 type AuthEntryMode = 'password' | 'register';
@@ -71,6 +72,7 @@ interface Workspace {
   ideas: IdeaItem[];
   likedIds: string[];
   bookmarkedIds: string[];
+  technologyPath: LearningPathStep[];
   inquiries: Inquiry[];
   catalog: CatalogEntry[];
   hiddenCatalogIds: string[];
@@ -117,6 +119,7 @@ interface PortalContextValue extends Workspace {
   voteIdea: (id: string) => void;
   toggleLike: (id: string) => void;
   toggleBookmark: (id: string) => void;
+  updateLearningPath: (change: LearningPathChange) => Promise<boolean>;
   submitInquiry: (input: Pick<Inquiry, 'category' | 'subject' | 'message' | 'email'>) => Promise<boolean>;
   authModalMode: AuthEntryMode | null;
   setAuthModalOpen: (open: boolean, mode?: AuthEntryMode) => void;
@@ -136,7 +139,7 @@ interface PortalContextValue extends Workspace {
 const PortalContext = createContext<PortalContextValue | null>(null);
 const EMPTY_WORKSPACE: Workspace = {
   user: null, authors: {}, posts: [], threads: [], ideas: [], likedIds: [], bookmarkedIds: [], inquiries: [],
-  catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null, users: [], hackathons: [], communityEvents: [],
+  catalog: [], hiddenCatalogIds: [], settings: {}, moderation: null, users: [], hackathons: [], communityEvents: [], technologyPath: [],
   emailAuthEnabled: false,
 };
 
@@ -297,7 +300,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   return (
     <PortalContext.Provider value={{
-      ...workspace, theme, setThemeMode, loadingWorkspace, signIn, sendAuthOtp, verifyAuthOtp, resetPassword, signOut,
+      ...workspace, technologyPath: workspace.technologyPath ?? [], theme, setThemeMode, loadingWorkspace, signIn, sendAuthOtp, verifyAuthOtp, resetPassword, signOut,
       updateProfile: (profile) => mutate<ProfileDetails>('profile', profile),
       changePassword: (input) => mutate<{ ok: boolean }>('password-change', input),
       deleteAccount: (input) => mutate<{ ok: boolean }>('account-delete', input),
@@ -310,6 +313,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       voteIdea: (id) => { void perform('idea-vote', { id }); },
       toggleLike: (id) => { void perform('like', { id }); },
       toggleBookmark: (id) => { void perform('bookmark', { id }); },
+      updateLearningPath: (change) => perform('learning-path', change),
       submitInquiry: (input) => perform('inquiry', input),
       adminAction: (operation, fields) => perform('admin', { ...fields, operation }, 'Changes saved'),
       hackathonAction: (operation, fields, confirmation) => perform('hackathon', { ...fields, operation }, confirmation),

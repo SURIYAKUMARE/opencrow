@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { EmptyState } from '../components/EmptyState';
 import { PageHeading } from '../components/PageHeading';
 import { PostCard } from '../components/PostCard';
+import { learningPathHref, SaveTechnologyHub } from '../components/LearningPath';
 import { usePortal } from '../context/PortalContext';
 import { TECHNOLOGIES } from '../data/content';
 import { TECHNOLOGY_GUIDES } from '../data/technology-guides';
@@ -28,7 +29,7 @@ export function TechnologiesPage() {
 }
 
 function TechnologyDirectory() {
-  const { posts, threads } = usePortal();
+  const { posts, threads, user, technologyPath } = usePortal();
   const { search, hash } = useLocation();
   const navigate = useNavigate();
   const params = new URLSearchParams(search);
@@ -79,7 +80,9 @@ function TechnologyDirectory() {
 
   return (
     <div className="oc-workspace-page">
-      <PageHeading title="Technology directory" description="Explore AI and software engineering hubs, compare approaches, and find a practical starting point." />
+      <PageHeading title="Technology directory" description="Explore AI and software engineering hubs, compare approaches, and save hubs to your learning path.">
+        <Link className="oc-secondary-button" to={learningPathHref(user?.role)}>My learning path ({technologyPath.length})</Link>
+      </PageHeading>
 
       <section className="oc-panel mb-5" aria-labelledby="technology-selection">
         <header className="oc-panel-header flex-wrap">
@@ -155,10 +158,13 @@ function TechnologyDirectory() {
               <p>{TECHNOLOGY_GUIDES[topic.slug].useCase}</p>
               <div className="oc-tech-card-actions">
                 <span>{resources} {resources === 1 ? 'resource' : 'resources'} · {discussions} {discussions === 1 ? 'discussion' : 'discussions'}</span>
-                <button className="oc-secondary-button" type="button" aria-pressed={active} aria-label={'Compare ' + topic.name}
-                  disabled={!active && selectedSlugs.length === maxCompared} onClick={() => toggleComparison(topic.slug)}>
-                  <GitCompareArrows size={16} aria-hidden="true" /> {active ? 'Selected' : 'Compare'}
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <SaveTechnologyHub slug={topic.slug} name={topic.name} />
+                  <button className="oc-secondary-button" type="button" aria-pressed={active} aria-label={'Compare ' + topic.name}
+                    disabled={!active && selectedSlugs.length === maxCompared} onClick={() => toggleComparison(topic.slug)}>
+                    <GitCompareArrows size={16} aria-hidden="true" /> {active ? 'Selected' : 'Compare'}
+                  </button>
+                </div>
               </div>
             </li>;
           })}
@@ -169,7 +175,7 @@ function TechnologyDirectory() {
 }
 
 function TechnologyHub({ topic, search }: { topic: TechnologyItem; search: string }) {
-  const { posts, threads } = usePortal();
+  const { posts, threads, user } = usePortal();
   const guide = TECHNOLOGY_GUIDES[topic.slug];
   const techPosts = posts.filter((post) => post.techSlug === topic.slug);
   const techThreads = threads.filter((thread) => thread.techSlug === topic.slug);
@@ -179,6 +185,8 @@ function TechnologyHub({ topic, search }: { topic: TechnologyItem; search: strin
     <div className="oc-workspace-page">
       <PageHeading title={topic.name} description={topic.description}>
         <Link to={directoryPath + search} className="oc-secondary-button"><ArrowLeft size={16} aria-hidden="true" /> All technologies</Link>
+        <SaveTechnologyHub key={topic.slug} slug={topic.slug} name={topic.name} />
+        <Link className="oc-secondary-button" to={learningPathHref(user?.role)}>My learning path</Link>
       </PageHeading>
 
       <section className="oc-panel mb-5" aria-labelledby="technology-start">
