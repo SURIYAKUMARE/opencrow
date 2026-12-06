@@ -182,10 +182,11 @@ function adminAction(store, actor, input) {
       fail(409, 'An account already uses that username.');
     }
     const name = field(input, 'name', 100);
-    const password = randomBytes(24).toString('base64url');
+    const generated = input.password === undefined || input.password === '';
+    const password = generated ? randomBytes(24).toString('base64url') : validatePassword(input.password, 8);
     const account = createAccount(input.role, username, name, password);
     store.accounts.push(account);
-    return { username, password };
+    return { username, ...(generated ? { password } : {}) };
   }
   if (input.operation === 'user-access') return saveAccountAccess(store, actor, input);
   if (input.operation === 'settings') {

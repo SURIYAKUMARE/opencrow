@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   Award, Bookmark, BookOpen, Box, CalendarDays, Code2, Compass, GraduationCap, LayoutGrid, Newspaper,
-  BriefcaseBusiness, ChevronDown, ClipboardList, Database, FileText, Github, Globe, LifeBuoy, MessageSquare, Radio, Search, Sparkles, Trophy, Users, Video, X,
+  BriefcaseBusiness, ChevronDown, ClipboardList, Database, FileText, Github, Globe, LifeBuoy, MessageSquare, Radio, Search, Sparkles, Trophy, UserRoundPen, Users, Video, X,
 } from 'lucide-react';
 import { dashboardPath, usePortal } from '../context/PortalContext';
 
@@ -17,6 +17,7 @@ export const WORKSPACE_NAV = [
     label: 'Workspace',
     icon: LayoutGrid,
     links: [
+      { label: 'Edit profile', to: '/profile', icon: UserRoundPen },
       { label: 'Workshops & events', to: '/events', icon: CalendarDays },
       { label: 'Hackathons', to: '/hackathons', icon: Trophy },
       { label: 'Practice activity', to: '/practice/activity', icon: Award },

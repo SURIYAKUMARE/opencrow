@@ -54,7 +54,8 @@ export type ManagedUser = {
   role: AccountRole;
   disabled: boolean;
 };
-export type NewAccountCredentials = { username: string; password: string };
+export type NewAccountCredentials = { username: string; password?: string };
+type NewAccountInput = Pick<ManagedUser, 'name' | 'username' | 'role'> & { password?: string };
 type Moderated<T> = T & { hidden?: boolean };
 type Moderation = {
   posts: Moderated<PostItem>[];
@@ -126,7 +127,7 @@ interface PortalContextValue extends Workspace {
   adminAction: (operation: string, fields: object) => Promise<boolean>;
   hackathonAction: (operation: string, fields: object, message: string) => Promise<boolean>;
   eventAction: (operation: string, fields: object, message: string) => Promise<boolean>;
-  createUser: (account: Pick<ManagedUser, 'name' | 'username' | 'role'>) => Promise<NewAccountCredentials | null>;
+  createUser: (account: NewAccountInput) => Promise<NewAccountCredentials | null>;
   updateUserAccess: (id: string, change: { role: AccountRole } | { disabled: boolean }) => Promise<boolean>;
 }
 
@@ -271,7 +272,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }
 
-  async function createUser(account: Pick<ManagedUser, 'name' | 'username' | 'role'>) {
+  async function createUser(account: NewAccountInput) {
     try {
       return await mutate<NewAccountCredentials>('admin', { ...account, operation: 'user-create' });
     } catch (error) {

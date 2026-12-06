@@ -99,3 +99,26 @@ test('only Super Admins can manage administrators and the final Super Admin stay
   assert.equal((await manage(owner, admin.user.id, { role: 'admin' })).status, 200);
   assert.equal((await signIn('admin@example.test', 'admin-test-password')).user.role, 'admin');
 });
+
+test('administrator-created passwords sign in without being echoed and new members can edit their profiles', async () => {
+  const admin = await signIn('admin@example.test', 'admin-test-password');
+  const account = { operation: 'user-create', name: 'New member', username: 'created-member@example.test', role: 'user' };
+  assert.equal((await request('admin', { ...account, password: 'short' }, admin.cookie)).status, 400);
+  const password = 'chosen-member-password';
+  const created = await request('admin', { ...account, password }, admin.cookie);
+  assert.equal(created.status, 200);
+  assert.deepEqual(created.body.result, { username: account.username });
+  assert.ok(!JSON.stringify(created.body).includes(password));
+
+  const member = await signIn(account.username, password);
+  assert.equal(member.user.role, 'user');
+  const details = { name: 'Updated member', title: 'Student', location: '', bio: 'Interested in AI.' };
+  const profile = await request('profile', details, member.cookie);
+  assert.equal(profile.status, 200);
+  assert.deepEqual(profile.body.result, details);
+  assert.equal((await signIn(account.username, password)).user.name, details.name);
+
+  const generated = await request('admin', { ...account, username: 'generated-member@example.test', password: '' }, admin.cookie);
+  assert.equal(generated.status, 200);
+  assert.equal((await signIn(generated.body.result.username, generated.body.result.password)).user.role, 'user');
+});

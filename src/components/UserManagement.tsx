@@ -1,4 +1,4 @@
-import { Copy, UserPlus } from 'lucide-react';
+import { Copy, Eye, EyeOff, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { accountRoleLabels, isAdministrator, usePortal } from '../context/PortalContext';
@@ -73,6 +73,7 @@ export function UserManagement() {
   const [creating, setCreating] = useState(false);
   const [credentials, setCredentials] = useState<NewAccountCredentials | null>(null);
   const [copyStatus, setCopyStatus] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const normalizedQuery = query.trim().toLowerCase();
   const visibleUsers = users.filter((account) => [account.name, account.username].some((value) => value.toLowerCase().includes(normalizedQuery)));
   const superAdmin = user?.role === 'superadmin';
@@ -91,10 +92,12 @@ export function UserManagement() {
         name: String(data.get('name')),
         username: String(data.get('username')),
         role,
+        password: String(data.get('password') ?? ''),
       });
       if (created) {
         form.reset();
         setCopyStatus('');
+        setPasswordVisible(false);
         setCredentials(created);
       }
     } finally {
@@ -103,7 +106,7 @@ export function UserManagement() {
   }
 
   async function copyPassword() {
-    if (!credentials) return;
+    if (!credentials?.password) return;
     try {
       await navigator.clipboard.writeText(credentials.password);
       setCopyStatus('Password copied.');
@@ -125,13 +128,17 @@ export function UserManagement() {
           {credentials ? (
             <div className="grid gap-3 rounded-lg border border-[var(--borderColor)] bg-[var(--elevatedBg)] p-4">
               <h3 className="cc-heading font-semibold" role="status">Account created for {credentials.username}</h3>
-              <p className="text-sm cc-muted">Copy the generated password and share it privately. It is shown only once.</p>
-              <label className={labelClass}>Generated password
-                <input className={inputClass + ' font-mono'} readOnly value={credentials.password} onFocus={(event) => event.currentTarget.select()} />
-              </label>
+              {credentials.password ? (
+                <>
+                  <p className="text-sm cc-muted">Copy the generated password and share it privately. It is shown only once.</p>
+                  <label className={labelClass}>Generated password
+                    <input className={inputClass + ' font-mono'} readOnly value={credentials.password} onFocus={(event) => event.currentTarget.select()} />
+                  </label>
+                </>
+              ) : <p className="text-sm cc-muted">The account is ready to sign in with the password you set.</p>}
               <div className="flex flex-wrap gap-2">
-                <button type="button" className="oc-secondary-button" onClick={() => void copyPassword()}><Copy size={15} aria-hidden="true" /> Copy password</button>
-                <button type="button" className="oc-secondary-button" onClick={() => setCredentials(null)}>Close credentials</button>
+                {credentials.password && <button type="button" className="oc-secondary-button" onClick={() => void copyPassword()}><Copy size={15} aria-hidden="true" /> Copy password</button>}
+                <button type="button" className="oc-secondary-button" onClick={() => setCredentials(null)}>Done</button>
               </div>
               {copyStatus && <p className="text-sm cc-muted" role="status">{copyStatus}</p>}
             </div>
@@ -147,6 +154,22 @@ export function UserManagement() {
               <label className={labelClass}>New account role
                 <select className={inputClass} name="role" defaultValue="user"><RoleOptions superAdmin={superAdmin} /></select>
               </label>
+              <div className={labelClass}>
+                <label htmlFor="new-account-password">Initial password (optional)</label>
+                <div className="flex items-stretch gap-2">
+                  <input id="new-account-password" className={inputClass + ' min-w-0'} name="password"
+                    type={passwordVisible ? 'text' : 'password'} minLength={8} maxLength={1024}
+                    autoComplete="new-password" aria-describedby="new-account-password-hint" />
+                  <button className="oc-secondary-button shrink-0" type="button"
+                    aria-label={passwordVisible ? 'Hide initial password' : 'Show initial password'}
+                    onClick={() => setPasswordVisible((visible) => !visible)}>
+                    {passwordVisible ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+                  </button>
+                </div>
+                <p id="new-account-password-hint" className="text-xs font-normal cc-muted">
+                  Use at least 8 characters, or leave blank to generate a password.
+                </p>
+              </div>
               <button className="oc-dashboard-primary justify-self-start" disabled={creating}>
                 <UserPlus size={17} aria-hidden="true" /> {creating ? 'Creating account…' : 'Create account'}
               </button>

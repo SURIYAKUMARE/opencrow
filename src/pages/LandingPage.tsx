@@ -1,5 +1,5 @@
-import { ArrowDown, ArrowRight, LayoutDashboard, Moon, Sun } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ArrowDown, ArrowRight, Moon, Sun } from 'lucide-react';
+import { Navigate } from 'react-router-dom';
 import { Footer } from '../components/Footer';
 import { dashboardPath, usePortal } from '../context/PortalContext';
 
@@ -12,6 +12,7 @@ const PARTNER_LOGOS = [
 
 export function LandingPage() {
   const { user, theme, setThemeMode, loadingWorkspace, setAuthModalOpen, settings } = usePortal();
+  if (user) return <Navigate to={dashboardPath(user.role)} replace />;
 
   return (
     <div className="oc-landing">
@@ -32,19 +33,11 @@ export function LandingPage() {
             <h1 id="home-hero-heading">{settings.headline || <>Learn AI.<br /><span>Build together.</span></>}</h1>
             <p>{settings.description || 'Learn by building, take part in hackathons, and share what you discover with the OpenCrow community.'}</p>
             <div className="oc-home-hero-actions">
-              {user ? (
-                <Link className="oc-home-hero-primary" to={dashboardPath(user.role)}>
-                  <LayoutDashboard size={18} aria-hidden="true" /> Open dashboard
-                </Link>
-              ) : (
-                <>
-                  <button className="oc-home-hero-primary" type="button" disabled={loadingWorkspace} onClick={() => setAuthModalOpen(true)}>
-                    Sign in <ArrowRight size={18} aria-hidden="true" />
-                  </button>
-                  <button className="oc-home-hero-secondary" type="button" disabled={loadingWorkspace}
-                    onClick={() => setAuthModalOpen(true, 'register')}>Create account</button>
-                </>
-              )}
+              <button className="oc-home-hero-primary" type="button" disabled={loadingWorkspace} onClick={() => setAuthModalOpen(true)}>
+                Sign in <ArrowRight size={18} aria-hidden="true" />
+              </button>
+              <button className="oc-home-hero-secondary" type="button" disabled={loadingWorkspace}
+                onClick={() => setAuthModalOpen(true, 'register')}>Create account</button>
               <a className="oc-home-hero-secondary" href="#home-partners">Meet our partners <ArrowDown size={16} aria-hidden="true" /></a>
             </div>
           </div>
@@ -64,7 +57,7 @@ export function LandingPage() {
           </ul>
         </section>
       </main>
-      <Footer showLinks={Boolean(user)} />
+      <Footer showLinks={false} />
     </div>
   );
 }
