@@ -7,6 +7,7 @@ import { TECHNOLOGIES } from '../data/content';
 import type { LearningPathChange } from '../types/learning-path';
 import { LEARNING_ACTIVITIES } from '../types/learning-path';
 import { LearningCertificates } from './LearningCertificate';
+import { nextTechnologyActivity, technologyActivityLabels, technologyResumeHref } from '../data/technology-resume';
 
 const hubNames = new Map(TECHNOLOGIES.map(({ slug, name }) => [slug, name]));
 
@@ -32,11 +33,14 @@ export function SaveTechnologyHub({ slug, name }: { slug: string; name: string }
 }
 
 export function LearningPath({ id = 'learning-path' }: { id?: string }) {
-  const { technologyPath, updateLearningPath } = usePortal();
+  const { technologyPath, technologyActivity, updateLearningPath } = usePortal();
   const [busy, setBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const completed = technologyPath.filter((step) => step.completed).length;
-  const nextStep = technologyPath.find((step) => !step.completed);
+  const nextStep = technologyPath.find(({ slug }) => nextTechnologyActivity(technologyActivity[slug]));
+  const nextActivity = nextStep && nextTechnologyActivity(technologyActivity[nextStep.slug]);
+  const activityTotal = technologyPath.length * LEARNING_ACTIVITIES.length;
+  const activitiesDone = technologyPath.reduce((total, step) => total + (step.activitiesDone ?? 0), 0);
 
   async function change(input: LearningPathChange) {
     if (busy) return;
@@ -57,14 +61,23 @@ export function LearningPath({ id = 'learning-path' }: { id?: string }) {
           ? `${completed} of ${technologyPath.length} hubs completed`
           : 'Save hubs from the directory to plan what you want to learn.'}</p>
       </div>
-      <Link className="oc-secondary-button" to="/technologies"><GraduationCap size={17} aria-hidden="true" /> Browse technology hubs</Link>
+      <div className="flex flex-wrap gap-2">
+        <Link className="oc-secondary-button" to="/technologies"><GraduationCap size={17} aria-hidden="true" /> Browse technology hubs</Link>
+        <Link className="oc-secondary-button" to="/technologies/roadmaps">Guided roadmaps</Link>
+      </div>
     </header>
     {technologyPath.length > 0 && <>
       <div className="oc-learning-path-progress">
-        <progress aria-label="Technology learning path progress" value={completed} max={technologyPath.length} />
-        {nextStep && <Link className="oc-secondary-button" to={'/technologies/' + nextStep.slug + '#technology-lesson'}>
-          Continue learning <ArrowRight size={16} aria-hidden="true" />
-        </Link>}
+        <div className="oc-learning-activity-summary">
+          <p className="mb-1 text-sm cc-muted">{activitiesDone} of {activityTotal} activities completed</p>
+          <progress aria-label="Technology learning path activity progress" value={activitiesDone} max={activityTotal} />
+        </div>
+        {nextStep && nextActivity && <div className="grid gap-1">
+          <Link className="oc-secondary-button justify-self-start" to={technologyResumeHref(nextStep.slug, nextActivity)}>
+            Continue learning <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+          <p className="text-sm cc-muted">{hubNames.get(nextStep.slug)} · {technologyActivityLabels[nextActivity]}</p>
+        </div>}
       </div>
       <ol className="oc-learning-path-steps" aria-label="Learning path steps" aria-busy={busy}>
         {technologyPath.map((step, index) => {

@@ -6,6 +6,7 @@ import { after, test } from 'node:test';
 import technologies from '../src/data/technologies.json' with { type: 'json' };
 import lessons from '../src/data/technology-lessons.json' with { type: 'json' };
 import answers from './technology-lesson-answers.json' with { type: 'json' };
+import roadmaps from '../src/data/technology-roadmaps.json' with { type: 'json' };
 
 const directory = mkdtempSync(join(tmpdir(), 'opencrow-learning-path-'));
 process.env.OPENCROW_DATA_DIR = directory;
@@ -38,6 +39,31 @@ async function signIn(username, password) {
 
 const step = (slug, manuallyCompleted = false, activitiesDone = 0) => ({
   slug, manuallyCompleted, activitiesDone, completed: manuallyCompleted || activitiesDone === 4,
+});
+
+test('roadmaps append missing hubs in sequence and preserve existing activity on retry', async () => {
+  const known = new Set(technologies.map(({ slug }) => slug));
+  assert.equal(new Set(roadmaps.map(({ id }) => id)).size, roadmaps.length);
+  assert.deepEqual(new Set(roadmaps.flatMap(({ hubs }) => hubs)), known);
+  assert.ok(roadmaps.every(({ hubs }) => hubs.length >= 2 && new Set(hubs).size === hubs.length));
+  await updateWorkspaceStore((store) => {
+    store.accounts.push(createAccount('user', 'roadmap@example.test', 'Roadmap learner', 'temporary-roadmap-test'));
+  });
+  const member = await signIn('roadmap@example.test', 'temporary-roadmap-test');
+  const roadmap = roadmaps.find(({ id }) => id === 'rag-application');
+  const existing = 'rag-vector-search';
+  await request('learning-path', { operation: 'save', slug: existing }, member);
+  await request('technology-activity', { slug: existing, activity: 'reading' }, member);
+  const change = { operation: 'add-roadmap', roadmapId: roadmap.id };
+  assert.equal((await request('learning-path', { ...change, roadmapId: 'unknown' }, member)).status, 400);
+  for (let i = 0; i < 2; i++) {
+    const result = await request('learning-path', change, member);
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body.workspace.technologyPath, [
+      step(existing, false, 1), ...roadmap.hubs.filter((slug) => slug !== existing).map((slug) => step(slug)),
+    ]);
+    assert.deepEqual(result.body.workspace.technologyActivity[existing], { reading: true });
+  }
 });
 
 test('learning paths validate updates and persist in account order across sessions', async () => {

@@ -20,6 +20,7 @@ import { EventsPage } from './pages/EventsPage';
 import { CommunitiesPage, KnowledgePage } from './pages/KnowledgePages';
 import { ArticleDetailPage } from './pages/ArticleDetailPage';
 import { TechnologiesPage } from './pages/TechnologyPages';
+import { TechnologyRoadmapsPage } from './pages/TechnologyRoadmapsPage';
 import {
   ContentFeedPage,
   LiveTvPage,
@@ -203,6 +204,7 @@ function PortalRoutes() {
           />
           <Route path="/live" element={<LiveTvPage />} />
           <Route path="/technologies" element={<TechnologiesPage />} />
+          <Route path="/technologies/roadmaps" element={<TechnologyRoadmapsPage />} />
           <Route path="/technologies/:slug" element={<TechnologiesPage />} />
           <Route path="/forums" element={<ForumsPage />} />
           <Route path="/forums/:id" element={<ForumsPage />} />

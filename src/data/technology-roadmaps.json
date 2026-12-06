@@ -1,0 +1,26 @@
+[
+  {
+    "id": "rag-application",
+    "title": "Build a RAG application",
+    "outcome": "Build a document assistant that retrieves source passages, answers with citations, and measures retrieval quality.",
+    "hubs": ["python-ai", "llms-foundation-models", "sql-vector-dbs", "rag-vector-search", "prompt-eval-engineering"]
+  },
+  {
+    "id": "ai-assistant",
+    "title": "Build an AI assistant",
+    "outcome": "Connect a model to tools, guide multi-step work with approval points, and build a streaming interface.",
+    "hubs": ["openai-anthropic-apis", "ai-agents-mcp", "langgraph-crewai", "ai-security-red-teaming", "typescript-ai-ui"]
+  },
+  {
+    "id": "model-deployment",
+    "title": "Deploy and evaluate AI models",
+    "outcome": "Start with model training basics, compare local and managed deployment options, and evaluate performance.",
+    "hubs": ["pytorch-deep-learning", "local-edge-llms", "mlops-model-serving", "azure-ai-foundry", "prompt-eval-engineering"]
+  },
+  {
+    "id": "multimodal-interface",
+    "title": "Build a multimodal interface",
+    "outcome": "Combine image, audio, and text workflows in an interface with streaming updates and accessible fallbacks.",
+    "hubs": ["computer-vision", "voice-multimodal-ai", "llms-foundation-models", "typescript-ai-ui"]
+  }
+]

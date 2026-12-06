@@ -82,6 +82,7 @@ function TechnologyDirectory() {
   return (
     <div className="oc-workspace-page">
       <PageHeading title="Technology directory" description="Explore AI and software engineering hubs, compare approaches, and save hubs to your learning path.">
+        <Link className="oc-secondary-button" to="/technologies/roadmaps">Guided roadmaps</Link>
         <Link className="oc-secondary-button" to={learningPathHref(user?.role)}>My learning path ({technologyPath.length})</Link>
       </PageHeading>
 

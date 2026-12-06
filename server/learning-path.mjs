@@ -1,6 +1,7 @@
 import technologies from '../src/data/technologies.json' with { type: 'json' };
 import lessons from '../src/data/technology-lessons.json' with { type: 'json' };
 import answers from './technology-lesson-answers.json' with { type: 'json' };
+import roadmaps from '../src/data/technology-roadmaps.json' with { type: 'json' };
 
 const knownHubs = new Set(technologies.map(({ slug }) => slug));
 const activityTypes = ['reading', 'video', 'quiz', 'task'];
@@ -62,9 +63,17 @@ export function writeTechnologyActivity(preferences, input, fail) {
   return { passed, feedback };
 }
 
-export function writeLearningPath(preferences, { operation, slug, completed, relativeTo, placement }, fail) {
-  if (!knownHubs.has(slug)) fail(400, 'Choose a technology hub from the directory.');
+export function writeLearningPath(preferences, { operation, roadmapId, slug, completed, relativeTo, placement }, fail) {
   const steps = readSavedSteps(preferences);
+  if (operation === 'add-roadmap') {
+    const roadmap = roadmaps.find(({ id }) => id === roadmapId);
+    if (!roadmap) fail(400, 'Choose a roadmap from the technology directory.');
+    const saved = new Set(steps.map((step) => step.slug));
+    const missing = roadmap.hubs.filter((hub) => !saved.has(hub));
+    preferences.technologyPath = [...steps, ...missing.map((hub) => ({ slug: hub, completed: false }))];
+    return null;
+  }
+  if (!knownHubs.has(slug)) fail(400, 'Choose a technology hub from the directory.');
   const existing = steps.find((step) => step.slug === slug);
   switch (operation) {
     case 'save':

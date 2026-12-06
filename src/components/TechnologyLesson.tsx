@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { usePortal } from '../context/PortalContext';
 import lessons from '../data/technology-lessons.json';
 import { LEARNING_ACTIVITIES } from '../types/learning-path';
+import { nextTechnologyActivity, technologyActivityLabels } from '../data/technology-resume';
 import type { ActivityResult, LearningActivity, TechnologyActivityChange } from '../types/learning-path';
 import { LessonVideo } from './LessonVideo';
 
@@ -25,6 +26,7 @@ export function TechnologyLesson({ slug, exercise, pathHref }: { slug: string; e
   const activities = technologyActivity[slug] ?? {};
   const saved = technologyPath.some((step) => step.slug === slug);
   const completed = LEARNING_ACTIVITIES.filter((activity) => activities[activity]).length;
+  const nextActivity = nextTechnologyActivity(activities);
   const inFlight = useRef(new Set<LearningActivity>());
   const [working, setWorking] = useState<Partial<Record<LearningActivity, boolean>>>({});
   const [errors, setErrors] = useState<Partial<Record<LearningActivity, string>>>({});
@@ -56,7 +58,12 @@ export function TechnologyLesson({ slug, exercise, pathHref }: { slug: string; e
         <h2 id="technology-lesson-heading">Learning materials</h2>
         <p role="status">{completed} of {activityCount} activities completed</p>
       </div>
-      {saved && <Link className="oc-secondary-button" to={pathHref}>View dashboard progress</Link>}
+      <div className="flex flex-wrap gap-2">
+        {nextActivity && <a className="oc-secondary-button" href={'#technology-' + nextActivity}>
+          Next: {technologyActivityLabels[nextActivity]}
+        </a>}
+        {saved && <Link className="oc-secondary-button" to={pathHref}>View dashboard progress</Link>}
+      </div>
     </header>
     <div className="oc-lesson-grid">
       <article className="oc-lesson-card" aria-labelledby="technology-reading">

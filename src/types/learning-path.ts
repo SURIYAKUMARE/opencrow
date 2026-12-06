@@ -11,6 +11,7 @@ export type TechnologyActivityChange =
 export type ActivityResult = { passed: boolean; feedback: { correct: boolean; explanation: string }[] };
 
 export type LearningPathChange =
+  | { operation: 'add-roadmap'; roadmapId: string }
   | { operation: 'save' | 'remove'; slug: string }
   | { operation: 'complete'; slug: string; completed: boolean }
   | { operation: 'move'; slug: string; relativeTo: string; placement: 'before' | 'after' };
