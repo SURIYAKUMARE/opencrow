@@ -78,9 +78,17 @@ export async function runPracticeCompiler({ endpoint, authHeaders, jdoodleCreden
   let limit;
   const signal = AbortSignal.timeout(18000);
   for (const connection of [{ endpoint, authHeaders, jdoodleCredentials, oneCompilerKey }, ...fallbacks]) {
-    const { quotaExceeded, ...result } = await executePracticeCompiler({ ...job, ...connection }, fetchImpl, signal);
-    if (!quotaExceeded) return result.checks ? result : limit ?? result;
-    limit ??= result;
+    const { quotaExceeded, configurationError, ...result } = await executePracticeCompiler({ ...job, ...connection }, fetchImpl, signal);
+    if (result.checks || (!limit && !quotaExceeded)) return result;
+    if (configurationError) {
+      return { ...limit, error: 'The primary compiler reached its usage limit, and the backup compiler could not authenticate.' };
+    }
+    if (!quotaExceeded) {
+      return { ...limit, error: 'The primary compiler reached its usage limit, and the backup compiler could not run the request.' };
+    }
+    limit = limit
+      ? { ...limit, error: 'The primary and backup compilers have both reached their usage limits.' }
+      : result;
   }
   return limit;
 }
@@ -158,9 +166,11 @@ async function executePracticeCompiler({
           body: JSON.stringify({ ...jdoodleCredentials, ...runtime, script: source, stdin }),
         });
         if (response.status === 429) return { quotaExceeded: true };
+        if (response.status === 401 || response.status === 403) return { configurationError: true };
         if (!response.ok) throw new Error('Compiler service returned an error.');
         const result = await response.json();
         if (result?.statusCode === 429) return { quotaExceeded: true };
+        if (result?.statusCode === 401 || result?.statusCode === 403) return { configurationError: true };
         if (result?.statusCode !== 200 || (typeof result.output !== 'string' && typeof result.error !== 'string')) {
           throw new Error('Invalid compiler result.');
         }
@@ -168,6 +178,9 @@ async function executePracticeCompiler({
       }));
       if (results.some((result) => result.quotaExceeded)) {
         return { error: 'The compiler has used its daily credits. Try again after they reset.', quotaExceeded: true };
+      }
+      if (results.some((result) => result.configurationError)) {
+        return { error: 'The compiler could not authenticate. Contact an OpenCrow administrator.', configurationError: true };
       }
       return { checks: results.map((result, index) => {
         const output = result.output?.trim() ?? '';
